@@ -47,15 +47,25 @@ rank, discreteness and full lattice span inside harmonic space.
 \lean{HE.HCP.CoupledLattice.intrinsicInHarmonicSpace_isZLattice}
 \\\midrule
 \textbf{P1-N02. Public class and operative geometry.}\newline
-\Cref{thm:coupled-public-class} and the derived Hodge operator.
+\Cref{thm:coupled-public-class,prop:ambiguity-hierarchy}. The declared
+cohomology tests are invariant under the constructed cochain isomorphism.
+The coupled Laplacian determines the coupling matrix. Public-compatible
+Hodge ambiguity is equivalent to kernel ambiguity.
 &
+\lean{HE.HCP.CoupledSemantics.strictIso}\par
+\lean{HE.Helfer.CochainModel.closedTestInvariance}\par
+\lean{publicCompatibleHodgeAmbiguity_iff_kernelAmbiguous}\par
 \lean{HE.HCP.CoupledSemantics.semanticEquivalence}\par
+\lean{HE.HCP.CoupledSemantics.theory_eq_iff_homotopyEquivalent}\par
 \lean{HE.HCP.CoupledGeometry.degreeOneLaplacian_coordinates}\par
 \lean{HE.HCP.CoupledGeometry.coupling_eq_of_laplacianMatrix_eq}
 \\\midrule
 \textbf{P1-N03. Ciphertext and recovery diagrams.}\newline
 \Cref{prop:coupled-native-transport,prop:coupled-recovery-square}.
+Native transport preserves the full real coordinate triple.
 &
+\lean{HE.HCP.CoupledTransport.transport_nativeEquiv}\par
+\lean{HE.HCP.CoupledGeometry.nativeInverse_transport}\par
 \lean{HE.HCP.CoupledTransport.transport_observed}\par
 \lean{HE.HCP.CoupledGeometry.harmonicOneProjection_transport}\par
 \lean{HE.HCP.CoupledGeometry.information_projection_transport}
@@ -66,6 +76,7 @@ integer ciphertext language. The fresh-sign byte decoder recovers the
 original bits for positive scaling.
 &
 \lean{HE.HCP.CoupledDecoding.decodeCoefficients_realize}\par
+\lean{HE.Protocol.Storage.CoupledRecovery.recover_refines_lattice}\par
 \lean{HE.Protocol.Storage.CoupledRecovery.recoverWithKeyBytes_encode_sample}\par
 \lean{HE.Protocol.Storage.CoupledRecovery.recover_eq_some_iff_sampleBytes}\par
 \lean{HE.Protocol.Transfer.PathSignature.NativeSignSampler.recoverBitsWithKeyBytes_ciphertextBytes}
@@ -84,13 +95,16 @@ Canonical checks retain the original coefficients or exhibit complete-preimage
 collisions; the fixed-hash transfer names its actual distinguishing test.
 &
 \lean{HE.Protocol.Storage.OperatorCommitment.matrix_eq_or_collision}\par
+\lean{HE.Protocol.Transfer.PathSignature.NativeCommitted.check_eq_true_iff}\par
+\lean{HE.Protocol.Transfer.PathSignature.NativeCommitted.decodeWitness_eq_some_iff}\par
 \lean{HE.Protocol.Transfer.PathSignature.NativeCommittedPrivacy.sampleWitness_bounded}\par
 \lean{HE.Protocol.Transfer.PathSignature.NativeCommitted.extracted_target_or_collisions}\par
 \lean{HE.Protocol.Transfer.PathSignature.NativeCommittedPrivacy.recovery_le_guess_plus_operatorHiding}
 \\\midrule
 \textbf{P1-N07. Bounded-query recovery.}\newline
-\Cref{thm:coupled-native-rom}; fresh empty-cache shared-oracle experiment,
-public-only decoder and original partial integer coefficients.
+\Cref{thm:coupled-native-rom}. The shared byte oracle starts with an empty
+cache. For positive scale, the bound also covers an extractor that may
+report failure. Success requires the entire correct integer vector.
 &
 \lean{HE.Protocol.Storage.OperatorCommitment.RandomOracle.hit_probability_le}\par
 \lean{HE.Protocol.Storage.OperatorCommitment.RandomOracle.event_probability_le}\par
@@ -100,28 +114,43 @@ public-only decoder and original partial integer coefficients.
 \lean{HE.Protocol.Transfer.PathSignature.NativeCommittedRandomOracle.partial_coeff_recovery_probability_le}
 \\\midrule
 \textbf{P1-N08. Strict native CVP comparison.}\newline
-\Cref{thm:strict-native-cvp-separation}; one-call recovery with the supplied
-lattice and a strict public recovery gap with the same fixed oracle.
+\Cref{thm:strict-native-cvp-separation}. Given the generating basis, the
+decoder reads the bits from one CVP answer. Access to the same oracle
+preserves the one-use public recovery bound.
 &
 \lean{HE.HCP.CoupledRecoverySeparation.knownLattice_recovers_bits}\par
 \lean{HE.HCP.CoupledRecoverySeparation.recovery_comparison}\par
 \lean{HE.HCP.CoupledRecoverySeparation.strict_recovery_gap}
 \\\midrule
 \textbf{P1-N09. Harmonic lifts of arbitrary CVP targets.}\newline
-\Cref{prop:hodge-projection-is-cvp,prop:coupled-cvp-residual,prop:unrestricted-coupled-cvp-lift,cor:coupled-cvp-np-complete}.
-Lean checks the basis-span lift, the exact residual split and the search and
-decision transfers under the scale inequality. The paper derives the scale
-and the complexity result.
+\Cref{prop:hodge-projection-is-cvp,prop:coupled-cvp-residual,prop:unrestricted-coupled-cvp-lift}.
+Lean checks the projection and residual identities, rational denominator
+clearing, the input-derived scale, and recovery from one oracle answer.
 &
 \lean{HarmonicCVPBridge.solution_iff_projectedInstance}\par
-\lean{HarmonicCVPBridge.oracleCorrect_of_harmonicTargets}\par
 \lean{HE.HCP.CoupledCVP.squaredDistance_eq_residual_add_gram}\par
-\lean{HE.HCP.CoupledCVPLift.source_solution_of_scaled_solution}\par
-\lean{HE.HCP.CoupledCVPLift.source_threshold_iff_scaledDistance}
+\lean{HE.HCP.CoupledCVPRationalWork.normalization_spec}\par
+\lean{HE.HCP.CoupledCVPRationalWork.rational_search_on_emitted_query}\par
+\lean{HE.HCP.CoupledCVPWireLift.trace_time}
+\\\midrule
+\textbf{P1-N09 (decision). Integer parity targets.}\newline
+\Cref{cor:coupled-cvp-np-complete}.
+Lean checks the threshold transfer, the direct subset-sum reduction and
+the bounded binary certificate verifier. The class-level Lean theorem
+assumes subset-sum hardness and polynomial-time single-tape implementations
+of the encoded reduction and verifier. The manuscript supplies the
+classical complexity argument.
+&
+\lean{HE.HCP.CoupledCVPSize.threshold_iff_at_binaryScale}\par
+\lean{HE.HCP.CoupledCVPDecision.parityDecision_iff_squaredDistance}\par
+\lean{HE.HCP.CoupledCVPSubsetEncoding.sourceLanguage_iff_targetLanguage}\par
+\lean{HE.HCP.CoupledCVPComplexity.targetLanguage_iff_bounded_certificate}\par
+\lean{HE.HCP.CoupledCVPComplexity.target_npComplete}
 \\\midrule
 \textbf{P1-N10. Compatible answers at one ciphertext.}\newline
-\Cref{prop:coupled-cvp-candidate-count}; exact counts for coefficients and
-operative lattices, and actual CVP recovery for each matching key.
+\Cref{prop:coupled-cvp-candidate-count}. Each supplied candidate basis
+gives a distinct closest point. Its information coordinates encode the
+message compatible with that key.
 &
 \lean{HE.HCP.CoupledRecoverySeparation.compatible_coefficients_card}\par
 \lean{HE.HCP.CoupledRecoverySeparation.compatible_lattices_card}\par
@@ -148,8 +177,8 @@ squared cost, and sharp recovery gap on the supplied lattice.
 \lean{recover_of_cost_lt}
 \\\midrule
 \textbf{P1-N13. Exact recovery under finite disclosure.}\newline
-\Cref{prop:finite-disclosure}; sharp target-multiplicity bound at a fixed
-observation and under deterministic disclosure. The canonical ciphertext
+\Cref{prop:finite-disclosure}. The same optimum holds for deterministic
+decoders and decoders with independent randomness. The canonical ciphertext
 fiber, sign-coordinate disclosures and constant minimum cost specialize
 the bound to the fresh-sign family.
 &
@@ -157,6 +186,7 @@ the bound to the fresh-sign family.
 \lean{HE.HCP.FiniteRecovery}\par
 \lean{optimalProbability}, \lean{successCount_le_optimalCount},\par
 \lean{exists_successCount_eq_optimalCount}\par
+\lean{randomized_optimal_probability}\par
 \lean{HE.HCP.FiniteRecovery.Native}\par
 \lean{fixedMaskFiberEquiv}, \lean{uniformKey_success_eq},\par
 \lean{optimalProbability_eq_view_count},\par
@@ -295,8 +325,9 @@ Generic separation retains closed-test invariance and kernel separation;
 oracle corollaries also retain existence of a correct explicit-lattice
 CVP oracle. The constructed integral family has one public observation
 and distinct nonzero targets. Its supplied rank-one lattice is solvable by
-that same correct oracle; shared-class recovery is impossible, as is exact
-recovery in every compatible family retaining the separated pair.
+that same correct oracle. Every decoder of the shared public observation
+fails for at least one of the two witnesses, including in any larger
+family containing the pair.
 &
 \lean{HB.operativeTargets_ne_of_kernelSeparation}\par
 \lean{HB.cvpOracle_insufficient_of_kernelSeparation}\par
@@ -460,9 +491,10 @@ not a theorem of this entry.
 \textbf{Scope of CVP complexity.}\newline
 \Cref{cor:coupled-cvp-np-complete,thm:strict-native-cvp-separation}.
 &
-The complexity result concerns arbitrary targets in supplied coupled
-lattices. The native random-oracle result is a bound on recovery probability
-for a specific sampling and disclosure experiment.
+The NP-complete decision problem takes an integer coupling, an integer
+parity target and a squared-distance threshold as input. The one-use
+random-oracle theorem bounds recovery of a uniform message when the
+operative lattice is hidden.
 \\
 \end{longtable}
 

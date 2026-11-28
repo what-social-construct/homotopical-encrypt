@@ -112,8 +112,9 @@ integer \(u\). Adjoint integrality here uses this choice of metric and
 stalks.
 
 The planes \(W_B\) lie in the Grassmannian of \(n\)-planes in the exact-zero
-space \(\mathbb R^n\oplus\mathbb R^m\). They occupy the open chart where
-projection onto the information coordinates is invertible. The columns of
+space \(\mathbb R^n\oplus\mathbb R^m\). All these planes lie in the open
+graph chart where projection onto the information coordinates is invertible.
+The columns of
 \([I;B]\) have information Pl\"ucker minor \(1\), and the minors obtained by
 replacing one information row recover the entries of \(B\) up to sign. Thus
 the full projective point determines the operative coupling in this chart.
@@ -162,16 +163,22 @@ scalar-cell decomposition. It generally changes lengths, so it does not
 transport adjoints, orthogonal projections or the noise
 in~\eqref{eq:coupled-hodge-encryption} merely by being a cochain isomorphism.
 
-For an integral chain isometry compatible with the harmonic-lattice encodings,
-sample-level transport and recovery give
-\[
+Write \(P_Fb=\mathsf{Dec}^{\mathrm{harm}}_F(b)\) for the harmonic cochain.
+Given an injective integer coefficient encoding \(e_F\), define
+\(\mathsf{Dec}^{\mathrm{coeff}}_F(b)=\operatorname{some}(z)\) if
+\(P_Fb=e_F(z)\), and \(\operatorname{none}\) if \(P_Fb\) lies outside the
+image of \(e_F\). For an integral cochain isometry \(T:F\to G\) compatible
+with the encodings, \(P_G T_1 b=T_1 P_F b\) for every \(b\). Write
+\(b=\operatorname{Enc}_F(z,e)\) for the observation with harmonic
+message \(e_F(z)\) and Hodge opening \(e\). Then
+\begin{align*}
  T_1\operatorname{Enc}_F(z,e)
-   =\operatorname{Enc}_G(z,T_{\mathrm{noise}}e),\qquad
- \operatorname{Dec}_G(T_1b)=z=\operatorname{Dec}_F(b)
-\]
-on encryptions of \(z\). The underlying cochain equivalence preserves the
-declared semantic homotopy class. Transport material may be private; this
-correctness equation alone supplies no public translation algorithm.
+   &=\operatorname{Enc}_G(z,T_{\mathrm{noise}}e),\\
+ \mathsf{Dec}^{\mathrm{coeff}}_G(T_1b)
+   &=\operatorname{some}(z)=\mathsf{Dec}^{\mathrm{coeff}}_F(b).
+\end{align*}
+The underlying cochain equivalence preserves the declared semantic
+homotopy class. Applying the transport requires access to its defining maps.
 
 \begin{proposition}[Native ciphertext transport]
 \label{prop:coupled-native-transport}
@@ -179,15 +186,19 @@ The real coordinate map
 \[
  M_B(a,z,u)=(a,z-B^{\mathsf T}u,Bz+u)
 \]
-is a linear equivalence. Let \(L_{B\to C}=M_CM_B^{-1}\). For every original
-integral Hodge sample,
+is a linear equivalence. Native transport \(L_{B\to C}=M_CM_B^{-1}\)
+preserves all real message and opening coordinates. For every real triple
+\(\xi=(a,z,u)\) and every real cochain \(b\),
+\[
+ L_{B\to C}M_B\xi=M_C\xi,\qquad
+ M_C^{-1}L_{B\to C}b=M_B^{-1}b.
+\]
+In particular, for each generated integral ciphertext,
 \[
  L_{B\to C}\operatorname{Enc}_B(z,a,u)
    =\operatorname{Enc}_C(z,a,u).
 \]
-The transports have identity, inverse and composition laws, and generated
-integral samples remain generated integral samples with unchanged
-\(z,a,u\).
+The transports satisfy the identity, inverse and composition laws.
 \end{proposition}
 
 \begin{proof}
@@ -294,9 +305,9 @@ For every byte string \(\beta\),
  \exists a\in\mathbb Z,\ u\in\mathbb Z^m:\ \beta=E_B(z,a,u).
 \]
 On every rational cochain, the rational coefficient algorithm equals the
-original harmonic-lattice partial decoder. Thus byte recovery, including
-rejection, refines canonical parsing followed by the same harmonic-lattice
-decoding operation.
+coefficient decoder \(\mathsf{Dec}^{\mathrm{coeff}}_{F_B}\) on the real
+cochain. On every byte string, \(D_B\) agrees with canonical parsing followed
+by that coefficient decoder, including rejection at either step.
 \end{proposition}
 
 \begin{proof}
@@ -400,12 +411,14 @@ Fix a program descriptor \(p=(m,n,K,\ell)\), with integer-coordinate bound
  S,B\in\mathbb Z^{m\times n},\quad z\in\mathbb Z^n,\quad
  a\in\mathbb Z,\quad u\in\mathbb Z^m.
 \]
-Here \(S\) is a source presentation, \(B\) is the operative target
-presentation, \(\rho\) is an \(\ell\)-byte credential salt and \(r\) is a
-separate 32-byte operator nonce. A bounded witness has every entry of
-\(S,B,z,a,u\) of absolute value at most \(K\). Dimensions, lengths and these
-bounds make its carrier finite. Both presentations use the same fixed
-cellular, metric and integral profile.
+Here \(S\) is the source presentation and \(B\) is the operative presentation
+of the target ciphertext. They can differ, and
+\cref{prop:coupled-native-transport} relates their ciphertexts with the same
+message and opening coordinates. The value \(\rho\) is an \(\ell\)-byte
+credential salt and \(r\) is a separate 32-byte operator nonce. A bounded
+witness has every entry of \(S,B,z,a,u\) of absolute value at most \(K\).
+Dimensions, lengths and these bounds make its carrier finite. Both
+presentations use the same fixed cellular, metric and integral profile.
 
 Write \(\operatorname{enc}(S)\) for its canonical matrix bytes and
 \[
@@ -447,29 +460,30 @@ also exposes a reused scalar operator through \(x=-Bu\), \(y=u\), hence
 \label{sec:coupled-sampling}
 
 \paragraph{Parameters and key generation.}
-Fix a public integer matrix \(A\in\mathbb Z^{m\times n}\) with
-\(A^{\mathsf T}A=dI\), \(d>0\), and a public integer exact coordinate \(a\).
+The public parameters are a scale \(d\in\mathbb Z_{>0}\), an integer matrix
+\(A\in\mathbb Z^{m\times n}\) satisfying \(A^{\mathsf T}A=dI\), and
+an integer exact coordinate \(a\).
 Thus \(n\leq m\) and each column of \(A\) is nonzero. The payload is \(n\)
 bits, represented by signs \(s\in\{-1,1\}^n\) with \(0\) mapped to \(-1\)
 and \(1\) to \(1\). Sample \(n\) independent uniform secret signs \(k\) for
 one encryption. The signs determine the private presentation
 \(C_k=A\operatorname{diag}(k)\) injectively, and can be expanded to the
-canonical matrix bytes when needed. Sender and recipient need the same
-secret key. Setup for distributing it lies outside the mechanism. The
-separate nonce in \cref{sec:private-operator-instance} is part of the
-operator commitment opening.
+canonical matrix bytes when needed. For direct fresh-sign recovery, sender
+and recipient use the same sign key. Setup for distributing it lies outside
+the mechanism. The separate nonce in \cref{sec:private-operator-instance}
+is part of the operator commitment opening.
 
 \Needspace{7\baselineskip}
 \paragraph{Encryption.}
-For message signs \(s\) and key \(k\), set
+For message signs \(s\) and key signs \(k\), write \(\tau=k\odot s\) for
+their coordinatewise product, the public mask. Set
 \[
- z=ds,\qquad u=C_ks=A(k\mathbin\odot s),
+ z=ds,\qquad u=C_ks=A\tau.
 \]
-where \(\odot\) is coordinatewise multiplication. Encode the full original
-Hodge sample, which has the exact normal form
+Encode the full original Hodge sample, which has the exact normal form
 \[
  \operatorname{Enc}_{C_k}(ds,a,C_ks)
-   =\bigl(a,0,(d+1)A(k\mathbin\odot s)\bigr),
+   =\bigl(a,0,(d+1)A\tau\bigr),
 \]
 using the ciphertext codec above. Core encryption is deterministic given
 the public parameters, message and sign key. It records \(1+n+m\)
@@ -486,14 +500,14 @@ On generated ciphertexts, exact private recovery with \(C_k\) returns
 Taking the signs of \(z=ds\) gives the original bits. Equivalently, on fresh
 ciphertexts, compute the public mask and unmask it with the secret key:
 \begin{equation}
- t=\frac{A^{\mathsf T}y}{d(d+1)}=k\mathbin\odot s,
- \qquad s=k\mathbin\odot t.
+ \tau=\frac{A^{\mathsf T}y}{d(d+1)}=k\mathbin\odot s,
+ \qquad s=k\mathbin\odot \tau.
  \label{eq:fresh-sign-mask}
 \end{equation}
-The checked sign decoder parses the bytes and sets the candidate \(t_j\)
+The checked sign decoder parses the bytes and sets the candidate \(\tau_j\)
 to \(+1\) when \((A^{\mathsf T}y)_j>0\), and to \(-1\) otherwise. It
-re-encodes \((a,0,(d+1)At)\) and compares the result with the input bytes.
-On success it returns \(k\mathbin\odot t\). A failed parse or comparison
+re-encodes \((a,0,(d+1)A\tau)\) and compares the result with the input bytes.
+On success it returns \(k\mathbin\odot \tau\). A failed parse or comparison
 returns failure.
 
 \begin{proposition}[Exact acceptance in the fresh-sign profile]
@@ -508,8 +522,8 @@ of \(\operatorname{Enc}_{C_k}(ds,a,C_ks)\).
 On generated bytes the transpose calculation in \eqref{eq:fresh-sign-mask}
 recovers the mask. The normal form then re-encodes to the given bytes, and
 the key cancels in unmasking. Conversely, on success the parsed bytes were
-equal to the normal form for the candidate mask \(t\). The returned signs
-\(s=k\mathbin\odot t\) recreate that same mask and hence those exact bytes.
+equal to the normal form for the candidate mask \(\tau\). The returned signs
+\(s=k\mathbin\odot \tau\) recreate that same mask and hence those exact bytes.
 \end{proof}
 
 For dense \(A\), computing each intermediate vector once gives
@@ -567,36 +581,38 @@ declared profile \(a=3\). The probability laws below use fresh keys.
 \subsection{Public ciphertext, integrity and key reuse}
 \label{sec:coupled-sign-reuse}
 
-The fresh-sign ciphertext discloses \(a\), \(u=y/(d+1)\) and the mask \(t\)
+The fresh-sign ciphertext discloses \(a\), \(u=y/(d+1)\) and the mask \(\tau\)
 in \eqref{eq:fresh-sign-mask}. Given the public profile, the mask determines
 the entire ciphertext. The ciphertext-only mechanism is therefore a
 one-time pad in a reversible Hodge encoding. For any fixed message,
 multiplication by its sign vector permutes the uniform key space. Thus the
 full ciphertext bytes and their deterministic digests have the same law
-for every message. This gives ciphertext-only secrecy for any message
+for every message. This gives perfect ciphertext-only secrecy for any message
 distribution independent of the fresh key. With independent keys, the
 ciphertext-only law for a fixed sequence of messages is the product of
 these laws.
 
-For a uniform message, a total decoder given only the ciphertext and
-independent randomness succeeds with probability \(2^{-n}\). For \(d>0\),
-the encoding \(s\mapsto ds\) is injective, so a partial extractor of the
-integer coefficients succeeds with probability at most \(2^{-n}\).
+For a uniform message, every total decoder into the \(n\)-bit message
+space, given only the ciphertext and independent randomness, succeeds
+with probability exactly \(2^{-n}\). An extractor may instead return an
+integer vector or report failure. At positive scale, \(s\mapsto ds\) is
+injective, so the probability of returning the entire coefficient vector
+\(ds\) is at most \(2^{-n}\).
 
 Every sign key \(\ell\) decrypts a given valid ciphertext to the unique
-message \(\ell\mathbin\odot t\). For \(\ell\ne k\), this is a different
+message \(\ell\mathbin\odot \tau\). For \(\ell\ne k\), this is a different
 message whose encryption under \(\ell\) produces the same bytes. There are
 exactly \(2^n\) compatible key--message pairs. The core ciphertext is
-malleable. Replacing \(t\) with \(\sigma\mathbin\odot t\) for a chosen sign
+malleable. Replacing \(\tau\) with \(\sigma\mathbin\odot \tau\) for a chosen sign
 vector \(\sigma\) yields a valid ciphertext of \(\sigma\mathbin\odot s\),
 flipping the message bits at the negative entries of \(\sigma\).
 
 \begin{proposition}[Exact consequences of sign-key reuse]
 \label{prop:coupled-sign-reuse}
 For two ciphertexts with the same public \(A,d\) and the same
-secret sign key \(k\), let \(t_1,t_2\) be their public masks and \(s_1,s_2\)
+secret sign key \(k\), let \(\tau_1,\tau_2\) be their public masks and \(s_1,s_2\)
 their respective messages. Their exact coordinates \(a_1,a_2\) may differ.
-The ciphertexts determine \(t_1\mathbin\odot t_2=s_1\mathbin\odot s_2\),
+The ciphertexts determine \(\tau_1\mathbin\odot \tau_2=s_1\mathbin\odot s_2\),
 which gives the bitwise XOR by mapping equal signs to zero. Exactly \(2^n\)
 ordered message pairs are compatible with the two byte strings under a
 common sign key. One known message recovers that key and every other message
@@ -606,11 +622,11 @@ encrypted under it in the same profile.
 \begin{proof}
 Apply \eqref{eq:fresh-sign-mask} to both byte strings and multiply. The key
 signs cancel since their squares are one. Conversely, for each candidate
-\(s_1'\), the key \(t_1\mathbin\odot s_1'\) and the second message
-\(s_1'\mathbin\odot t_1\mathbin\odot t_2\) give the two observed masks.
+\(s_1'\), the key \(\tau_1\mathbin\odot s_1'\) and the second message
+\(s_1'\mathbin\odot \tau_1\mathbin\odot \tau_2\) give the two observed masks.
 Their canonical encryptions reproduce both original byte strings. These
 are all the compatible pairs and have distinct first messages. If \(s_1\)
-is known, the recovered key is \(t_1\mathbin\odot s_1\), and substitution
+is known, the recovered key is \(\tau_1\mathbin\odot s_1\), and substitution
 in \eqref{eq:fresh-sign-mask} gives every other message.
 \end{proof}
 
@@ -622,7 +638,7 @@ probability \(2^{-n}\); the independent ciphertext law above averages over
 those draws.
 
 For two distinct candidate messages \(s_0,s_1\), compute
-\(k_i=t\mathbin\odot s_i\) and \(C_i=A\operatorname{diag}(k_i)\).
+\(k_i=\tau\mathbin\odot s_i\) and \(C_i=A\operatorname{diag}(k_i)\).
 A published raw operator digest \(H(\operatorname{enc}(C_k))\) permits testing both
 candidates with two hash queries. The true plaintext passes; a wrong
 candidate that passes yields a collision between distinct canonical matrix

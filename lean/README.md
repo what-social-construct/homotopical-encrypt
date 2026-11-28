@@ -20,7 +20,8 @@ records the literature.
 | Paper 1: completed exact native recovery | [CoupledRational](HCP/CoupledRational.lean), [CoupledDecoding](HCP/CoupledDecoding.lean), [CoupledRecovery](Protocol/Storage/CoupledRecovery.lean), [Demo](Protocol/Storage/CoupledRecovery/Demo.lean) | Executable exact inverse and direct private-key/ciphertext byte recovery; agreement with the original harmonic-lattice decoder on every rational input; exact integer-language characterization and an executed reference example. |
 | Exact native transport | [NativeTransport](Protocol/Ephemeral/NativeTransport.lean) | Canonical byte migration using a held derived rational map, with refinement to the original real transport. |
 | Completed private operator / V2 instance wiring | [OperatorCommitment](Protocol/Storage/OperatorCommitment.lean), [NativeCommitted](Protocol/Transfer/PathSignature/NativeCommitted.lean), [NativeCommittedContext](Protocol/Transfer/PathSignature/NativeCommittedContext.lean), [NativeCommittedPrivacy](Protocol/Transfer/PathSignature/NativeCommittedPrivacy.lean) | Canonical private nonce openings, bounded versioned checks and original-context approved execution. The actual instance/ciphertext recovery event reduces to a specified chosen-operator commitment test, with reference probability exactly `2^-n`. |
-| Paper 1: completed one-use random-oracle recovery | [OperatorCommitment.RandomOracle](Protocol/Storage/OperatorCommitment/RandomOracle.lean), [NativeCommittedRandomOracle](Protocol/Transfer/PathSignature/NativeCommittedRandomOracle.lean) | Exact byte encoding, fresh empty-cache shared oracle, private challenge derivation and a public-only bounded decoder. Native bit/partial-coefficient recovery is at most `2^-n + (q+2)/256^32`. |
+| Paper 1: arbitrary-target CVP complexity | [Rational search and bit bounds](HCP/CoupledCVPRationalWork.lean), [binary query](HCP/CoupledCVPWireLift.lean), [decision reduction](HCP/CoupledCVPDecision.lean), [class-level theorem](HCP/CoupledCVPComplexity.lean) | An input-derived scale preserves exact minimizers for a full-rank basis. A weight row and identity rows reduce subset sum to the parity-target threshold. Accepted witnesses contain one signed word per coefficient. |
+| Paper 1: completed one-use random-oracle recovery | [OperatorCommitment.RandomOracle](Protocol/Storage/OperatorCommitment/RandomOracle.lean), [NativeCommittedRandomOracle](Protocol/Transfer/PathSignature/NativeCommittedRandomOracle.lean) | Exact byte encoding, fresh empty-cache shared oracle, private challenge derivation and a public-only bounded decoder. Recovery of the entire bit vector has probability at most `2^-n + (q+2)/256^32`. At positive scale the same bound applies to exact recovery of the entire integer vector by an extractor that may report failure. |
 | Native token and scoped recovery | [TransportCodec](Protocol/Storage/TransportCodec.lean), [ScopeCodec](Protocol/Ephemeral/ScopeCodec.lean), [TransportToken](Protocol/Ephemeral/TransportToken.lean), [NativeDelivery](Protocol/Ephemeral/NativeDelivery.lean), [Retrieval/Native](Protocol/Storage/Retrieval/Native.lean) | Canonical scope/map bytes, complete scope and separate token/ciphertext hash checks, the existing scoped receipt, and original-object hash-addressed coefficient recovery under explicit authorization, delivery and availability contracts. |
 | Paper 2: cochains and protocol | [Axioms/CochainCommitment.lean](Axioms/CochainCommitment.lean), [Protocol/Core.lean](Protocol/Core.lean), [Protocol/Storage/Core.lean](Protocol/Storage/Core.lean) | Commitment carriers, conservative resource transitions, projection gates and snapshot-bound evidence under explicit profiles. |
 | Paper 2: recovery and primitives | [Protocol/Ephemeral.lean](Protocol/Ephemeral.lean), [Protocol/Storage/Retrieval.lean](Protocol/Storage/Retrieval.lean), [Protocol/Transfer.lean](Protocol/Transfer.lean), [TCB.lean](TCB.lean) | Rotation, recovery, retrieval and verification contracts on the original objects. |
@@ -128,11 +129,13 @@ witness constants. They are separate from the standalone `ProximityCoding`
 proofs. Inspect an endpoint's dependencies with `#print axioms`; standard
 logical dependencies include `propext`, `Classical.choice` and `Quot.sound`.
 
-The HCP/CVP results establish exact comparisons and recovery obstructions,
-rather than an asymptotic complexity reduction or sampled encryption-security
-theorem. The constructed semantic fragment does not supply full first-order
-classifier completeness. Exact executable refinement and canonical byte
-recovery are proved for the selected coupled profile. Protocol results retain
+The deterministic HCP/CVP comparison proves that a single public observation
+can have distinct harmonic targets even with a fixed exact CVP solver.
+For the fresh-sign profile, the one-use random-oracle theorems bound complete
+message recovery and distinguishing two fixed messages. The concrete classifier
+records the degrees with nonzero homology, and its invariance is proved for
+those tests. Exact executable refinement and canonical byte recovery hold
+for the coupled profile. Protocol results retain
 their authorization, authentication and snapshot assumptions; production
 runtime refinement, cryptographic primitive security and consensus finality
 remain separate work.

@@ -1,34 +1,46 @@
 \section*{Conclusion and Further Work}
 \addcontentsline{toc}{section}{Conclusion and Further Work}
 
-The Harmonic Cochain Problem asks for the operative harmonic cochain
-\(P_{\ker\Delta_x}b\) from the observed cochain \(b\) and the public homotopy
-class of the hidden presentation \(x\) (\cref{def:hcp}). In the coupled
-construction, the message space is the full integral harmonic lattice
-\(\Lambda_B=C^1_{\mathbb Z}(F_B)\cap\ker\Delta_B\). Encryption adds exact
-and coexact terms to the harmonic message cochain. Projection onto
-\(\ker\Delta_B\) recovers that cochain exactly
-(\cref{prop:coupled-intrinsic-lattice,prop:coupled-recovery-square}). In the
-fresh-sign family with \(d>0\), a generated ciphertext and its public
-homotopy class admit \(2^n\) distinct harmonic cochains, one for each
-compatible lattice (\cref{prop:coupled-cvp-candidate-count}).
+For a fixed private witness \(x\), the HCP target is the unique harmonic
+cochain \(P_{\ker\Delta_x}b\) selected from the observation \(b\)
+(\cref{def:hcp}). The coupled message space is the full integral harmonic
+lattice. Transporting a ciphertext to another presentation preserves its
+message coefficients (\cref{prop:coupled-intrinsic-lattice,prop:coupled-recovery-square}).
+At positive scale, one fresh-sign ciphertext and its public class admit
+\(2^n\) keys with distinct harmonic targets
+(\cref{prop:coupled-cvp-candidate-count}).
 
-For mask \(\tau\) and message signs \(s\), the orthogonal residual is
-\((a,-ds,A\tau)\). Its squared norm \(a^2+d(d+1)n\) is the common minimum
-squared distance, attained uniquely by the harmonic cochain in each
-compatible lattice (\cref{prop:fresh-sign-cvp-residual}). With the operative
-lattice supplied, one exact CVP query recovers the cochain with certainty
-using zero byte-oracle queries. Given the public instance and ciphertext,
-a decoder with the same fixed CVP oracle and at most \(Q\) byte-oracle
-queries recovers a uniform \(n\)-bit message with probability at most
-\(2^{-n}+(Q+2)2^{-256}\). Thus
-public HCP recovery is strictly harder than CVP with the operative lattice
-supplied in the one-use byte-query model whenever
-\(Q+2<(1-2^{-n})2^{256}\) (\cref{thm:strict-native-cvp-separation}).
+For key signs \(k\) and message signs \(s\), the public mask is their
+coordinatewise product \(\tau=k\odot s\). The residual \((a,-ds,A\tau)\)
+has squared norm \(a^2+d(d+1)n\), the same minimum for every compatible lattice.
+Each lattice has its own unique minimizer. For \(n>0\), the next larger
+squared distance is exactly \(d+1\) higher
+(\cref{prop:fresh-sign-cvp-residual}). An ideal CVP solver gives one
+candidate per queried basis. All those answers are compatible with the
+same ciphertext and public class. If the decoder receives the generating
+basis, it needs one query and reads the message bits from the signs of
+the returned point's information coordinates.
 
-Rational CVP reduces to search in the unrestricted coupled family in
-polynomial time with one query. Exact squared-distance decision for integer
-parity targets is NP-complete
+The one-use experiment releases the ciphertext and the versioned instance
+containing the operator commitment. Its uniform 32-byte nonce stays private.
+The public decoder can call the same ideal CVP solver, fixed independently
+of the challenge coins and the shared byte random oracle. The byte oracle
+starts with an empty cache.
+With at most \(Q\) adaptive queries after release, a public decoder recovers
+a uniform \(n\)-bit message with probability
+at most \(2^{-n}+(Q+2)2^{-256}\). Public HCP recovery is strictly harder than
+supplied-lattice CVP in this query model when \(Q+2<(1-2^{-n})2^{256}\)
+(\cref{thm:strict-native-cvp-separation}). For a pair of messages fixed in
+advance, a fair bit selects which is encrypted. The probability \(p\) of
+guessing that bit satisfies \(\lvert p-\tfrac12\rvert\le (Q+2)2^{-256}\)
+(\cref{thm:coupled-native-rom-challenge}).
+Reusing the sign key reveals the plaintext XOR, and one known plaintext
+recovers the key (\cref{prop:coupled-sign-reuse}).
+
+For a rational basis of full column rank and a rational target, one query
+to a specified coupled lattice solves CVP with polynomial-time preprocessing
+and decoding. With the integer coupling as input, squared-distance decision
+for integer parity targets is NP-complete
 (\cref{prop:unrestricted-coupled-cvp-lift,cor:coupled-cvp-np-complete}).
 
 Lean verifies the full lattice description, exact recovery and transport,
@@ -37,16 +49,6 @@ Under the stated modulus bounds, every satisfying field assignment gives
 a unique bounded integer lift of its arithmetic wires satisfying the
 original ciphertext equations. The runnable demo exercises integer and
 Boolean byte round trips and rejection cases (\cref{app:selected-crosswalk}).
-
-The public recovery bound uses a fresh uniform message-length sign key and
-a public operator commitment with a private uniform 32-byte nonce. In the
-same shared byte random-oracle experiment with an empty initial cache, a
-fair coin selects one of two messages fixed in advance. A decoder making at most \(Q\)
-adaptive queries after release identifies which was encrypted with
-probability at most \(\tfrac12+(Q+2)2^{-256}\)
-(\cref{thm:coupled-native-rom,thm:coupled-native-rom-challenge}). Reusing the
-sign key reveals the plaintext XOR, and one known plaintext recovers the key
-(\cref{prop:coupled-sign-reuse}).
 
 Open questions include shorter or reusable keys, privacy for larger released
 views, richer logical semantics, and discrete Morse reduction

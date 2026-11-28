@@ -136,16 +136,16 @@ theorem digest_guess_probability {Digest : Type} (digest : List UInt8 → Digest
       (1 : ℝ≥0∞) / (2 : ℝ≥0∞) ^ cols :=
   ciphertext_guess_probability A d a orthogonal (fun bytes => decoder (digest bytes))
 
-/-- A concrete total bit guess from arbitrary partial integer output.
-Failure gives the all-false vector; an integer coordinate is positive or not. -/
+/-- Make a total bit guess from a coefficient vector or failure. Failure gives
+the all-false vector. Each returned integer gives the bit testing its positivity. -/
 def totalizeCoefficientGuess {View : Type}
     (decoder : View → Option (Fin cols → ℤ)) (observation : View) : Fin cols → Bool :=
   match decoder observation with
   | none => fun _ => false
   | some values => fun col => decide (0 < values col)
 
-/-- Positive scaling makes the threshold totalizer correct whenever the
-partial algorithm actually returns the original encoded coefficients. -/
+/-- Positive scaling gives the original bits whenever the extractor returns
+the entire original coefficient vector. -/
 theorem totalizeCoefficientGuess_of_correct {View : Type}
     (decoder : View → Option (Fin cols → ℤ)) (d : ℤ) (positive : 0 < d)
     (observation : View) (message : Fin cols → Bool)
@@ -158,8 +158,8 @@ theorem totalizeCoefficientGuess_of_correct {View : Type}
   | false => simp [sign, HCP.AxisSignedSampler.coefficient, le_of_lt positive]
   | true => simp [sign, HCP.AxisSignedSampler.coefficient, positive]
 
-/-- An arbitrary partial integer extractor cannot recover the encoded
-uniform target more often than a total bit guess from this independent view. -/
+/-- On an independent view, returning the entire integer coefficient vector
+has probability at most that of a total bit guess. The extractor may report failure. -/
 theorem independent_partial_coeff_guess_probability {View : Type} (view : PMF View)
     (d : ℤ) (positive : 0 < d) (decoder : View → Option (Fin cols → ℤ)) :
     (independentLaw view).toOuterMeasure
@@ -178,8 +178,8 @@ theorem independent_partial_coeff_guess_probability {View : Type} (view : PMF Vi
     _ = (1 : ℝ≥0∞) / (2 : ℝ≥0∞) ^ cols :=
       independent_guess_probability view (totalizeCoefficientGuess decoder)
 
-/-- Actual ciphertext-only partial integer recovery has the same upper bound;
-invalid coefficient vectors and failure are permitted outputs. -/
+/-- From the ciphertext alone, the same upper bound holds for returning the
+entire integer coefficient vector. The extractor may report failure. -/
 theorem ciphertext_partial_coeff_guess_probability
     (A : Matrix (Fin rows) (Fin cols) ℤ) (d a : ℤ)
     (orthogonal : A.transpose * A = d • (1 : Matrix (Fin cols) (Fin cols) ℤ))
@@ -228,10 +228,9 @@ theorem randomized_guess_probability {Tape : Type} (tape : PMF Tape)
   rw [randomizedJointLaw_eq_independent tape A d a orthogonal]
   exact independent_guess_probability _ (fun view : List UInt8 × Tape => decoder view.1 view.2)
 
-/-- The same bound applies to any partial integer extractor using the actual
-ciphertext and a separately sampled fixed random tape. A richer public view
-must first have its own proved factorization; this is not supplied for the
-current native security experiment's operator/snapshot commitments. -/
+/-- With the actual ciphertext and an independently sampled random tape, this bounds
+the probability of returning the entire integer coefficient vector. The extractor
+may report failure. -/
 theorem randomized_partial_coeff_guess_probability {Tape : Type} (tape : PMF Tape)
     (A : Matrix (Fin rows) (Fin cols) ℤ) (d a : ℤ)
     (orthogonal : A.transpose * A = d • (1 : Matrix (Fin cols) (Fin cols) ℤ))

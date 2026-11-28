@@ -16,26 +16,36 @@
 \maketitle
 
 \begin{abstract}
-We construct a family of cellular sheaves whose cochain interpretations lie
-in a single public homotopy class. Varying the entries of a fixed-size integer
-coupling matrix changes the private Hodge operator and its embedded integral
-harmonic lattice. The Harmonic Cochain Problem (HCP) asks for the harmonic
-cochain selected by that operator from the ciphertext and the public class.
-The construction gives exact recovery from canonical key and ciphertext bytes.
-At positive scale, the fresh-sign ciphertext is a reversible Hodge encoding
-of a one-time pad with one fresh shared key bit per payload bit. Each valid
-ciphertext admits \(2^n\) key--message pairs in the common public class.
-When the operator commitment is public and its uniform 32-byte nonce stays
-private, the chance of recovering a uniform message is at most
-\(2^{-n}+(Q+2)256^{-32}\) in a one-use experiment with a shared byte random
-oracle, an empty initial cache and \(Q\) adaptive queries after release. The
-bound holds even with a fixed oracle for the closest vector problem (CVP).
-With the operative lattice supplied, one call to the same oracle recovers
-the cochain with certainty. Thus public HCP recovery is strictly harder than
-supplied-lattice CVP in this one-use byte-query model whenever the public
-bound is below one. With an unrestricted integer coupling supplied,
-the exact squared-distance decision problem for integer parity targets is
-NP-complete.
+We construct a family of cellular sheaves whose isomorphic cochain complexes
+share a public homotopy class. A private witness selects the operative
+presentation, which determines a Hodge operator and an embedded harmonic
+lattice. The Harmonic Cochain Problem (HCP) asks for the harmonic cochain
+selected by this operator, given the ciphertext and the public class. We
+prove exact byte recovery and ciphertext transport that preserves message
+coefficients across presentations. At positive scale, direct fresh-sign
+encryption uses a one-time pad with one fresh shared key bit per payload bit.
+It reversibly encodes the masked message as a cochain. At fixed public
+parameters, each fresh-sign ciphertext encoding \(n\) bits admits exactly
+\(2^n\) key--message pairs within this profile. With the ciphertext cochain
+as target, an ideal solver
+for the closest vector problem (CVP) gives a different closest point for
+each of the \(2^n\) compatible bases. Each point is unique in its lattice,
+and the residuals all have the same squared norm. For \(n>0\), the
+ciphertext and public class leave the operative harmonic cochain
+undetermined even given every one of these CVP answers. A decoder given
+the generating basis uses one CVP query and reads the message bits from
+the signs of the returned point's information coordinates. The one-use
+experiment releases the ciphertext and a versioned instance containing the
+operator commitment. Its uniform
+32-byte nonce stays private, and the shared byte oracle starts with an
+empty cache. The public decoder can call the same ideal CVP solver, fixed
+before the experiment. With at most \(Q\) adaptive byte queries after release,
+its probability of recovering a uniform message is at most
+\(2^{-n}+(Q+2)256^{-32}\). Thus public HCP
+recovery is strictly harder than supplied-lattice CVP in this query model
+whenever the public bound is below one. Exact squared-distance decision
+for integer parity targets is NP-complete when the integer coupling matrix
+is part of the input.
 \end{abstract}
 
 \setcounter{tocdepth}{1}

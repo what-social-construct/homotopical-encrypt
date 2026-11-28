@@ -1,32 +1,21 @@
-% Requires booktabs and tabularx. These are recovery tasks, not claimed reductions.
 \begin{table}[htbp]
 \centering
 \small
 \renewcommand{\arraystretch}{1.18}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.14\linewidth}
-  *{3}{>{\raggedright\arraybackslash}X}@{}}
+\begin{tabularx}{\linewidth}{@{}l *{2}{>{\raggedright\arraybackslash}X}@{}}
 \toprule
-Feature & Explicit-lattice CVP & Search LWE & HCP observation \\
+ & Explicit-lattice CVP & Coupled HCP \\
 \midrule
-Public input & Basis \(G\) and target \(t\)
- & \((A,c)\), with \(c=As+e\bmod q\)
- & Declared class \(\alpha_B\) and observation \(b\) \\
-Recovery target & A closest point \(Gz\)
- & Hidden vector \(s\)
- & The operative message \(g_B(z)\), or coefficients \(z\) \\
-Geometric data & The lattice basis is supplied
- & A uniformly sampled matrix is supplied
- & The operative presentation, Hodge operator and harmonic lattice are hidden \\
-Error or residual & \(t-Gz\), with no Hodge promise
- & Independently sampled modular errors \(e\)
- & Exact/coexact opening \(\delta_0a+\delta_1^*u\), orthogonal to the harmonic space \\
-Scope here & The generated message is the unique closest point with its lattice supplied
- & Comparison of public inputs and noise
- & Different witnesses can give different targets for one observation \\
+Public input & A lattice basis \(G\) and a target \(t\)
+ & A public class \(\alpha_B\) and an observed cochain \(b\) \\
+Recovery target & Any lattice point \(v\) minimizing \(\|t-v\|^2\)
+ & The harmonic cochain \(h=P_{\ker\Delta_B}b\) selected by the private witness \\
+Residual & \(t-v\) for the returned closest point
+ & \(b-h\), the noise cochain \(\delta_0a+\delta_1^*u\) on an encrypted sample \\
 \bottomrule
 \end{tabularx}
-\caption{Public inputs and targets for three recovery tasks. The native
-random-oracle experiment additionally supplies the versioned instance
-with the full ciphertext bytes.}
+\caption{Public inputs and recovery targets. In the committed one-use
+experiment the decoder receives the versioned public instance and the full
+ciphertext bytes.}
 \label{tab:recovery-comparison}
 \end{table}

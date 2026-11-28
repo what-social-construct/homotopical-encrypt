@@ -1,11 +1,12 @@
+\Needspace{7\baselineskip}
 \section{Primitives}\label{sec:primitives}
 
 Let \(A\) be the type of hidden presentations, with semantic interpretation
 \(M_x\) for each \(x\in A\). Write \(x\simeq y\) for homotopy equivalence
 of \(M_x\) and \(M_y\) in Helfer's sense \cite[Definition~7.1]{helfer2019fol}.
 Assume that this equivalence preserves the chosen closed tests. Let \(P\) be
-the type of public class data and choose a classifier \(\pi:A\to P\) that factors through their
-closed theory. Then
+the type of public class data and choose a classifier \(\pi:A\to P\) whose
+value at \(x\) depends only on the set of tests satisfied by \(M_x\). Then
 \[
   x\simeq y\quad\Longrightarrow\quad\pi(x)=\pi(y).
 \]
@@ -20,8 +21,11 @@ For \(x\in A\), write \([x]_\pi=A_{\pi(x)}\). We call the classifier
 \emph{complete for the declared homotopy equivalence} when
 \(\pi(x)=\pi(y)\) implies \(x\simeq y\) for all \(x,y\in A\).
 
-We attach Hodge data to each presentation using finite graded cell carriers,
-integer incidence numbers and face-to-coface linear stalk maps.
+Each presentation has finite sets of vertices, edges and faces. The integer
+incidences satisfy \(\sum_e[v:e][e:f]=0\) for every vertex \(v\) and face
+\(f\), where \([v:e]\) is the coefficient of \(v\) in the boundary of \(e\).
+On every incident flag \(v\prec e\prec f\), the linear stalk maps satisfy
+\(R^x_{e\to f}R^x_{v\to e}=R^x_{v\to f}\).
 
 Fix a finite coordinate set \(N\) and let \(V=\mathbb R^N\) have its Euclidean
 inner product. Each presentation has finite-dimensional real inner-product
@@ -29,11 +33,10 @@ cochain spaces \(C_x^0,C_x^1,C_x^2\). To compare presentations using one public
 cochain vector, fix isometric coordinate charts
 \(\iota_x:C_x^1\overset{\sim}{\longrightarrow}V\).
 We identify degree-one vectors and maps with their transported versions in
-\(V\); the charts are part of the comparison data.
+\(V\) using these charts.
 
-The restriction maps \(R^x_{\sigma\to\tau}\) for \(\sigma\prec\tau\),
-including vertex-to-edge and edge-to-face maps, determine adjacent
-coboundaries
+Summing the restriction maps with their incidence coefficients gives the
+adjacent coboundaries, whose composite vanishes by the two identities above.
 \[
   \delta_{0,x}:C_x^0\to V,
   \qquad
@@ -163,10 +166,10 @@ Given a harmonic message \(h\in\mathcal H_x\) and admissible noise
   \mathsf{Enc}_x(h;e)=
   \operatorname{combine}_x(h,e)=h+e.
 \]
-Full coordinate recovery is \(\operatorname{split}_x\); message decryption
-retains its harmonic coordinate:
+Full coordinate recovery is \(\operatorname{split}_x\). Harmonic decryption
+returns its cochain component in \(\mathcal H_x\).
 \[
-  \mathsf{Dec}_x(b)
+  \mathsf{Dec}^{\mathrm{harm}}_x(b)
   =
   \operatorname{pr}_{\mathcal H_x}
     \bigl(\operatorname{split}_x(b)\bigr)
@@ -175,11 +178,12 @@ retains its harmonic coordinate:
 \]
 For every admissible noise value,
 \[
-  \mathsf{Dec}_x\bigl(\mathsf{Enc}_x(h;e)\bigr)=h,
+  \mathsf{Dec}^{\mathrm{harm}}_x\bigl(\mathsf{Enc}_x(h;e)\bigr)=h,
   \qquad
   \operatorname{split}_x\bigl(\operatorname{combine}_x(h,e)\bigr)=(h,e).
 \]
-Sampling \(e\) gives a randomized encoder. The displayed identities hold
-for every admissible \(e\). In the integral profile, the operative
-presentation also supplies a discrete lattice
-\(\Lambda_x\subseteq\mathcal H_x\), and messages lie in \(\Lambda_x\).
+An integral structure specifies the integral cochains \(C^1_{\mathbb Z}(x)\).
+The integral profile takes its messages in the intrinsic harmonic subgroup
+\(\Lambda_x=C^1_{\mathbb Z}(x)\cap\ker\Delta_x\).
+In the coupled family this lattice spans the entire real harmonic space
+(\cref{prop:coupled-intrinsic-lattice}).

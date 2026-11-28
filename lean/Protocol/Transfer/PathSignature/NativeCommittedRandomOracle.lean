@@ -296,8 +296,8 @@ theorem recovery_probability_le (decoder : Decoder cols (Bits cols)) {q : ℕ}
     (fun outcome => outcome.2 = outcome.1)
   rwa [ideal_recovery_probability decoder base A d a orthogonal] at bound
 
-/-- The same ideal execution bounds an arbitrary partial extractor of the
-original integer harmonic coefficients, including failure and invalid outputs. -/
+/-- An extractor in the ideal execution succeeds exactly when it returns the
+entire original integer coefficient vector. It may also report failure. -/
 theorem ideal_partial_coeff_probability_le
     (decoder : Decoder cols (Option (Fin cols → ℤ)))
     (base : NativeRelation.Witness rows cols) (A : Matrix (Fin rows) (Fin cols) ℤ) (d a : ℤ)
@@ -320,8 +320,8 @@ theorem ideal_partial_coeff_probability_le
         Functor.map_map, Function.comp_def] using independent
     _ ≤ _ := uniform_partial_coeff_probability d positive _
 
-/-- Query-bounded recovery of the actual native integer coefficients has the
-same nonce loss, on the same game and shared oracle as the bit-vector theorem. -/
+/-- Returning the entire integer coefficient vector has the same query bound
+as returning the bit vector, including for extractors that may report failure. -/
 theorem partial_coeff_recovery_probability_le
     (decoder : Decoder cols (Option (Fin cols → ℤ))) {q : ℕ}
     (bounded : ∀ view, IsQueryBoundP (decoder view) publicOnly q)

@@ -102,8 +102,9 @@ For \(A^{\mathsf T}A=dI\) and every such decoder \(D\),
 \[
  \Pr[D(V)=\mu]\leq 2^{-n}+\operatorname{Adv}_{\mathrm{op}}(T_D).
 \]
-For positive \(d\), a partial integer-coefficient extractor has the same
-bound using its threshold-totalized bit decoder in \(T_D\).
+For \(d>0\), an extractor returning an integer vector or reporting failure
+has the same bound on returning the entire vector \(d\varepsilon(\mu)\),
+using the bit decoder below in the operator test.
 \end{theorem}
 
 \begin{proof}
@@ -113,10 +114,11 @@ independent tape, gives complete-message recovery probability exactly
 \(2^{-n}\). The real world's public names and ciphertext are exactly those
 computed from the sampled private witness. The two recovery events are the
 acceptance events of \(T_D\), so their difference is bounded by its
-advantage. For a partial coefficient extractor, replace failure by a fixed
-bit vector and an integer output by its coordinatewise positive-sign bits.
-When \(d>0\), every correct coefficient output gives the correct Boolean
-message. Its success event is therefore contained in the totalized decoder's
+advantage. To turn a coefficient extractor into a total bit decoder,
+replace failure by a fixed bit vector and each returned integer coordinate
+by the bit indicating whether it is positive. For \(d>0\), returning the
+complete vector \(d\varepsilon(\mu)\) gives the correct bit vector \(\mu\).
+The extractor's success event is therefore contained in the bit decoder's
 success event.
 \end{proof}
 

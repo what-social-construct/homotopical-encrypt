@@ -48,10 +48,10 @@ queries satisfies
  \Pr_{\mathrm{RO}}[\text{recover the complete Boolean message}]
  \leq 2^{-n}+\frac{Q+2}{256^{32}}.
 \]
-If \(d>0\), the same upper bound holds for a partial extractor of the
-original integer harmonic coefficients \(d\varepsilon(\mu)\). The two additional
-queries are the constructor's source-credential and full-ciphertext digest
-calls.
+If \(d>0\), the same upper bound applies to an extractor that returns an
+integer vector or reports failure. Its success event is returning the
+entire vector \(d\varepsilon(\mu)\). The two additional queries are the
+constructor's source-credential and full-ciphertext digest calls.
 \end{theorem}
 
 \begin{proof}
@@ -70,9 +70,9 @@ key space, and the native normal form makes the ciphertext depend only on
 this mask. The ideal operator root, ciphertext, two public digests and
 entire subsequent adaptive decoder execution are consequently independent
 of the uniform message. Complete-message guessing has mass exactly
-\(2^{-n}\). For a partial coefficient extractor, the same factorization and
-positive scaling give success probability at most \(2^{-n}\); failure and
-invalid integer outputs cannot increase that event.
+\(2^{-n}\). At positive scale each integer output agrees with the complete
+coefficient vector of at most one message, and failure contributes zero.
+The same independence thus bounds coefficient extraction by \(2^{-n}\).
 \end{proof}
 
 \Needspace{8\baselineskip}

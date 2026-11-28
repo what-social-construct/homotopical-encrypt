@@ -162,6 +162,22 @@ theorem kernelAmbiguous_of_publicCompatibleHodgeAmbiguity
   have hb_harm₂ : MatrixIsHarmonic Δ₂ b := (hsame b).1 hb_harm₁
   exact hb₂ ⟨b, hb_harm₂, rfl⟩
 
+/-- Kernel disagreement yields a cochain harmonic for exactly one of the
+publicly equivalent operators. Either operator may supply the harmonic witness. -/
+theorem publicCompatibleHodgeAmbiguity_iff_kernelAmbiguous
+  {N : Type} [Fintype N] {R : Type} [CommRing R] {P : Type}
+  {pub : PublicProjection N R P} :
+  PublicCompatibleHodgeAmbiguity pub ↔ KernelAmbiguous pub := by
+  refine ⟨kernelAmbiguous_of_publicCompatibleHodgeAmbiguity, ?_⟩
+  rintro ⟨Δ₁, Δ₂, hpub, hdiff⟩
+  obtain ⟨b, hb⟩ := Classical.not_forall.mp hdiff
+  simp only [PublicCompatibleHodgeAmbiguity, exists_eq_right]
+  by_cases h₁ : MatrixIsHarmonic Δ₁ b
+  · exact ⟨Δ₁, Δ₂, b, hpub, h₁, fun h₂ => hb (iff_of_true h₁ h₂)⟩
+  · refine ⟨Δ₂, Δ₁, b, Eq.symm hpub, ?_, h₁⟩
+    by_contra h₂
+    exact hb (iff_of_false h₁ h₂)
+
 -- ════════════════════════════════════════════════════════════════════
 -- Typed Helfer semantics / HCP hidden-operator bridge
 -- ═════════════════════════════════════════════════════════════════════
@@ -173,13 +189,9 @@ open CategoryTheory CategoryTheory.Limits HomotopicalAlgebra
 universe u₁ u₂ v₁ v₂ w uRep uAux
 
 /--
-An HCP realization extends a homotopy-invariant Helfer interpretation by
-presentation-level Hodge data.
-
-The semantic interpretation and the hidden Laplacian are separate on purpose.
-If the Laplacian and its harmonicity predicate belonged to the invariant
-first-order signature, closed-formula invariance would obstruct, rather than
-imply, the kernel-separation witness below.
+An HCP realization assigns each representative a typed interpretation and an
+operative Hodge operator. Its classifier factors through the declared closed
+tests. The classifier bridge takes their homotopy invariance as a hypothesis.
 -/
 structure Realization
     (C : Type u₂) [Category.{v₂} C]
@@ -188,7 +200,7 @@ structure Realization
     (sem : Helfer.ClosedSemantics (C := C) S)
     (Rep : Type uRep) (N : Type) [Fintype N]
     (R : Type) [CommRing R] (P : Type) where
-  /-- Homotopy-invariant semantic core of a hidden representative. -/
+  /-- Interpretation of the declared signature for a hidden representative. -/
   interpretation : Rep → Helfer.Interpretation C S
   /-- Operative degree-one Hodge operator attached to the representative. -/
   laplacian : Rep → Matrix N N R
@@ -196,9 +208,9 @@ structure Realization
   classifier : Axioms.PublicClassifier Rep P
   /-- Matrix-level public projection used by the existing hardness lemmas. -/
   publicProjection : _root_.PublicProjection N R P
-  /-- Public classification of a closed first-order theory. -/
+  /-- Public classification of the set of satisfied closed tests. -/
   classifyTheory : Set sem.ClosedFormula → P
-  /-- The representative classifier factors through its invariant theory. -/
+  /-- The representative classifier factors through its closed-test theory. -/
   classifier_factors : ∀ r,
     classifier.π r = classifyTheory (Helfer.ClosedTheory sem (interpretation r))
   /-- The matrix projection agrees with the representative classifier on realized operators. -/

@@ -1,68 +1,63 @@
 \section*{Introduction}
 \addcontentsline{toc}{section}{Introduction}
 
-In the coupled construction, an integer matrix \(B\in\mathbb Z^{m\times n}\)
-defines the face constraints \(y=Bx\). The integral harmonic messages are
-\((0,z,Bz)\) for \(z\in\mathbb Z^n\). Adding exact and coexact terms gives
+We encrypt an integral harmonic cochain \(h\) by adding exact and coexact
+terms to form the ciphertext cochain
 \[
- \operatorname{Enc}_B(z,a,u)=(a,z-B^{\mathsf T}u,Bz+u).
+ b=h+\delta_0a+\delta_1^*u.
 \]
-Projection for the private presentation recovers \((0,z,Bz)\). The
-Harmonic Cochain Problem (HCP) asks for this operative message when the
-public observation supplies the ciphertext and semantic class.
+In classical learning with errors (LWE), each modular equation receives
+an independently sampled error \cite[Section~1]{regev2009lwe}. Here the
+opening \((a,u)\) produces noise orthogonal to every harmonic cochain of
+the operative presentation. A private witness selects that presentation.
+Projection onto the kernel of its Hodge operator therefore recovers \(h\)
+for every opening. The Harmonic Cochain Problem (HCP) asks for this cochain
+given the ciphertext and the public homotopy class.
 
-In homomorphic encryption, evaluating a supported operation on ciphertexts
-produces a ciphertext that decrypts to the result of the operation on the
-plaintexts \cite[Definition~2.1.1]{gentry2009fullyHomomorphic}. In our
-construction, the invariant under changes of private presentation within the
-family is the public homotopy class of the cochain interpretation. Helfer's
-homotopy invariance of closed-formula truth motivates our classifier, which
-uses a homological test fragment \cite{helfer2019fol}. Presentations in one
-public class can have different embedded harmonic lattices and recovery maps
-in the same ciphertext coordinates.
+The public classifier records the degrees in which the cochain model has
+nonzero homology. Homotopy-equivalent models agree on these tests. This
+choice of classifier is motivated by Helfer's invariance of closed-formula
+truth \cite{helfer2019fol}. For fixed dimensions, the coupled presentations have
+isomorphic cochain complexes and hence share one public class. Their Hodge
+operators can select different harmonic components of the same cochain.
 
-The fresh-sign profile uses a shared, uniformly random sign vector with one
-secret bit per payload bit. Each key is sampled for one encryption. The
-ciphertext encodes the one-time pad through a reversible public map. The
-construction gives this masking law an explicit cellular realization and
-lets us analyze the view that also releases an operator commitment.
+The direct fresh-sign profile masks each message sign with a fresh, shared
+uniform key sign. Their coordinatewise product is the public mask. At
+positive scale the mask determines the ciphertext and can be read back
+from it, giving a one-time pad in sign coordinates. Reusing
+the key reveals the bitwise XOR of two plaintexts, and one known plaintext
+with its ciphertext determines the key (\cref{prop:coupled-sign-reuse}).
+In the byte random-oracle model with a fresh key and a public operator
+commitment, we bound a decoder's advantage in identifying which of two
+fixed messages was encrypted (\cref{thm:coupled-native-rom-challenge}).
 
 \begin{enumerate}[label=(\roman*)]
   \item \textbf{Cellular construction and transport.}
-  We derive the Hodge operator and intrinsic harmonic lattice from \(B\)
-  and compute the distances between compatible fresh-sign planes.
-  We construct a semantic equivalence between presentations and a
-  ciphertext transport that commutes with harmonic recovery.
+  We derive the Hodge operator and intrinsic harmonic lattice and compute
+  the distances between compatible fresh-sign planes.
+  We construct a semantic equivalence and a ciphertext transport between
+  source and target presentations. The transport preserves all real message
+  and opening coordinates.
   \item \textbf{Finite recovery.}
-  The canonical byte decoder accepts exactly the ciphertexts of the
-  integer construction. Each satisfying field assignment has a unique
-  bounded integer lift under explicit modulus bounds.
-  \item \textbf{One-use privacy and key reuse.}
-  In the shared byte random-oracle experiment, we bound the probability
-  of recovering the entire message and the advantage in identifying which
-  of two fixed messages was encrypted. Reusing the sign key reveals
-  message XORs, and one known message recovers the key.
-  \item \textbf{Strict recovery separation in the query model.}
-  A generated ciphertext has its projected message as the unique
-  closest vector in the operative lattice. With the same fixed CVP oracle,
-  public recovery has strictly lower success at the stated query budgets.
-  For arbitrary targets, a separate reduction embeds exact rational CVP in
-  the coupled family.
+  For a fixed operative matrix, the byte decoder accepts exactly the
+  ciphertexts generated by the integer construction. Under explicit
+  modulus bounds the arithmetic wires of each satisfying field assignment
+  lift uniquely to a bounded integer solution of the ciphertext equations.
+  \item \textbf{Recovery with a hidden harmonic lattice.}
+  In a one-bit example, the two sign keys give harmonic lattices generated
+  by \((0,1,1)\) and \((0,1,-1)\). Both keys can produce the ciphertext
+  cochain \((0,0,2)\). With this cochain as target, queries to an ideal CVP
+  solver on the two bases return \((0,1,1)\) and \((0,-1,1)\), respectively.
+  Both points are at squared distance \(2\) from the ciphertext cochain.
+  The ciphertext and public class are the same whichever point the private
+  Hodge operator selects. In the one-use byte random-oracle experiment,
+  \cref{thm:strict-native-cvp-separation} bounds a public decoder's chance
+  of recovering the entire uniform \(n\)-bit message with access to that
+  same solver.
 \end{enumerate}
 
-Classical search LWE gives the solver a public sample matrix \(A\) and
-responses \(c=As+e\bmod q\), with an independent error draw from a prescribed
-distribution for each equation \cite[Section~1]{regev2009lwe}. The coupled
-construction puts the harmonic message and the noise in orthogonal subspaces
-determined by the private presentation. The same coexact opening \(u\)
-contributes \(-B^{\mathsf T}u\) to the information block \(x\) and \(u\) to the
-parity block \(y\). The offsets cancel exactly in
-\(x+B^{\mathsf T}y=(I+B^{\mathsf T}B)z\) for every \(u\), and the harmonic
-projection drops the exact coordinate \(a\). The fresh-sign profile chooses
-\(u\) from the key and message so that the information block vanishes and
-the parity block encodes the one-time mask (\cref{sec:coupled-sampling}).
-\Cref{tab:recovery-comparison} summarizes the public inputs and recovery
-targets.
+\Cref{tab:recovery-comparison} gives the input and target for each recovery
+problem.
 \input{sections/recovery-comparison.tex}
 
 Finite Hodge theory follows the cellular-cochain framework of

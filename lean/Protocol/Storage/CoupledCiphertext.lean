@@ -9,7 +9,7 @@ public import TCB.HCPObservation
 /-!
 # Canonical bytes of the full coupled Hodge cochain
 
-The domain `HODGE_CIPHERTEXT_V1` is followed by the authenticated row and
+The domain `HODGE_CIPHERTEXT_V1` is followed by the encoded row and
 column dimensions and one integer column packet. Coordinate order is the
 separate exact edge, the information edges in increasing column order, and
 the parity edges in increasing row order. The integers encode the entire

@@ -20,8 +20,9 @@ Replacing the target commitment by a commitment to a fixed reference operator
 gives a hybrid with complete-message recovery probability exactly `2^-cols`.
 The real recovery excess is bounded by the advantage of an explicit
 chosen-operator commitment test, which runs the same decoder on the same
-ciphertext and credential. Positive scaling gives the analogous bound for
-partial integer-coefficient recovery. These are reductions for this finite
+ciphertext and credential. At positive scale the bound also applies to returning
+the entire integer coefficient vector, even when an extractor may report failure.
+These are reductions for this finite
 instance view; the hash backend must separately bound that distinguishing
 advantage. The V1 forgery bound and additional proof/storage transcripts are
 not silently transferred to the V2 experiment.
@@ -239,8 +240,8 @@ theorem recovery_le_guess_plus_operatorHiding (hash : Bytes → TCB.Hash32)
       _ = q + max (p - q) (q - p) := add_comm _ _
   rwa [reference_recovery_probability hash credential A reference d a orthogonal decoder] at gap
 
-/-- A partial extractor for the original integer harmonic coefficients has the
-same bound, using the existing coefficient-to-bit reduction on its outputs. -/
+/-- The coefficient-to-bit reduction bounds the probability that an extractor
+returns the entire original integer vector, allowing it to report failure. -/
 theorem partial_coeff_recovery_le (hash : Bytes → TCB.Hash32) (credential : TCB.Hash32)
     (A reference : Matrix (Fin rows) (Fin cols) ℤ) (d a : ℤ)
     (orthogonal : A.transpose * A = d • (1 : Matrix (Fin cols) (Fin cols) ℤ))
