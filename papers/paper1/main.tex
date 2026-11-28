@@ -16,23 +16,26 @@
 \maketitle
 
 \begin{abstract}
-We construct a family of cellular sheaves in which the private Hodge
-operator determines the harmonic message in a ciphertext. The Harmonic
-Cochain Problem (HCP) asks for that message from the ciphertext and its
-public homotopy class. The coupled construction gives an intrinsic integer
-harmonic lattice and exact recovery from canonical key and ciphertext bytes.
-The fresh-sign ciphertext is a reversible Hodge encoding of a one-time pad,
-with one shared random key bit per payload bit, drawn anew for each
-encryption. Each valid ciphertext admits
-\(2^n\) key--message pairs in a single public class.
-With a nonce-bearing operator commitment, the chance of recovering a uniform
-message from the public view is at most \(2^{-n}+(Q+2)256^{-32}\) in a one-use
-shared byte random-oracle experiment with an empty initial cache and \(Q\)
-adaptive postrelease queries. The bound holds even with a fixed CVP oracle.
-Supplying the operative lattice gives exact recovery by harmonic projection
-or one call to the same oracle. This gives a strict separation whenever the
-public bound is below one. For arbitrary targets and varying supplied
-coupled lattices, the exact distance decision problem is NP-complete.
+We construct a family of cellular sheaves whose cochain interpretations lie
+in a single public homotopy class. Varying the entries of a fixed-size integer
+coupling matrix changes the private Hodge operator and its embedded integral
+harmonic lattice. The Harmonic Cochain Problem (HCP) asks for the harmonic
+cochain selected by that operator from the ciphertext and the public class.
+The construction gives exact recovery from canonical key and ciphertext bytes.
+At positive scale, the fresh-sign ciphertext is a reversible Hodge encoding
+of a one-time pad with one fresh shared key bit per payload bit. Each valid
+ciphertext admits \(2^n\) key--message pairs in the common public class.
+When the operator commitment is public and its uniform 32-byte nonce stays
+private, the chance of recovering a uniform message is at most
+\(2^{-n}+(Q+2)256^{-32}\) in a one-use experiment with a shared byte random
+oracle, an empty initial cache and \(Q\) adaptive queries after release. The
+bound holds even with a fixed oracle for the closest vector problem (CVP).
+With the operative lattice supplied, one call to the same oracle recovers
+the cochain with certainty. Thus public HCP recovery is strictly harder than
+supplied-lattice CVP in this one-use byte-query model whenever the public
+bound is below one. With an unrestricted integer coupling supplied,
+the exact squared-distance decision problem for integer parity targets is
+NP-complete.
 \end{abstract}
 
 \setcounter{tocdepth}{1}

@@ -1,19 +1,54 @@
 \section*{Conclusion and Further Work}
 \addcontentsline{toc}{section}{Conclusion and Further Work}
 
-The coupled family makes the harmonic lattice part of the private
-presentation. Exact byte recovery and ciphertext transport use that same
-lattice encoding. In the fresh-sign profile a fresh message-length pad
-provides ciphertext privacy. The nonce-bearing random-oracle experiment
-bounds full-message recovery and fixed-pair distinguishing when the
-operator commitment is public. Supplying the operative lattice fixes the
-projection. The ciphertext and public class alone leave multiple
-compatible answers.
+The Harmonic Cochain Problem asks for the operative harmonic cochain
+\(P_{\ker\Delta_x}b\) from the observed cochain \(b\) and the public homotopy
+class of the hidden presentation \(x\) (\cref{def:hcp}). In the coupled
+construction, the message space is the full integral harmonic lattice
+\(\Lambda_B=C^1_{\mathbb Z}(F_B)\cap\ker\Delta_B\). Encryption adds exact
+and coexact terms to the harmonic message cochain. Projection onto
+\(\ker\Delta_B\) recovers that cochain exactly
+(\cref{prop:coupled-intrinsic-lattice,prop:coupled-recovery-square}). In the
+fresh-sign family with \(d>0\), a generated ciphertext and its public
+homotopy class admit \(2^n\) distinct harmonic cochains, one for each
+compatible lattice (\cref{prop:coupled-cvp-candidate-count}).
 
-A computational sampler with shorter keys or reusable keys would require
-a separate construction and security argument. Further questions include
-privacy for larger released views and extending the constructed homological
-fragment to richer logical semantics. Discrete Morse reduction
-\cite{curryGhristNanda2015morse} could reduce the cochain complex used in
-recovery if its lifts and metric comparison recover the original harmonic
-representative.
+For mask \(\tau\) and message signs \(s\), the orthogonal residual is
+\((a,-ds,A\tau)\). Its squared norm \(a^2+d(d+1)n\) is the common minimum
+squared distance, attained uniquely by the harmonic cochain in each
+compatible lattice (\cref{prop:fresh-sign-cvp-residual}). With the operative
+lattice supplied, one exact CVP query recovers the cochain with certainty
+using zero byte-oracle queries. Given the public instance and ciphertext,
+a decoder with the same fixed CVP oracle and at most \(Q\) byte-oracle
+queries recovers a uniform \(n\)-bit message with probability at most
+\(2^{-n}+(Q+2)2^{-256}\). Thus
+public HCP recovery is strictly harder than CVP with the operative lattice
+supplied in the one-use byte-query model whenever
+\(Q+2<(1-2^{-n})2^{256}\) (\cref{thm:strict-native-cvp-separation}).
+
+Rational CVP reduces to search in the unrestricted coupled family in
+polynomial time with one query. Exact squared-distance decision for integer
+parity targets is NP-complete
+(\cref{prop:unrestricted-coupled-cvp-lift,cor:coupled-cvp-np-complete}).
+
+Lean verifies the full lattice description, exact recovery and transport,
+and the acceptance conditions for canonical bytes and bounded witnesses.
+Under the stated modulus bounds, every satisfying field assignment gives
+a unique bounded integer lift of its arithmetic wires satisfying the
+original ciphertext equations. The runnable demo exercises integer and
+Boolean byte round trips and rejection cases (\cref{app:selected-crosswalk}).
+
+The public recovery bound uses a fresh uniform message-length sign key and
+a public operator commitment with a private uniform 32-byte nonce. In the
+same shared byte random-oracle experiment with an empty initial cache, a
+fair coin selects one of two messages fixed in advance. A decoder making at most \(Q\)
+adaptive queries after release identifies which was encrypted with
+probability at most \(\tfrac12+(Q+2)2^{-256}\)
+(\cref{thm:coupled-native-rom,thm:coupled-native-rom-challenge}). Reusing the
+sign key reveals the plaintext XOR, and one known plaintext recovers the key
+(\cref{prop:coupled-sign-reuse}).
+
+Open questions include shorter or reusable keys, privacy for larger released
+views, richer logical semantics, and discrete Morse reduction
+\cite{curryGhristNanda2015morse} with lifts and a metric comparison that
+recover the original harmonic representative.
