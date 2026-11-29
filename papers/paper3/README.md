@@ -31,9 +31,59 @@ bound. [Sparse pencil](../../lean/Proximity/MCA/SparsePencil.lean)
 At `3r=n-k+1`, four or more disjoint size-`r` supports meet one syndrome
 pencil exactly when their monic locators are collinear. For the length-16
 half-rate subgroup, the worst count at radius three is five in
-characteristic `17` and four over extensions of `F_3617`. The latter gives
-the `2^-128` crossing `(3,4)` over `F_(3617^11)`. Section 6 proves the
-locator criterion and the crossing using the finite coefficient check.
+characteristic `17` and four over extensions of `F_3617`. Lean proves
+the `2^-128` crossing `(3,4)` over `F_(3617^11)`, including the passage
+from arbitrary witness supports to the normalized coefficient census.
+Section 6 gives the two-way locator criterion.
+[Exact length-16 threshold](../../lean/Proximity/MCA/Syndrome/Sixteen/ExactThreshold.lean)
+
+On the shell `3r=n−k+2` with `r≥3`, write `R=n−k` and `q=|F|`. Lean
+proves an MCA error bound at radius `r/n` of `U(n,R)/q`, where
+`U(n,R)=max((R+5)/3, floor(6n/(2R+1)))`. If
+`18n<(2R+1)(R+8)` and `2^128(r+1)≤q<2^128(r+2)`, the grid crossing
+is `(r,r+1)` and the real safe interval is `[0,(r+1)/n)`.
+Among the four benchmark rates at power-of-two lengths, the shell
+applies at half rate for `n=2^u` with odd `u≥5`, and at eighth rate
+with odd `u≥3`. Both satisfy the packing inequality.
+[Triple-union threshold](../../lean/Proximity/MCA/TripleUnionThreshold.lean)
+
+Lean certifies crossings `(3,4)` for the length-8 eighth-rate code over
+`F_(3617^11)` and `(6,7)` for the length-32 half-rate code over
+`F_(8737^10)`.
+[Length 8](../../lean/Proximity/MCA/LengthEight.lean), [length 32](../../lean/Proximity/MCA/LengthThirtyTwo.lean)
+
+With residual $d=3r-(n-k)-1$, the weighted locator test compares two
+triple relations modulo the private-site locator. Full column rank
+rejects a prescribed support quadruple. The manuscript derives the
+generic range $n-k+1\le3r,\ 5r\le2(n-k)$. The affine support charts
+give an exact unit-ideal criterion over the challenge field after
+adjoining the field equations.
+[Weighted locator rank](../../lean/Proximity/MCA/WeightedLocatorRank.lean) ·
+[Rational chart](../../lean/Proximity/MCA/RationalSupportChart.lean)
+
+On the length-16 half-rate code over $\mathbb F_{17}$, two overlapping
+support patterns share the same pair and triple union counts. A
+quadratic field-equation certificate excludes one, and an affine line
+witnesses all four hits for the other.
+[Length-16 overlap example](../../lean/Proximity/MCA/LengthSixteenOverlap.lean)
+
+The first pattern occurs over $\mathbb F_{17^m}$ exactly when $m$ is
+even. For a finite witness chart with a supplied residue-field
+decomposition, the number of points over an extension is the sum of
+the residue degrees dividing the extension degree.
+[Overlap tower](../../lean/Proximity/MCA/LengthSixteenOverlapTower.lean) ·
+[Finite chart residues](../../lean/Proximity/MCA/FiniteChartResidues.lean)
+
+The three-anchor cover reduces the budget test to four-support charts.
+Over a fixed anchor plane, compatible degree-zero Čech sections
+count the distinct additional hits across the overlapping patches.
+Lean proves the affine budget criterion.
+[Anchored hit cover](../../lean/Proximity/MCA/AnchoredHitCover.lean)
+
+The residual packing bound also certifies the $2^{-128}$ crossings
+$(5,6)$ for $[16,4]$ over $\mathbb F_{17^{32}}$ and $(6,7)$ for
+$[16,1]$ over $\mathbb F_{8737^{10}}$.
+[Residual thresholds](../../lean/Proximity/MCA/ResidualThresholds.lean)
 
 The support-rank test determines the exact 128-bit list threshold for
 each prescribed domain of length below `2^127`, at every positive width.

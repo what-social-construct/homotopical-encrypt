@@ -144,14 +144,48 @@ crossing and real safe interval in \lean{MCA/SubfieldThreshold}.
 \lean{MCA/DisjointBorder} extracts disjoint witnesses at the next shell,
 and \lean{MCA/LocatorPencil} proves their locator collinearity in
 \cref{thm:mca-locator-pencils}. The converse is proved in the text.
-The length-sixteen instance uses the normalized coefficient check in
-\lean{Sixteen/LocatorCensus} and the budget and endpoint implications in
-\lean{Sixteen/ThresholdField}. The scaling and indexing argument that
-applies the finite check to arbitrary five-tuples is given in Section~6.
+\lean{Sixteen/NormalizeSupports} rotates and indexes arbitrary five-tuples
+of disjoint triples. \lean{Sixteen/NormalizeLocators} transports their
+coefficient directions to the normalized census in
+\lean{Sixteen/LocatorCensus}. \lean{Sixteen/ExactThreshold} proves both
+grid endpoints and the real safe interval for the length-sixteen code
+over \(\mathbb F_{3617^{11}}\).
+\lean{MCA/TripleUnionWitnesses} and \lean{MCA/TripleUnionPacking} give
+the support and counting steps in \cref{prop:mca-next-shell-unions}.
+\lean{MCA/TripleUnionThreshold} converts the count bound to normalized
+MCA error, checks the scaled field-size budget, and combines the bound
+with the cancellation witness at the next count to give the exact grid
+certificate in \cref{cor:mca-triple-union-target}. The manuscript derives
+the power-of-two length and rate conditions. \lean{MCA/LengthEight}
+and \lean{MCA/LengthThirtyTwo} prove the concrete crossings and real
+safe intervals over \(\mathbb F_{3617^{11}}\) and
+\(\mathbb F_{8737^{10}}\), respectively. \lean{MCA/WeightedLocator}
+and \lean{MCA/WeightedLocatorRank} prove the private-site remainder
+relation and its kernel certificate in \cref{prop:mca-weighted-rank}.
+The generic-domain conclusion uses the manuscript's independent-variable
+determinant argument. \lean{MCA/ResidualUnionBound} proves
+\cref{prop:mca-residual-packing} by counting support deletions, and
+\lean{MCA/ResidualThresholds} proves the quarter- and sixteenth-rate
+crossings.
 
-The Gr\"obner procedure and marked point counts in
-\cref{sec:mca-projective-incidence}, and the Zariski closure and tensor-price
-arguments in \cref{sec:polynomial-agreement}, are given in the manuscript.
+\lean{MCA/RationalSupportChart} proves the affine chart correspondence
+and the finite-field unit-ideal criterion from supplied exact linear
+checks. \lean{MCA/LengthSixteenOverlap} checks the determinant and
+field-equation certificate for one overlapping support pattern and
+constructs a line for the other. Its base-change calculation and
+\lean{MCA/LengthSixteenOverlapWitness} identify occurrence of the
+first pattern with a root of its quadratic. The irreducible-root
+criterion in \lean{MCA/ResidueDegree} gives the parity theorem in
+\lean{MCA/LengthSixteenOverlapTower}. For a supplied decomposition,
+\lean{MCA/FiniteChartResidues} counts the rational points of a chart
+over each finite extension. \lean{MCA/AnchoredHitCover} and
+\lean{MCA/CechZero} give the affine three-anchor budget criterion
+and identify the dimension of the degree-zero equalizer with the
+number of additional distinct hits. The projective chart procedure and
+marked point counts in
+\cref{sec:mca-projective-incidence}, and the Zariski closure and
+tensor-price arguments in \cref{sec:polynomial-agreement}, are given in
+the manuscript.
 The support-intersection formula and stabilization in \cref{sec:list-descent}
 are likewise mathematical arguments, using the checked ball equivalence.
 

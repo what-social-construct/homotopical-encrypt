@@ -8,6 +8,14 @@ public import Proximity.MCA.SmallRadius
 public import Proximity.MCA.SparsePencil
 public import Proximity.MCA.DisjointBorder
 public import Proximity.MCA.LocatorPencil
+public import Proximity.MCA.LengthEight
+public import Proximity.MCA.LengthThirtyTwo
+public import Proximity.MCA.ResidualThresholds
+public import Proximity.MCA.WeightedLocatorRank
+public import Proximity.MCA.RationalSupportChart
+public import Proximity.MCA.AnchoredHitCover
+public import Proximity.MCA.FiniteChartResidues
+public import Proximity.MCA.LengthSixteenOverlapTower
 public import Proximity.MCA.SubfieldThreshold
 public import Proximity.MCA.BoundaryField
 public import Proximity.MCA.RealThreshold
@@ -21,7 +29,7 @@ public import Proximity.MCA.Syndrome.Seventeen.Descent
 public import Proximity.MCA.Syndrome.Seventeen.MatchingCensus
 public import Proximity.MCA.Syndrome.Seventeen.MatchingField
 public import Proximity.MCA.Syndrome.Seventeen.RadiusThree
-public import Proximity.MCA.Syndrome.Sixteen.ThresholdField
+public import Proximity.MCA.Syndrome.Sixteen.ExactThreshold
 
 @[expose] public section
 

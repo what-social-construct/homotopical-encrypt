@@ -361,6 +361,226 @@ For each noncollinear tuple, a nonzero minor rules it out away from the
 prime divisors of its norm. Scaling a coset to its subgroup acts by an
 invertible diagonal change of locator coefficients.
 
+\begin{proposition}[Triple unions at the next shell]
+\label{prop:mca-next-shell-unions}
+Suppose \(1\le k<n\), \(3r=n-k+2\), and \(r\ge3\). Then
+\[
+ B_{\mathcal C}(r)\le
+ \max\left\{r+1,\left\lfloor\frac{2n}{2r-1}\right\rfloor\right\}.
+\]
+In particular, if \(\lfloor2n/(2r-1)\rfloor\le r+1\), the
+cancellation construction attains the upper bound \(r+1\).
+\end{proposition}
+
+\begin{proof}
+Suppose a line has \(t>r+1\) bad challenges. For each challenge, choose
+a scalar codeword from a bad witness and take the exact error support
+\(E_i\) of the difference \(e_i\) between the challenged word and that
+codeword. This can only shrink the original support. Failure of pair
+agreement persists on the enlarged agreement set. The overlap bound
+therefore gives \(|E_i\cup E_j|\ge 2r-1\) for every pair. Each support
+has size \(r\) or \(r-1\), at most one is short, and any two intersect in
+at most one site.
+
+For any three challenges, the affine relation among the three received
+words has all coefficients nonzero. The corresponding combination of
+their errors is a codeword. If a short support is present it is disjoint
+from the other two by the pair bound. If all three have size \(r\), each
+has at least \(r-2\) sites outside the other two. In either case the
+combination is nonzero at a site belonging to just one support. By the
+minimum distance its support has size at least \(3r-1\), so every triple
+union has at least \(3r-1\) sites.
+
+Enlarge each support to size \(r\), preserving the pair and triple union
+bounds. Any enlarged support meeting two others would give a triple
+union of size at most \(r+2(r-1)=3r-2\). Thus the intersecting pairs are
+disjoint as pairs of supports, and each pair shares one site. The union
+of the enlarged supports has size at least \(rt-\lfloor t/2\rfloor\). Hence
+\((2r-1)t\le2n\), which proves the claimed bound.
+\end{proof}
+
+\begin{corollary}[MCA error and exact field window]
+\label{cor:mca-triple-union-target}
+Let \(R=n-k\), \(q=|\F|\), and assume the hypotheses of
+\cref{prop:mca-next-shell-unions}. At radius \(r/n=(R+2)/(3n)\),
+\[
+ \varepsilon_{\MCA}(\mathcal C,r/n)\le\frac{U(n,R)}q,
+ \qquad
+ U(n,R)=\max\left\{\frac{R+5}{3},
+                    \left\lfloor\frac{6n}{2R+1}\right\rfloor\right\}.
+\]
+For any integer \(b\ge0\), the inequality \(2^b U(n,R)\le q\) suffices
+for the \(2^{-b}\) MCA target.
+
+If \(18n<(2R+1)(R+8)\), then \(B_{\mathcal C}(r)=r+1\). In the
+field-size window
+\[
+ 2^b\frac{R+5}{3}\le q<2^b\frac{R+8}{3},
+\]
+the largest safe and first unsafe count radii are \(r\) and \(r+1\).
+The corresponding real safe interval is \([0,(r+1)/n)\).
+\end{corollary}
+
+\begin{proof}
+Substitute \(3r=R+2\) in \cref{prop:mca-next-shell-unions} and divide
+the bad-count bound by \(q\). The floor term is at most \(r+1\) exactly
+when \(6n/(2R+1)<r+2=(R+8)/3\), which yields the displayed strict
+inequality. The cancellation construction gives \(r+2\) bad challenges
+at count radius \(r+1\), since \(r+2\le R\) for \(r\ge3\) and
+\(R<n\le q\). The field-size window makes the integer budget
+\(\lfloor q/2^b\rfloor\) equal to \(r+1\), so the target holds at
+count \(r\) and fails at \(r+1\). A real radius \(\delta\in[0,1]\)
+admits exactly the agreement sets missing at most \(\lfloor n\delta\rfloor\)
+sites. Monotonicity therefore gives the stated half-open interval.
+\end{proof}
+
+\paragraph{Power-of-two lengths at the four rates.}
+Write \(n=2^u\) and \(k/n=2^{-a}\) for \(a\in\{1,2,3,4\}\) and
+\(u\ge a\). Then \(R=(2^a-1)2^{u-a}\). The shell radius is integral
+exactly when \(R\equiv1\pmod3\), which holds for odd \(a\) and odd \(u\).
+Requiring \(r\ge3\) leaves half rate with odd \(u\ge5\) and eighth rate
+with odd \(u\ge3\). Quarter and sixteenth rates have no integral radius
+on this shell. For the two applicable rates, \(n\le2R\), so
+\[
+ \frac{2n}{2r-1}\le\frac{12r-8}{2r-1}<6.
+\]
+The floor term is therefore at most \(r+1\) when \(r\ge4\). The sole
+case \(r=3\) is \((n,k)=(8,1)\), where the floor term is \(3\).
+Consequently every such half- or eighth-rate domain has exact bad count
+\(r+1\) on the shell. For \(b=128\), the field-size window in
+\cref{cor:mca-triple-union-target} gives a 128-bit crossing with real
+endpoint \((1-k/n)/3+5/(3n)\). An order-\(n\) subgroup domain also
+requires \(n\mid(q-1)\).
+
+The order-\(8\) subgroup in \(\mathbb F_{3617^{11}}\) consists of the
+even powers of the order-\(16\) generator above. Its \([8,1]\) code has
+\(B_{\mathcal C}(3)=4\), and \(\lfloor3617^{11}/2^{128}\rfloor=4\).
+The crossing is \((3,4)\), with real safe interval \([0,1/2)\).
+For the \([32,16]\) code, \(B_{\mathcal C}(6)=7\). The prime
+\(8737\equiv1\pmod{32}\) supplies an order-\(32\) subgroup in
+\(\mathbb F_{8737^{10}}\), with \(\lfloor8737^{10}/2^{128}\rfloor=7\).
+The crossing is \((6,7)\), with real safe interval \([0,7/32)\).
+
+\subsection{Overlapping supports and prescribed domains}
+\label{sec:mca-weighted-overlaps}
+
+Keep \(R=n-k\) and write \(d=3r-R-1\). Suppose \(d\ge0\) and a line has
+more than \(r+1\) bad challenges. Choose exact error supports \(E_i\)
+from scalar codeword approximants at distinct bad challenges, as in
+\cref{prop:mca-next-shell-unions}. The overlap argument forces
+\(|E_i\cup E_j|\ge2r-d\). Since \(|E_j|\le r\), this gives
+\(|E_i\cap E_j|\le |E_i|-r+d\). For \(r>2d\), each support in a triple
+therefore has at least \(r-2d>0\) private sites. The three-challenge
+relation is nonzero at one of these sites, so the minimum distance
+forces every triple union to have size at least \(R+1=3r-d\).
+
+\begin{proposition}[Weighted locator rank test]
+\label{prop:mca-weighted-rank}
+For four exact supports \(E_0,E_1,E_2,E_3\) at distinct challenges on a
+line, put \(A=E_0\cup E_1\cup E_2\), \(B=E_0\cup E_1\cup E_3\), and
+\(J=E_0\setminus(E_1\cup E_2\cup E_3)\). Suppose \(J\) is nonempty and
+write \(G_S(X)=\prod_{i\in S}(X-a_i)\). There are nonzero weights
+\(u_A,u_B\) of degrees at most \(|A|-R-1,|B|-R-1\), respectively, with
+\[
+ u_A G_{B\setminus A}-u_B G_{A\setminus B}\equiv0\pmod{G_J}.
+\]
+In particular, the matrix with rows \(i\in J\), entries
+\(a_i^\ell G_{B\setminus A}(a_i)\) in the first block and
+\(-a_i^\ell G_{A\setminus B}(a_i)\) in the second, has a nonzero
+kernel vector. In each block \(\ell\) runs from zero through the
+corresponding weight degree bound.
+\end{proposition}
+
+\begin{proof}
+The two three-challenge relations give codeword polynomials vanishing
+outside \(A\) and \(B\), respectively. On \(J\), their evaluations are
+nonzero scalar multiples of the same error values. Both polynomials
+are therefore nonzero. Factor out the two complementary locators,
+which leaves weights of the stated degrees. Rescale one weight by
+the ratio of the two scalars and cancel the common locator
+\(G_{I\setminus(A\cup B)}\) at the sites of \(J\), where it is nonzero.
+The resulting difference vanishes at every root of the monic \(G_J\),
+so its remainder is zero. Its evaluations on \(J\) are the displayed
+matrix applied to the weight coefficients.
+\end{proof}
+
+\begin{corollary}[Generic-domain range]
+\label{cor:mca-weighted-generic}
+If \(R+1\le3r\) and \(5r\le2R\), there is a geometrically nonempty
+Zariski-open set of evaluation tuples in every characteristic. At
+each of its finite-field points the exact bad count is
+\(B_{\mathcal C}(r)=r+1\). For a supplied domain, the same conclusion
+holds if the matrices in \cref{prop:mca-weighted-rank} have full column
+rank for every quadruple of supports of size at most \(r\) satisfying
+the pair and triple union bounds.
+\end{corollary}
+
+\begin{proof}
+In this range \(r\ge2d+2\). On a line exceeding \(r+1\) bad challenges
+there are at least four exact supports satisfying the pair and triple
+union bounds. Set \(c_A=3r-|A|\) and \(c_B=3r-|B|\).
+The size of \(E_0\) and its overlaps with the other supports give
+\[
+ c_A+c_B\ge
+ 2(r-|E_0|)+|E_0\cap(E_1\cup E_2\cup E_3)|\ge r-|J|.
+\]
+Thus \(|J|\ge 2d+2-c_A-c_B\), the number of columns, which is positive
+by the triple bounds. Also
+\(|A\cap B|\le |E_0\cup E_1|+|E_2\cap E_3|\le2r+d\le R\).
+This gives \(\deg G_{A\setminus B}>|A|-R-1\) and
+\(\deg G_{B\setminus A}>|B|-R-1\). The two locators are coprime, so a
+polynomial identity \(u_A G_{B\setminus A}=u_B G_{A\setminus B}\) within
+the allowed degrees forces both weights to vanish.
+
+Over the rational function field in the sites of \(A\mathbin{\triangle} B\),
+the column polynomials are consequently independent. Evaluating at as
+many independent site variables from \(J\) as columns gives a nonzero
+determinant. Indeed one can change the column basis to polynomials of
+distinct leading degrees, when the lexicographically leading evaluation
+monomial has nonzero coefficient. Take the product of one such minor
+for each admissible support quadruple and the distinct-site Vandermonde.
+It is nonzero, so its nonvanishing gives the claimed open set.
+The cancellation construction realizes \(r+1\) bad challenges.
+\end{proof}
+
+\begin{proposition}[A residual packing bound]
+\label{prop:mca-residual-packing}
+Suppose \(d=3r-R-1\ge0\) and \(r\ge2d+1\). If
+\[
+ 6n+d(r+2)(r+1)<6r(r+2),
+\]
+then \(B_{\mathcal C}(r)=r+1\), provided \(r+1\le R\).
+\end{proposition}
+
+\begin{proof}
+On a line with more than \(r+1\) bad challenges, choose \(t=r+2\)
+exact supports. Pad them to size \(r\), preserving their triple union
+lower bounds. At each occupied site, connect one owning support to
+each of the other owners. The resulting multigraph has at least
+\(rt-n\) edges. Any three supports contain at most \(d\) of the edges:
+their shared sites contribute at most the difference between \(3r\)
+and their union size. Every edge occurs in \(t-2\) triples, so
+\(6rt\le6n+d t(t-1)\), contrary to the strict inequality.
+The cancellation construction attains \(r+1\).
+\end{proof}
+
+Among the four rates above at power-of-two lengths \(n\ge16\), the
+\(d=2\) shell occurs at quarter and sixteenth rate. Its radii are \(n/4+1\) and \(5n/16+1\),
+respectively. In both cases \(r\ge5\) and \(n\le4(r-1)\). The packing
+condition is \(6n<(4r-2)(r+2)\), which follows from
+\((4r-2)(r+2)-24(r-1)=2(2r-5)(r-2)>0\).
+The same field budget \(r+1\) therefore gives an exact crossing
+on each supplied domain in this range.
+
+For the order-\(16\) subgroup over \(\mathbb F_{17^{32}}\), the
+\([16,4]\) code has \(r=5\), \(d=2\), and budget
+\(\lfloor17^{32}/2^{128}\rfloor=6\). It crosses from count \(5\) to \(6\),
+with real safe interval \([0,3/8)\). The even powers of the length-\(32\)
+generator over \(\mathbb F_{8737^{10}}\) supply a \([16,1]\) code with
+\(r=6\), \(d=2\), and budget \(7\). Its crossing is \((6,7)\), with real
+safe interval \([0,7/16)\). Both first-unsafe counts use the cancellation
+line with \(r+2\) bad challenges.
+
 \subsection{Distance interpretation}
 
 Let
@@ -526,6 +746,137 @@ inverse witnesses on charts where a specified coordinate is nonzero.
 Adjoining \(X^q-X=0\) for every variable makes the unit-ideal test a
 certificate of emptiness over \(\F\). Section~8 shows how an elimination
 closure can add points with empty fibers.
+
+An affine formulation uses a linear check \(Q_E\) whose kernel consists
+of the words that agree with a codeword outside \(E\). For a marked
+challenge \(\gamma\), impose \(Q_E(b)+\gamma Q_E(v)=0\) on the base
+and direction words \(b,v\). A same-set failure requires \(Q_E(v)\ne0\),
+since otherwise the displayed equality also forces \(Q_E(b)=0\).
+Use one pivot chart per nonzero check coordinate and an inverse
+witness for that coordinate. Invert the differences between distinct
+marked challenges in the same way. These equations represent the
+actual affine witnesses for the specified supports. With the field
+equations, a chart has an \(\F\)-solution exactly when its ideal is
+proper. A combination \(\sum_i a_i f_i=1\) of the chart generators
+and field equations thus certifies rejection. The weighted locator
+test can exclude a pattern of exact error supports before elimination.
+A chart on larger allowed supports is excluded when every possible
+exact-support refinement has been ruled out.
+
+\paragraph{A three-anchor cover.}
+Fix three supports that contribute distinct proper hits on a rational
+syndrome plane \(W\). These hits give coordinates \(0,\infty,1\) on
+\(\mathbb P(W)\). For each further support \(E\), form the four-hit
+chart with those anchors and the mark for \(E\). Retain the actual
+plane \(W\) when collecting the fourth marks. Over a fixed anchor
+plane, the patches are the contributed points other than the three
+anchors. Two patches overlap exactly when they contribute the same
+point of that plane.
+
+On these finite rational point sets the degree-zero \v{C}ech
+equalizer consists of functions on the patches agreeing on overlaps.
+Restriction identifies it with the functions on their union, so its
+dimension is \(N_r(W)-3\). The affine version starts with three
+distinct bad challenges on a received line and gives dimension
+\(|\Bad_{\MCA}(\mathcal C,r/n,p)|-3\). Thus for \(3\le T<q\),
+the bound \(B_{\mathcal C}(r)\le T\) is equivalent to dimension at
+most \(T-3\) on every rational anchor plane. A plane with more
+points has at least \(T+1\) marks. When producing an affine line,
+one can place infinity outside those marks since \(T+1\le q\).
+The dependent-syndrome lines
+contribute at most one bad challenge.
+For the error target \(2^{-b}\), use \(T=\lfloor q/2^b\rfloor\).
+
+This replaces systems with \(T+1\) simultaneous support conditions
+by four-support systems and counts of their unions over each anchor
+plane. Over \(\mathbb F_q\), the reduced rational charts can be
+glued as finite discrete spaces. For one support family before
+imposing the field equations, the pivot charts are principal opens
+in its closed affine hit scheme. Their intersections invert the
+nonzero factors of both pivots.
+
+\paragraph{Finite charts over extensions.}
+Let a chart be defined over \(\mathbb F_q\), with reduced coordinate
+algebra \(A_{\mathrm{red}}\cong\prod_i\mathbb F_{q^{e_i}}\). Then its
+number of \(\mathbb F_{q^m}\)-points is
+\[
+ \sum_{i:\, e_i\mid m} e_i.
+\]
+Evaluation at a point gives an algebra map to \(\mathbb F_{q^m}\).
+Such a map kills nilpotents and selects one factor of the product,
+since the factor idempotents are orthogonal and sum to one.
+The selected factor embeds exactly when \(e_i\mid m\), in which case
+its \(e_i\) embeddings give the stated contribution. In particular,
+a finite chart has a witness over the challenge field exactly when
+some residue degree divides the extension degree. The formula uses a
+decomposition of the actual chart algebra, with the pivot and
+distinctness equations included.
+
+For a finite glued four-hit locus with its map to the anchor locus,
+the residue degrees also give the fiber counts. Fix a closed anchor
+point of degree \(d\) and a rational representative over
+\(\mathbb F_{q^m}\), so \(d\mid m\). Each closed residual point above
+that anchor has degree \(e\) divisible by \(d\), and contributes
+\(e/d\) additional hits at the chosen representative if \(e\mid m\).
+Indeed its Frobenius orbit maps equivariantly onto the \(d\)-point
+anchor orbit, with \(e/d\) points over each representative. These
+contributions use the orbits of the glued points, with each
+plane-and-hit pair counted once.
+
+\paragraph{A field-equation certificate with overlapping supports.}
+Take the \([16,8]\) code on the powers of \(3\) in \(\mathbb F_{17}\).
+At radius four, consider supports with exponent sets
+\[
+ \{0,1,2,3\},\quad \{3,4,5,6\},\quad
+ \{6,7,8,9\},\quad \{0,9,10,11\}.
+\]
+Their pair unions have at least seven sites and every triple union
+has ten sites. Normalize four distinct projective hits to
+\(u,v,u+v,u+\lambda v\) with \(\lambda\ne0,1\). Use the parity check
+whose column at \(a\) is \((a,a^2,\ldots,a^8)^{\mathsf T}\).
+The first three support conditions leave a four-dimensional space
+of coefficient vectors. Restrict the final support equations to
+this space by evaluating the four check rows with coefficient
+polynomials \(X^jG_{E_3}(X)\) for \(0\le j<4\). In unweighted
+Vandermonde column coordinates the resulting determinant is
+\[
+ \lambda(\lambda-1)(7\lambda^2+5\lambda+12).
+\]
+\begin{samepage}
+After the two open factors are removed, the remaining monic equation
+is \(p(\lambda)=\lambda^2+8\lambda+9=0\). Modulo \(p\) the field
+equation \(\lambda^{17}-\lambda\) has remainder \(9-2\lambda\), and
+\[
+ 12p(\lambda)+6(\lambda+4)(9-2\lambda)=1
+ \qquad\text{in }\mathbb F_{17}[\lambda].
+\]
+\end{samepage}
+These two identities reject the prescribed family over the challenge
+field. Replacing the fourth support by \(\{0,9,11,13\}\) preserves the
+pair and triple union sizes. That family has an affine line realizing
+the four distinct bad challenges \(0,16,1,15\).
+
+The first family occurs over \(\mathbb F_{17^m}\) exactly when \(m\)
+is even. The same supported-column and normalization identities apply
+after extension of scalars, so a witness forces a root of \(p\).
+This quadratic is irreducible over \(\mathbb F_{17}\). Conversely,
+for a root \(\lambda\), set \(t=14\lambda+5\), so that \(t^2=12\) and
+\(\lambda=13+11t\). The checked coefficient vectors over
+\(\mathbb F_{17}[t]/(t^2-12)\) give supported syndromes
+\(u,v,u+v,u+\lambda v\). Taking base syndrome \(u\) and direction
+syndrome \(u+2v\) realizes the four distinct affine challenges
+\(0,-1,1,\lambda/(2-\lambda)\). The support checks verify the
+same-set failure at each mark. The residue degree of \(p\) is two,
+which gives the tower criterion.
+
+In the reduced four-by-four matrix, the minor with rows \(0,1,3\)
+and columns \(0,2,3\) is \(7+15\lambda+12\lambda^2\). Modulo \(p\)
+this is \(1+4\lambda\), which is nonzero at both roots. The normalized
+kernel is therefore one-dimensional at each root, giving one
+syndrome plane up to the common scaling of its columns. The four
+labelled hits on a plane determine their cross-ratio, so the two
+roots give distinct planes. The geometric planes in this marked
+family form a single degree-two Frobenius orbit.
 
 \paragraph{A four-point example.}
 For \(\mathcal C=\RS[\mathbb F_5,\mathbb F_5^\times,2]\) at \(r=1\),
