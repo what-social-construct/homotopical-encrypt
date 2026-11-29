@@ -33,17 +33,18 @@ each of the \(2^n\) compatible bases. Each point is unique in its lattice,
 and the residuals all have the same squared norm. For \(n>0\), the
 ciphertext and public class leave the operative harmonic cochain
 undetermined even given every one of these CVP answers. A decoder given
-the generating basis uses one CVP query and reads the message bits from
-the signs of the returned point's information coordinates. The one-use
+the generating basis recovers the message with certainty by reading the
+signs of the information coordinates from a single CVP answer. The one-use
 experiment releases the ciphertext and a versioned instance containing the
 operator commitment. Its uniform
 32-byte nonce stays private, and the shared byte oracle starts with an
 empty cache. The public decoder can call the same ideal CVP solver, fixed
 before the experiment. With at most \(Q\) adaptive byte queries after release,
 its probability of recovering a uniform message is at most
-\(2^{-n}+(Q+2)256^{-32}\). Thus public HCP
-recovery is strictly harder than supplied-lattice CVP in this query model
-whenever the public bound is below one. Exact squared-distance decision
+\(2^{-n}+(Q+2)2^{-256}\). For \(n\ge1\), public HCP recovery is strictly
+harder in this query model. To recover with certainty, a public decoder
+needs a byte-query budget of at least \((1-2^{-n})2^{256}-2\), while the
+decoder given the generating basis uses zero byte queries. Exact squared-distance decision
 for integer parity targets is NP-complete when the integer coupling matrix
 is part of the input.
 \end{abstract}

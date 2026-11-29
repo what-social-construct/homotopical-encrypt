@@ -7,9 +7,11 @@ terms to form the ciphertext cochain
  b=h+\delta_0a+\delta_1^*u.
 \]
 In classical learning with errors (LWE), each modular equation receives
-an independently sampled error \cite[Section~1]{regev2009lwe}. Here the
-opening \((a,u)\) produces noise orthogonal to every harmonic cochain of
-the operative presentation. A private witness selects that presentation.
+an independently sampled error \cite[Section~1]{regev2009lwe}.
+Given a basis for the operative harmonic lattice and the ciphertext \(b\)
+as target, the closest vector problem (CVP) has the unique solution \(h\).
+Here the opening \((a,u)\) produces noise orthogonal to every harmonic
+cochain of the operative presentation. A private witness selects that presentation.
 Projection onto the kernel of its Hodge operator therefore recovers \(h\)
 for every opening. The Harmonic Cochain Problem (HCP) asks for this cochain
 given the ciphertext and the public homotopy class.

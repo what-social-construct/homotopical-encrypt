@@ -1,5 +1,5 @@
-\section*{Conclusion and Further Work}
-\addcontentsline{toc}{section}{Conclusion and Further Work}
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
 
 For a fixed private witness \(x\), the HCP target is the unique harmonic
 cochain \(P_{\ker\Delta_x}b\) selected from the observation \(b\)
@@ -17,9 +17,9 @@ Each lattice has its own unique minimizer. For \(n>0\), the next larger
 squared distance is exactly \(d+1\) higher
 (\cref{prop:fresh-sign-cvp-residual}). An ideal CVP solver gives one
 candidate per queried basis. All those answers are compatible with the
-same ciphertext and public class. If the decoder receives the generating
-basis, it needs one query and reads the message bits from the signs of
-the returned point's information coordinates.
+same ciphertext and public class. Given the generating basis, a decoder
+recovers every message from the signs of the information coordinates in
+one CVP answer.
 
 The one-use experiment releases the ciphertext and the versioned instance
 containing the operator commitment. Its uniform 32-byte nonce stays private.
@@ -28,8 +28,11 @@ of the challenge coins and the shared byte random oracle. The byte oracle
 starts with an empty cache.
 With at most \(Q\) adaptive queries after release, a public decoder recovers
 a uniform \(n\)-bit message with probability
-at most \(2^{-n}+(Q+2)2^{-256}\). Public HCP recovery is strictly harder than
-supplied-lattice CVP in this query model when \(Q+2<(1-2^{-n})2^{256}\)
+at most \(2^{-n}+(Q+2)2^{-256}\). This gives a strict separation in the
+cost of certain recovery for every \(n\ge1\). The decoder given the generating
+basis uses zero byte queries. Matching its success from the public input
+requires a worst-case byte-query budget of at
+least \((1-2^{-n})2^{256}-2\), already \(2^{255}-2\) for a one-bit message
 (\cref{thm:strict-native-cvp-separation}). For a pair of messages fixed in
 advance, a fair bit selects which is encrypted. The probability \(p\) of
 guessing that bit satisfies \(\lvert p-\tfrac12\rvert\le (Q+2)2^{-256}\)
@@ -50,7 +53,12 @@ a unique bounded integer lift of its arithmetic wires satisfying the
 original ciphertext equations. The runnable demo exercises integer and
 Boolean byte round trips and rejection cases (\cref{app:selected-crosswalk}).
 
-Open questions include shorter or reusable keys, privacy for larger released
-views, richer logical semantics, and discrete Morse reduction
-\cite{curryGhristNanda2015morse} with lifts and a metric comparison that
-recover the original harmonic representative.
+Paper~2 builds proof-carrying transactions that bind the owner's authorization
+to a specific encrypted cochain. Its storage protocol retrieves a complete
+encrypted cell record by its SHA-256 address and verifies the returned bytes
+against that address \cite{vanDerVlugt2026protocol}.
+Paper~3 studies list decoding and correlated agreement for Reed--Solomon codes
+on smooth evaluation domains. For the systematic cochain construction, it
+shows that a cochain's distance from modular exactness and its projected
+word's distance from the Reed--Solomon pair code agree within a factor of
+two \cite{vanDerVlugt2026proximity}.
