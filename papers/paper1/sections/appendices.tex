@@ -51,7 +51,8 @@ rank, discreteness and full lattice span inside harmonic space.
 \textbf{P1-N02. Public class and operative geometry.}\newline
 \Cref{thm:coupled-public-class,prop:ambiguity-hierarchy}. The declared
 cohomology tests are invariant under the constructed cochain isomorphism.
-The coupled Laplacian determines the coupling matrix. Public-compatible
+In the fixed cochain coordinates, the coupled Laplacian determines the
+coupling matrix. Public-compatible
 Hodge ambiguity is equivalent to kernel ambiguity.
 &
 \lean{HE.HCP.CoupledSemantics.strictIso}\par
@@ -64,7 +65,8 @@ Hodge ambiguity is equivalent to kernel ambiguity.
 \\\midrule
 \textbf{P1-N03. Ciphertext and recovery diagrams.}\newline
 \Cref{prop:coupled-native-transport,prop:coupled-recovery-square}.
-Native transport preserves the full real coordinate triple.
+Transport preserves the message coefficients and the exact and coexact
+opening coordinates.
 &
 \lean{HE.HCP.CoupledTransport.transport_nativeEquiv}\par
 \lean{HE.HCP.CoupledGeometry.nativeInverse_transport}\par
@@ -150,10 +152,12 @@ classical complexity argument.
 \lean{HE.HCP.CoupledCVPComplexity.target_npComplete}
 \\\midrule
 \textbf{P1-N10. Compatible answers at one ciphertext.}\newline
-\Cref{prop:coupled-cvp-candidate-count}. Each supplied candidate basis
-gives a distinct closest point. Its information coordinates encode the
-message compatible with that key.
+\Cref{prop:coupled-cvp-candidate-count}. At fixed positive-scale
+fresh-sign parameters, a ciphertext admits one message per sign key.
+The \(2^n\) keys give distinct lattices, each with one closest point
+encoding its compatible message.
 &
+\lean{HE.HCP.FiniteRecovery.Native.fixedMaskFiberEquiv}\par
 \lean{HE.HCP.CoupledRecoverySeparation.compatible_coefficients_card}\par
 \lean{HE.HCP.CoupledRecoverySeparation.compatible_lattices_card}\par
 \lean{HE.HCP.CoupledRecoverySeparation.knownLattice_recovers_masked_bits}
@@ -166,15 +170,17 @@ the distances between compatible fresh-sign planes.
 \lean{HE.HCP.CoupledProjectorMetric.projectorMatrix_eq_graph}\par
 \lean{HE.HCP.CoupledProjectorMetric.chordalDistance_sq_eq_hamming}
 \\\midrule
-\textbf{P1-N12. Minimum residual and sharp recovery gap.}\newline
-\Cref{prop:fresh-sign-cvp-residual}; explicit residual, common minimum
-squared cost, and sharp recovery gap on the supplied lattice.
+\textbf{P1-N12. Residual and squared-distance gap.}\newline
+\Cref{prop:fresh-sign-cvp-residual}. The minimum squared distance is the
+same for every compatible key. For \(d>0\) and \(n>0\), the next squared
+distance in each lattice exceeds its minimum by exactly \(d+1\).
 &
 \lean{HE.Sheaf.HCPCoupledEncoding.sample_projection}\par
 \lean{HE.Protocol.Transfer.PathSignature.NativeSignSampler.opening_mask}\par
 \lean{HE.HCP.CoupledSignResidual}\par
 \lean{squaredDistance_fixed_mask}\par
 \lean{cost_at_message}\par
+\lean{cost_gap}\par
 \lean{cost_gap_attained}\par
 \lean{recover_of_cost_lt}
 \\\midrule

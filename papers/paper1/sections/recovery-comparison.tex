@@ -6,15 +6,18 @@
 \toprule
  & Explicit-lattice CVP & Coupled HCP \\
 \midrule
-Public input & A lattice basis \(G\) and a target \(t\)
- & A public class \(\alpha_B\) and an observed cochain \(b\) \\
-Recovery target & Any lattice point \(v\) minimizing \(\|t-v\|^2\)
+Public input & A basis \(G\) for the lattice \(\Lambda=G\mathbb Z^n\) and a target \(t\)
+ & The shared public class \(\alpha\) and an observed cochain \(b\) \\
+Recovery target & Any \(v\in\Lambda\) minimizing \(\|t-v\|^2\)
  & The harmonic cochain \(h=P_{\ker\Delta_B}b\) selected by the private witness \\
 Residual & \(t-v\) for the returned closest point
  & \(b-h\), the noise cochain \(\delta_0a+\delta_1^*u\) on an encrypted sample \\
+Fresh-sign ciphertext & With the generating basis and \(t=b\), the unique closest point encodes the message.
+ & The same \(b\) admits \(2^n\) distinct candidate points, one per compatible lattice. The private witness selects one. \\
 \bottomrule
 \end{tabularx}
-\caption{Public inputs and recovery targets. In the committed one-use
+\caption{Public inputs and recovery targets. The last row fixes the public
+parameters of the positive-scale \(n\)-bit fresh-sign profile. In the committed one-use
 experiment the decoder receives the versioned public instance and the full
 ciphertext bytes.}
 \label{tab:recovery-comparison}
