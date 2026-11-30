@@ -100,6 +100,8 @@ lean_lib Palomar where
   srcDir := "."
   roots := #[`Palomar.PaperOne.Challenge, `Palomar.PaperOne.Solution,
     `Palomar.PaperOne.Residual.Challenge, `Palomar.PaperOne.Residual.Solution,
+    `Palomar.PaperOne.Mechanism.Challenge, `Palomar.PaperOne.Mechanism.Solution,
+    `Palomar.PaperOne.Mechanism.NativeOracle,
     `Palomar.PaperThree.Challenge, `Palomar.PaperThree.Solution,
     `Palomar.PaperThree.Application.Challenge, `Palomar.PaperThree.Application.Solution]
 

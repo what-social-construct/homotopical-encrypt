@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       entry:
-        description: Select the historical Hodge entry or the squared-distance residual
+        description: Select the Paper 1 theorem entry to verify
         type: choice
         required: true
-        default: historical
-        options: [historical, residual]
+        default: mechanism
+        options: [mechanism, historical, residual]
       request_id:
         description: Unique 12-character lowercase alphanumeric request identifier
         required: true
@@ -29,4 +29,4 @@ jobs:
       mode: full
       execution_profile: palomar-standard-v1
       options: >-
-        {"project_path":"lean","comparator_config_path":"lean/Palomar/PaperOne/${{ inputs.entry == 'residual' && 'Residual/' || '' }}comparator.json","formalization_metadata_path":"lean/Palomar/PaperOne/${{ inputs.entry == 'residual' && 'Residual/' || '' }}formalization.yaml","authorization_relationship":"I am a responsible author or maintainer"}
+        {"project_path":"lean","comparator_config_path":"lean/Palomar/PaperOne/${{ inputs.entry == 'mechanism' && 'Mechanism/' || inputs.entry == 'residual' && 'Residual/' || '' }}comparator.json","formalization_metadata_path":"lean/Palomar/PaperOne/${{ inputs.entry == 'mechanism' && 'Mechanism/' || inputs.entry == 'residual' && 'Residual/' || '' }}formalization.yaml","authorization_relationship":"I am a responsible author or maintainer"}

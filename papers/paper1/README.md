@@ -42,8 +42,8 @@ vector problem (CVP), given the generating lattice basis and ciphertext,
 returns the encoded harmonic cochain as the unique closest point. Reading
 the signs of its information coordinates recovers every message bit.
 
-Fix the public parameters. The $4^n$ pairs of $n$-bit keys and messages
-produce $2^n$ ciphertexts, one for each sign mask $\tau$. For a given
+Fix the public parameters. The $2^n$ keys and $2^n$ messages give $2^n$
+ciphertexts with $2^n$ pairs each, one ciphertext for each sign mask $\tau$. For a given
 ciphertext, each of the $2^n$ sign keys $k$ determines one compatible
 message $s=k\odot\tau$ by coordinatewise multiplication. Each of the
 $2^n$ compatible lattices has one closest point. These points are distinct
@@ -113,10 +113,15 @@ preserves the six-group Hodge/CVP crosswalk from the submission. The source
 pin and verification record describe that earlier 36-declaration selection.
 [Historical Palomar entry](../../lean/Palomar/PaperOne/README.md)
 
-A separate Palomar configuration selects the squared-distance identity,
-coefficient gap and attainment in Proposition 4.11. Its three theorem
-statements use the public ciphertext and the specified graph lattice in
-coordinates. [Fresh-sign residual entry](../../lean/Palomar/PaperOne/Residual/README.md)
+The current Palomar configuration selects results from all four numbered
+sections, including the public homotopy class, private projection,
+ciphertext fibers and closest-vector comparison. The crosswalk specifies
+which recovery experiments each statement covers.
+[Paper 1 mechanism entry](../../lean/Palomar/PaperOne/Mechanism/README.md)
+
+Proposition 4.11 also has a focused three-theorem configuration for its
+squared-distance identity, coefficient gap and attainment.
+[Fresh-sign residual entry](../../lean/Palomar/PaperOne/Residual/README.md)
 
 [Paper 2](../paper2/README.md) consumes this construction in payload, storage,
 certificate and transaction interfaces. [Paper 3](../paper3/README.md) owns

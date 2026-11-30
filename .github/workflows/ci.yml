@@ -26,6 +26,7 @@ jobs:
         run: >
           lake build HCP.CoupledCVPRationalWork HCP.CoupledCVPWireLift
           HCP.CoupledCVPSubsetWork HCP.CoupledCVPComplexity HCP.FiniteRecovery.Randomized
+          Palomar.PaperOne.Mechanism.Challenge Palomar.PaperOne.Mechanism.Solution
       - name: Run native encryption and byte recovery
         working-directory: lean
         run: lake env lean --run Protocol/Storage/CoupledRecovery/Demo.lean

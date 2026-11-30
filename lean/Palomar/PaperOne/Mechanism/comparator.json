@@ -1,0 +1,29 @@
+{
+  "challenge_module": "Palomar.PaperOne.Mechanism.Challenge",
+  "solution_module": "Palomar.PaperOne.Mechanism.Solution",
+  "theorem_names": [
+    "HomotopicalEncryption.Palomar.PaperOne.GeometryEntry.uniqueHodgeDecomposition",
+    "HomotopicalEncryption.Palomar.PaperOne.GeometryEntry.samePublicHomotopyClass",
+    "HomotopicalEncryption.Palomar.PaperOne.GeometryEntry.privateProjectionRecoversMessage",
+    "HomotopicalEncryption.Palomar.PaperOne.GeometryEntry.publicObservationHasDistinctOperativeTargets",
+    "HomotopicalEncryption.Palomar.PaperOne.FiniteEntry.ciphertext_fiber",
+    "HomotopicalEncryption.Palomar.PaperOne.FiniteEntry.compatible_lattices_card",
+    "HomotopicalEncryption.Palomar.PaperOne.FiniteEntry.sharp_disclosure_probability",
+    "HomotopicalEncryption.Palomar.PaperOne.FiniteEntry.one_cvp_query_recovers",
+    "HomotopicalEncryption.Palomar.PaperOne.FiniteEntry.key_message_ciphertext_partition",
+    "HomotopicalEncryption.Palomar.PaperOne.FiniteEntry.exact_recovery_comparison",
+    "HomotopicalEncryption.Palomar.PaperOne.Residual.squaredCost_eq_residual_add_error",
+    "HomotopicalEncryption.Palomar.PaperOne.Residual.cost_gap",
+    "HomotopicalEncryption.Palomar.PaperOne.Residual.cost_gap_attained",
+    "HomotopicalEncryption.Palomar.PaperOne.ParityDecision.subsetSum_iff_parityTarget",
+    "HomotopicalEncryption.Palomar.PaperOne.OracleEntry.shared_table_recovery_le",
+    "HomotopicalEncryption.Palomar.PaperOne.WireEntry.canonical_recovery_le"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

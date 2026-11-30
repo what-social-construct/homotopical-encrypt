@@ -10,9 +10,9 @@ problem (CVP), given the ciphertext and the generating lattice basis,
 returns that cochain as the unique closest point. The decoder reads the
 message bits from the signs of its information coordinates.
 
-At fixed public parameters, the $2^n$ keys and $2^n$ messages give $4^n$
-key–message pairs and exactly $2^n$ ciphertexts. Each ciphertext admits
-$2^n$ compatible pairs, one per key. Each key gives a different lattice.
+At fixed public parameters, $2^n$ keys × $2^n$ messages give
+$2^n$ ciphertexts × $2^n$ key–message pairs per ciphertext.
+Each ciphertext admits one message per key. Each key gives a different lattice.
 Their unique closest points are distinct and equidistant from the
 ciphertext. For independent uniform keys and messages, all $2^n$ points
 are equally likely given the ciphertext and public class, even if the
@@ -153,11 +153,14 @@ Paper 3 develops the separate coding and proximity analysis.
 | Paper 2: Proof-Carrying Transactions for Homotopical Encryption | [Protocol PDF](papers/paper2/construction.pdf), [TeX](papers/paper2/construction.tex), [working inventory](papers/paper2/DRAFT.md). Payload commitments, contexts, manifests, certificates, approved execution and conditional protocol security. |
 | Paper 3: Capacity-Radius Proximity for Smooth-Domain Reed–Solomon Codes | [PDF](papers/paper3/main.pdf), [TeX](papers/paper3/main.tex), [coding](lean/Palomar/PaperThree/README.md) and [application](lean/Palomar/PaperThree/Application/README.md) verification entries. |
 
-Paper 1's appendix leads with the current canonical Lean correspondence. Its
-[historical Palomar crosswalk](lean/Palomar/PaperOne/README.md) records the
-earlier 36-target Hodge/CVP selection.
-The [fresh-sign residual entry](lean/Palomar/PaperOne/Residual/README.md)
-selects the squared-distance identity and the exact gap of Proposition 4.11.
+Paper 1’s current Palomar entry follows its four numbered sections from
+Hodge decomposition and the public homotopy class through private recovery
+and the CVP comparison. Its crosswalk gives the hypotheses and the public
+view for each recovery claim. [Paper 1 mechanism entry](lean/Palomar/PaperOne/Mechanism/README.md)
+
+The earlier 36-target comparison and the focused three-theorem residual
+entry have separate configurations. [Historical Hodge/CVP entry](lean/Palomar/PaperOne/README.md)
+and [squared-distance entry](lean/Palomar/PaperOne/Residual/README.md).
 
 With a full TeX installation, rebuild the canonical PDFs
 from the repository root:

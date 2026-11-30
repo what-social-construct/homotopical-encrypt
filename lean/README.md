@@ -74,6 +74,7 @@ projection comparisons that consume those construction profiles.
 
 | Entry | Selected statements |
 |---|---|
+| [Paper 1 mechanism](Palomar/PaperOne/Mechanism/README.md) | All four numbered manuscript sections, from Hodge decomposition and the public homotopy class to private and public recovery and the CVP comparison. |
 | [Historical Paper 1 Palomar entry](Palomar/PaperOne/README.md) | Six groups with 16 manuscript-facing and 20 supporting declarations. The [current Paper 1 correspondence](../papers/paper1/README.md) includes the canonical construction and security results. |
 | [Paper 1 fresh-sign residual](Palomar/PaperOne/Residual/README.md) | Three statements giving the squared-distance identity and the exact gap to a competing coefficient vector. |
 | [Paper 3 coding](Palomar/PaperThree/README.md) | 56 targets, including the half-rate sixteen-site MCA threshold. |
@@ -93,10 +94,10 @@ dependencies. With elan installed, run from the repository root:
 cd lean
 lake exe cache get
 lake build
-lake build Palomar.PaperOne.Solution Palomar.PaperThree.Solution Palomar.PaperThree.Application.Solution
+lake build Palomar.PaperOne.Mechanism.Solution Palomar.PaperThree.Solution Palomar.PaperThree.Application.Solution
 ~~~
 
-The three Solutions are explicit, nondefault targets. Focused builds include
+The Palomar Solutions are explicit, nondefault targets. Focused builds include
 `lake build HCP.AxisFamily`, `lake build ProximityCoding`,
 `lake build Protocol.Core` and `lake build Protocol.Storage.Retrieval`.
 The completed coupled geometry, lattice and direct byte-recovery path are

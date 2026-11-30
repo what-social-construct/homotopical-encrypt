@@ -26,6 +26,8 @@ ENTRIES = {
                "Hidden Hodge targets and discrete closest vectors"),
     "paper1-residual": ("Palomar/PaperOne/Residual", "papers/paper1", 3, 3,
                         "The exact squared-distance gap for fresh-sign ciphertexts"),
+    "paper1-mechanism": ("Palomar/PaperOne/Mechanism", "papers/paper1", 16, 10,
+                         "Homotopical Encryption: public homotopy classes and harmonic cochain recovery"),
     "paper3-coding": ("Palomar/PaperThree", "papers/paper3", 56, 38,
                       "Capacity-radius proximity: coding entry"),
     "paper3-application": ("Palomar/PaperThree/Application", "papers/paper3", 22, 10,
@@ -152,11 +154,12 @@ def generated_lakefile(selected, config):
         if name not in (config["challenge_module"], config["solution_module"]):
             groups.setdefault(name.split(".")[0], []).append(name)
     chunks = ["import Lake\nopen Lake DSL\n", package[0].strip()]
+    palomar_roots = sorted([config["solution_module"], *groups.pop("Palomar", [])])
     for family, names in sorted(groups.items()):
         roots = ",\n    ".join("`" + name for name in names)
         chunks.append(f'lean_lib {family} where\n  srcDir := "."\n  roots := #[{roots}]')
     chunks.append('@[default_target]\nlean_lib Palomar where\n  srcDir := "."\n'
-                  f'  roots := #[`{config["solution_module"]}]')
+                  '  roots := #[' + ',\n    '.join('`' + name for name in palomar_roots) + ']')
     chunks.append('lean_lib PalomarChallenge where\n  srcDir := "."\n'
                   f'  roots := #[`{config["challenge_module"]}]')
     chunks.extend(dependencies)

@@ -1,0 +1,85 @@
+version: "v0.4"
+project:
+  name: "Homotopical Encryption: public homotopy classes and harmonic cochain recovery"
+  description: >-
+    Coupled cellular cochain complexes at fixed dimensions have a common public
+    homotopy class. The private Hodge projection recovers the encrypted harmonic
+    cochain. In the positive-scale orthogonal fresh-sign family, 2^n keys and
+    2^n messages produce 2^n ciphertexts, each with 2^n compatible pairs.
+    Supplying the generating basis raises optimal recovery success from 2^-n
+    to one. A separate one-use experiment publishes the operator commitment,
+    keeps its 32-byte nonce private and bounds recovery with Q adaptive byte queries by
+    2^-n + (Q+2)/256^32.
+  authors: ["Chloe van der Vlugt"]
+  responsible_maintainers: ["Chloe van der Vlugt"]
+  license: "MIT"
+classification:
+  arxiv: ["cs.CR", "math.MG"]
+  msc2020: ["94A60", "11H06"]
+sources:
+  - title: "Homotopical Encryption: Hidden Hodge Operators and the Harmonic Cochain Problem"
+    authors: ["Chloe van der Vlugt"]
+    type: "paper"
+    id: "https://github.com/what-social-construct/homotopical-encrypt/blob/682261ea1a0babdfd67b208fec790d429217a319/papers/paper1/main.pdf"
+    location: "Sections 1–4. The appendix identifies the canonical proof modules."
+    relationship: "formalizes"
+    note: >-
+      The pinned manuscript states the mathematical results. The accompanying
+      manuscript spells out the two counting factors and points to this entry.
+  - title: "Coupled cellular complexes, finite recovery and the native byte-oracle game"
+    authors: ["Chloe van der Vlugt"]
+    type: "formalization"
+    id: "https://github.com/what-social-construct/homotopical-encrypt/tree/682261ea1a0babdfd67b208fec790d429217a319/lean"
+    location: "Hardness, HCP.CoupledSemantics, HCP.FiniteRecovery.Native, HCP.CoupledSignResidual, HCP.CoupledRecoverySeparation and HCP.CoupledCVPDecision."
+    relationship: "adapts"
+    note: >-
+      The Solution identifies the coordinate models and encodings with these
+      sources. The independent finite-table proof uses an explicit adaptive
+      query tree and the same canonical public byte fields.
+status:
+  scope: >-
+    Sixteen compared theorems represent the four numbered sections. The
+    unrestricted parity-target entry establishes correctness of the explicit
+    subset-sum reduction. The selected oracle theorem uses fresh independent
+    uniform key, message, nonce and table, and a fixed bounded adaptive
+    decoder. The canonical probabilistic-program oracle theorem and its
+    certainty-budget corollary are checked in a companion module.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Quot.sound", "Classical.choice"]
+  main_results:
+    - declaration: "HomotopicalEncryption.Palomar.PaperOne.GeometryEntry.uniqueHodgeDecomposition"
+    - declaration: "HomotopicalEncryption.Palomar.PaperOne.GeometryEntry.samePublicHomotopyClass"
+    - declaration: "HomotopicalEncryption.Palomar.PaperOne.GeometryEntry.privateProjectionRecoversMessage"
+    - declaration: "HomotopicalEncryption.Palomar.PaperOne.GeometryEntry.publicObservationHasDistinctOperativeTargets"
+    - declaration: "HomotopicalEncryption.Palomar.PaperOne.FiniteEntry.sharp_disclosure_probability"
+    - declaration: "HomotopicalEncryption.Palomar.PaperOne.FiniteEntry.key_message_ciphertext_partition"
+    - declaration: "HomotopicalEncryption.Palomar.PaperOne.FiniteEntry.exact_recovery_comparison"
+    - declaration: "HomotopicalEncryption.Palomar.PaperOne.Residual.squaredCost_eq_residual_add_error"
+    - declaration: "HomotopicalEncryption.Palomar.PaperOne.ParityDecision.subsetSum_iff_parityTarget"
+    - declaration: "HomotopicalEncryption.Palomar.PaperOne.WireEntry.canonical_recovery_le"
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+      tool_setup: >-
+        Author-directed selection, agent-assisted Lean implementation,
+        source comparison and manuscript crosswalk.
+fidelity:
+  divergences: >-
+    Public semantic tests report the degrees of nonzero cohomology. Hodge
+    recovery uses the operative presentation. The exact disclosure fraction is
+    conditional on a ciphertext of the uncommitted fresh-sign experiment.
+    The finite shared-table experiment covers all byte addresses reachable
+    by the fixed decoder and honest constructor. The native Lean development
+    also treats randomized oracle programs and fixed-pair distinguishing.
+    The unrestricted parity-target reduction is separate from the security
+    experiment. The class-level native NP-completeness theorem carries the
+    source-hardness and machine-implementation premises listed in the paper.
+review:
+  status: "agent-reviewed"
+  reviewers: ["OpenAI Codex"]
+  notes: >-
+    The entry was compared with the four manuscript sections and their
+    canonical Lean declarations. Independent human review of this selection
+    has not been recorded.
