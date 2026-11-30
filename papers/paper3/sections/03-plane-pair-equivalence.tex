@@ -1,18 +1,43 @@
-\section{Planes, Pair Words, and Affine Lines}
+\section{From the Committed Cochain to a Received Pair}
+
+\subsection{The committed-cochain projection}\label{sec:committed-cochain-projection}
+
+Paper~2's verifier receives a cochain commitment payload
+\(c=(q,N,\mathbf c,\tau)\), where \(q\) is the modulus, \(N\) is the
+declared number of edge values, \(\mathbf c\) is their serialized integer
+list, and \(\tau\) is the topology hash \cite{vanDerVlugt2026protocol}.
+Fix an extraction context \(E\) with an expected edge count, an index
+\(\iota(i,j)\) for each site \(i\in I\) and column \(j\in\{0,1\}\),
+and a coefficient map \(\alpha:\mathbb Z\to\mathbb Z\). For an aligned
+payload the selected indices lie within the list, and the extracted
+integer plane is
+\[
+  p_c(i,j)=E(c)(i,j)=\alpha(\mathbf c_{\iota(i,j)}).
+\]
+The public plane-view certificate records equality between the displayed
+plane and this extraction from the observed payload.
+
+In the systematic layout the coefficient map is the identity and the
+indices cover all \(2n\) entries. Reducing each entry modulo the prime
+\(q\) gives the received pair over \(\F_q\),
+\[
+  \bar p_c(i)=\bigl(p_c(i,0)\bmod q,\;p_c(i,1)\bmod q\bigr)
+  \quad(i\in I).
+\]
+The cellular coboundary uses integer lifts of the systematic interpolation
+coefficients. Modulo \(q\), it extends each column from the \(k\)
+information sites to the evaluations of its degree-\(<k\) polynomial.
+Thus the reduced pair is a pair codeword precisely when the
+original integer cochain is modularly exact
+(\cref{prop:systematic-cochain-distances}). The canonical instance takes
+\((q,n,k)=(12289,4096,1024)\). The coding questions below allow every
+received pair on the chosen evaluation domain.
 
 \subsection{The full ambient pair space}
 
-Define a field-valued two-coordinate plane to be a function
-\[
-  p:I\longrightarrow(\{0,1\}\longrightarrow\F).
-\]
-By reassociating function spaces, the plane carrier is exactly
-\[
-  I\to(\{0,1\}\to\F)
-  \cong
-  (\F^2)^I.
-\]
-Thus the word ``plane'' introduces no restriction on the received-word space.
+Over any finite field \(\F\), call a table of entries \(p(i,j)\), indexed
+by sites \(i\in I\) and columns \(j\in\{0,1\}\), a two-coordinate
+plane. Reading each row as one symbol gives a pair word.
 
 \begin{proposition}[Plane--pair equivalence]
 \label{prop:plane-pair-equivalence}
@@ -42,11 +67,14 @@ For a plane \(p\), define its base and direction by
   \qquad
   p_1(i)=p(i,1).
 \]
-The associated affine line of scalar received words is
+These ordered columns specify a parameterized affine line of scalar
+received words, including the constant case \(p_1=0\),
 \[
   \ell_p(\gamma)=p_0+\gamma p_1,
   \qquad \gamma\in\F.
 \]
+For \(p=\bar p_c\), the observed payload fixes both columns before the
+verifier draws \(\gamma\) uniformly and tests \(\ell_p(\gamma)\).
 
 \begin{proposition}[Plane--line equivalence]
 \label{prop:plane-line-equivalence}
@@ -65,12 +93,9 @@ This construction is inverse to taking base and direction.
 
 \subsection{Challenge evaluation is lossy}
 
-For fixed \(\gamma\), the map
-\[
-  (p_0,p_1)\longmapsto p_0+\gamma p_1
-\]
-is generally many-to-one. Consequently, distance of the pair from the code
-cannot be inferred
-deterministically from one fixed challenge without an additional good-challenge
-hypothesis.  MCA supplies a probabilistic statement over a challenge sampled
-after the pair has been fixed.
+At a fixed \(\gamma\), every pair \((p_0-\gamma v,p_1+v)\), with
+\(v\in\F^I\), gives the same scalar word \(p_0+\gamma p_1\).
+Agreement observed at this one challenge can therefore hide
+disagreements in the two columns. The verifier has access to both columns
+of \(\bar p_c\) before the draw. We first use them together to certify a
+lower bound on the number of erroneous sites.

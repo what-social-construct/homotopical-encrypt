@@ -110,3 +110,50 @@ objects and proved statements to Lean. Useful protocol entry points include:
 
 Build the reading copy from this directory with
 `latexmk -pdf -interaction=nonstopmode -halt-on-error construction.tex`.
+
+## Proposed example of resuming a private trade
+
+Suppose two traders have agreed on terms and funded escrow. After a
+disconnect, one reconnects at a different onion address. What evidence
+lets the counterparty recognize the trade and authorize its next step?
+Haveno documents how an address change can break recognition. Its
+publishers supply initial application peers, while Tor supplies its own
+relay directory. The archived sheaf-onion design also selected from a
+relay list. The proposed extension would let a client compose a route
+from independently authenticated local advertisements and keep the route
+off the settlement ledger. [Haveno connectivity](https://docs.haveno.exchange/users/connectivity/hardened-tor/) · [Publisher roles](https://docs.haveno.exchange/overview/roles/publishers/) · [Tor relay discovery](https://spec.torproject.org/intro/index.html) · [Archived design](../../docs/archive/STORAGE_AND_ROUTING.md#routing-process)
+
+For a specified path, the proposed verifier checks the issuer and validity
+of each advertisement. The first proof target is that consecutive patches agree
+on the session, epoch and forwarding capability for their shared handoff.
+Today's storage theorem gives a unique merged lookup for two patches
+checked against one directory authority. A trade also needs agreement on
+the terms, escrow and predecessor state. Haveno releases funds from a
+Monero 2-of-3 wallet. For the external payment leg, the example must
+specify whose acknowledgment of receipt or dispute decision authorizes the transition.
+Using Vertra for escrow would require its own release and dispute rules.
+[Storage gluing](../../lean/Protocol/Storage/CellDirectory/Patch.lean#L129) · [Checked update](../../lean/Protocol/Transfer/Owned.lean#L245) · [Haveno trade protocol](https://docs.haveno.exchange/overview/trade-protocol/)
+
+Keep SHA-256 for fetching the complete encrypted cell. Restore can reuse
+verified bytes after a disconnect. An observer who sees the same digest
+in both sessions can also link the requests. Specify what the counterparty,
+colluding relays and storage peer each see, including timing, sizes and public
+certificates. The privacy target is indistinguishability of two permitted
+communication associations with the same allowed leakage. Multiple
+executions consistent with one view establish ambiguity alone. Using homotopy
+here would require a proof that equivalent executions induce computationally
+indistinguishable views for the specified observer.
+[Restore](../../lean/Protocol/Storage/PublicStack/Restore.lean#L43) · [Existing conditional message-recovery bound](../../lean/Protocol/Transfer/PathSignature/NativeCommittedRelease/Simulation.lean#L156)
+
+The private operator commitment already takes a hash backend and a private
+32-byte nonce. For a hybrid profile, require the certificate to bind its
+openings to the same ciphertext, operator context and action. Two digests
+can preserve binding if either hash resists collisions when the verifier
+checks both on the same canonical input. A hash of an algebraic commitment
+preserves any ambiguity in its openings. Publishing a second component
+requires a hiding argument for the joint view. The approved profile should
+fix the algorithms, domains, encodings, widths and required checks. A
+two-digest encoding must specify each digest width separately from the nonce length.
+Compare the cost of hashing retrieved bytes, proving an opening, and
+transmitting the proof before selecting an inner commitment.
+[Operator opening](../../lean/Protocol/Storage/OperatorCommitment.lean#L40) · [Verifier profile](../../lean/Protocol/Transfer/Certificates/Profile.lean#L39)

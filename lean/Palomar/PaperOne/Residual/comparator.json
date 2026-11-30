@@ -1,0 +1,12 @@
+{
+  "challenge_module": "Palomar.PaperOne.Residual.Challenge",
+  "solution_module": "Palomar.PaperOne.Residual.Solution",
+  "theorem_names": [
+    "HomotopicalEncryption.Palomar.PaperOne.Residual.squaredCost_eq_residual_add_error",
+    "HomotopicalEncryption.Palomar.PaperOne.Residual.cost_gap",
+    "HomotopicalEncryption.Palomar.PaperOne.Residual.cost_gap_attained"
+  ],
+  "definition_names": [],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+  "enable_nanoda": true
+}

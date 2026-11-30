@@ -3,7 +3,8 @@
 \input{macros}
 
 \title{Capacity-Radius Proximity for Smooth-Domain Reed--Solomon Codes}
-\author{Chloe van der Vlugt}
+\author{Chloe van der Vlugt\\
+  \small\href{mailto:cvandervlugt@proton.me}{\nolinkurl{cvandervlugt@proton.me}}}
 \date{}
 
 \hypersetup{
@@ -16,45 +17,52 @@
 \maketitle
 
 \begin{abstract}
-We study list decoding and same-set mutual correlated agreement for
-Reed--Solomon codes over smooth evaluation domains. A two-coordinate plane
-is exactly an interleaved pair word, equivalently the base--direction pair
-of a scalar affine line.
+Paper~1 constructs homotopical encryption using the Hodge decomposition of
+cellular sheaf cochains. In Paper~2's systematic layout, a coordinate
+projection reads two entries of a committed cochain at each evaluation
+site. The cellular coboundary reduces modulo the prime \(q\) to
+Reed--Solomon (RS) interpolation. The cochain is modularly exact
+precisely when both reduced columns \(p_0,p_1\) are codewords.
 
-An agreement-set injection and a matching construction give the exact
-worst-case list size \(\binom nk\) at count radius \(n-k\) for
-\(1\le k\le n\) and every positive interleaving width. A next-shell
-construction gives the three-regime fractional-list phase split.
-Compressed interpolation certificates bound the number of bad pair-MCA
-challenges by \(\binom n{k+1}\) at every radius. A smooth rate-\(1/4\) family
-over \(\mathbb F_{3^n}\) meets both \(2^{-128}\) fractional budgets, for lists
-at capacity and pair MCA at every normalized radius.
-At the same budget, the prime-field instance
-\((q,n,k)=(2^{128}+192513,4096,1024)\) has last safe and first unsafe
-count radii \(1536,1537\) for lists of every positive interleaving width
-and \(0,1\) for pair MCA. The corresponding real safe sets are
-\([0,1537/4096)\) and \([0,1/4096)\), respectively.
-On a length-\(128\) subgroup code over \(\mathbb F_{641^{26}}\), a subfield
-construction gives below-capacity list counts \(62,63\) and pair-MCA
-counts \(61,62\).
+For a code of length \(n\) and dimension \(k\), a degree-\(D\) polynomial
+agreement certificate proves that every codeword pair differs from the
+received pair on at least \(n-D\) sites. If the pair is \(e\) sites from
+the code, the best certified lower bound is at least \(\min(e,n-k+1-e)\),
+with zero certified when no certificate exists. It recovers \(e\) through
+half the minimum distance. On nonzero evaluation domains some pair
+attains the guarantee at each possible error count.
+
+We study list decoding and same-set mutual correlated agreement (MCA)
+for arbitrary received words on smooth RS domains. Over a field of size
+\(q\), the largest list at count radius \(n-k\) has exactly \(\binom nk\)
+members at every interleaving width \(m\ge1\). At the next count the list
+around zero has at least \(q^m\) members. For pair MCA the verifier
+fixes \((p_0,p_1)\) before drawing a uniform challenge \(\gamma\).
+A challenge is bad at count radius \(r\) when \(p_0+\gamma p_1\) agrees
+with a codeword on a set of at least \(n-r\) sites where no codeword pair
+agrees with \((p_0,p_1)\). Each bad
+challenge can be identified by a subset of \(k+1\) sites, giving at most
+\(\binom n{k+1}\) bad challenges at any radius.
+At the \(2^{-128}\) target the allowed count in
+each problem is \(\lfloor q/2^{128}\rfloor\). A smooth rate-\(1/4\) family
+over \(\mathbb F_{3^n}\) meets this budget for lists at capacity and for
+pair MCA at every radius.
+On the half-rate, sixteen-site subgroup code over \(\F_{17^{32}}\), the
+budget allows six list members or six bad challenges. The last safe and
+first unsafe counts are \((5,6)\) for lists at every positive width and
+\((3,4)\) for pair MCA.
 For prescribed codes of length below \(2^{127}\), an exact rank test
 determines the \(2^{-128}\) list threshold at every positive width.
 
-Polynomial agreement certificates give a deterministic lower bound on the
-pair error count before the scalar challenge. Their normalized linear
-feasibility boundary certifies at least \(\min(e,n-k+1-e)\) errors for true
-count \(e\). The bound is exact through half the minimum distance and
-worst-case sharp on nonzero evaluation domains.
-
-For the shared systematic cellular cochain construction, we prove a
-quantitative comparison for its existing committed-cochain projection and
-intrinsic modular coboundary validity.
-Its independently defined native distances satisfy
-\(d_C\le d_P=D_2\le2d_C\), and a well-formed raw payload in the canonical
-\(q=12289\) instance attains \(3/4\) at all three levels.
-For native Hodge ciphertext pairs on a systematic RS graph, we bound the
-squared full residual by pair-code distance under reflected error support
-and the unique-decoding condition.
+For the systematic cochain projection, the scalar-coordinate, whole-pair
+and RS distances satisfy
+\(d_C\le d_P=D_2\le2d_C\). In the canonical \(q=12289\) instance, a
+payload at distance \(3/4\) in all three metrics has exactly one bad
+challenge.
+For native ciphertext pairs with zero exact components on a systematic RS
+graph, the squared full Hodge residual is at most \(M^2 n D_2\) when each
+site has squared error at most \(M^2\), reduction preserves error support,
+and the error count is below half the minimum distance.
 \end{abstract}
 
 \tableofcontents
@@ -62,13 +70,16 @@ and the unique-decoding condition.
 \input{sections/01-introduction}
 \input{sections/02-problem-setup}
 \input{sections/03-plane-pair-equivalence}
-\input{sections/04-capacity-regime}
+\input{sections/04-polynomial-agreement}
 \input{sections/05-list-decoding-target}
 \input{sections/06-mca-target}
 \input{sections/07-application-interface}
 \input{sections/07a-polynomial-agreement}
-\input{sections/08-formalization-plan}
 \input{sections/09-conclusion}
+
+\clearpage
+\appendix
+\input{sections/08-formalization-plan}
 
 \clearpage
 \bibliographystyle{alpha}

@@ -3,10 +3,25 @@
 Harmonic-lattice encryption, exact private recovery, and the Harmonic Cochain
 Problem (HCP), formalized in Lean.
 
-HCP asks for the harmonic message in an observed cochain when its public
-semantic class is known but the operative Hodge geometry is hidden. The
-research question is how that recovery task compares with CVP, where a
-lattice basis is supplied.
+HCP asks for the harmonic cochain selected by a private Hodge operator,
+given the ciphertext and the public homotopy class. In Paper 1's
+positive-scale fresh-sign family, an ideal solver for the closest vector
+problem (CVP), given the ciphertext and the generating lattice basis,
+returns that cochain as the unique closest point. The decoder reads the
+message bits from the signs of its information coordinates.
+
+For independent uniform $n$-bit keys and messages, the ciphertext and public
+class admit $2^n$ equally likely harmonic targets, one per compatible lattice,
+all at the same distance from the ciphertext. **Supplying the generating
+basis raises optimal recovery success from $2^{-n}$ to $1$, an exact
+$2^n$-fold gap.** The public optimum holds even if the decoder sees the
+CVP answers for every compatible lattice. [Ciphertext recovery probability](lean/Protocol/Transfer/PathSignature/NativeSignPrivacy.lean) · [Recovery with the generating basis](lean/HCP/CoupledRecoverySeparation.lean)
+
+In the one-use experiment the operator commitment is also public and its
+uniform 256-bit nonce stays private. Even with the same CVP solver fixed
+before the experiment, a public decoder making at most $Q$ adaptive queries
+to the byte random oracle after release recovers the message with probability
+at most $2^{-n}+(Q+2)2^{-256}$. [One-use recovery theorem](lean/Protocol/Transfer/PathSignature/NativeCommittedRandomOracle.lean)
 
 Start with [Paper 1](papers/paper1/main.pdf), which develops the HCP encryption
 mechanism and its recovery theorems, then follow the
@@ -55,7 +70,7 @@ lattice derived from $B$ in the fixed scalar Euclidean profile.
 | Sampled proximity check | The original transfer intent fixes both cochain columns before a uniform challenge. For one draw on a far canonical modular cochain, acceptance is bounded by its fixed pair's MCA bad-challenge fraction. | [SampledMCA](lean/Protocol/Transfer/Certificates/SampledMCA.lean) |
 | Private operator and public instance | Canonical nonce-bearing operator openings, V2 witness/program/instance checks and original-context verification. A finite public-instance recovery experiment reduces success above $2^{-n}$ to an explicit operator-commitment distinguishing test. | [OperatorCommitment](lean/Protocol/Storage/OperatorCommitment.lean), [NativeCommitted](lean/Protocol/Transfer/PathSignature/NativeCommitted.lean), [context](lean/Protocol/Transfer/PathSignature/NativeCommittedContext.lean), [reduction](lean/Protocol/Transfer/PathSignature/NativeCommittedPrivacy.lean) |
 | One-use random-oracle recovery | With an initially empty oracle cache, independent uniform messages, fresh sign keys and private 32-byte nonces, a decoder making at most `Q` public hash queries recovers the entire message with probability at most `2^-n + (Q+2)/256^32`. At positive scale the bound also covers exact recovery of the entire integer coefficient vector by an extractor that may report failure. | [Exact-byte oracle adapter](lean/Protocol/Storage/OperatorCommitment/RandomOracle.lean), [native experiment and bound](lean/Protocol/Transfer/PathSignature/NativeCommittedRandomOracle.lean) |
-| Strict native recovery separation | Given the generating graph basis, the decoder reads the message bits from the information-coordinate signs of one closest-point answer. A public decoder with the same fixed CVP solver succeeds with probability strictly below one when `n ≥ 1` and `Q+2 < 2^255`. | [CoupledRecoverySeparation](lean/HCP/CoupledRecoverySeparation.lean) |
+| Byte queries for certain recovery | In the one-use experiment with the public operator commitment, the decoder given the generating basis uses one CVP call and zero byte queries. For $n\ge1$, a public decoder with the same independently fixed CVP solver needs a byte-query budget of at least $(1-2^{-n})2^{256}-2$ to recover with certainty. | [CoupledRecoverySeparation](lean/HCP/CoupledRecoverySeparation.lean), [Paper 1 comparison](papers/paper1/sections/03-cvp-comparison.tex) |
 
 ## Reading the construction
 
@@ -116,7 +131,7 @@ The random-oracle proofs use the pinned VCVio hidden-seed simulation library.
 | Workstream | Endpoint |
 |---|---|
 | Encryption privacy | Extend the proved native random-oracle experiment to proof/storage transcripts and key-use policy, and specify the concrete implementation profile. |
-| Computational comparison | The native family has a strict query separation and exactly `2^n` compatible operative lattices for a fixed ciphertext mask. The unrestricted-target lift uses a nearest-point solver with a specified lattice. A reduction to the public HCP solver would need its own construction. |
+| Worst-case reduction to public HCP | The arbitrary-target CVP reduction supplies the lattice to the solver. Extending that reduction to a solver that receives only the public HCP input remains open. |
 | Concrete proof construction | Build on the bounded ciphertext range refinement to add credential, salt, nonce, byte and hash constraints, and instantiate a secure CRS primitive with quantitative estimates. |
 
 The [parity register](SEMANTIC-PARITY.md#what-remains-by-paper) and
@@ -138,6 +153,8 @@ Paper 3 develops the separate coding and proximity analysis.
 Paper 1's appendix leads with the current canonical Lean correspondence. Its
 [historical Palomar crosswalk](lean/Palomar/PaperOne/README.md) records the
 earlier 36-target Hodge/CVP selection.
+The [fresh-sign residual entry](lean/Palomar/PaperOne/Residual/README.md)
+selects the squared-distance identity and the exact gap of Proposition 4.11.
 
 With a full TeX installation, rebuild the canonical PDFs
 from the repository root:

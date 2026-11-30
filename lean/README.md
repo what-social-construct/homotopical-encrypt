@@ -75,7 +75,8 @@ projection comparisons that consume those construction profiles.
 | Entry | Selected statements |
 |---|---|
 | [Historical Paper 1 Palomar entry](Palomar/PaperOne/README.md) | Six groups with 16 manuscript-facing and 20 supporting declarations. The [current Paper 1 correspondence](../papers/paper1/README.md) includes the canonical construction and security results. |
-| [Paper 3 coding](Palomar/PaperThree/README.md) | 52 targets. |
+| [Paper 1 fresh-sign residual](Palomar/PaperOne/Residual/README.md) | Three statements giving the squared-distance identity and the exact gap to a competing coefficient vector. |
+| [Paper 3 coding](Palomar/PaperThree/README.md) | 56 targets, including the half-rate sixteen-site MCA threshold. |
 | [Paper 3 application](Palomar/PaperThree/Application/README.md) | 22 targets. |
 
 Each entry separates an independent `Challenge` from its canonical `Solution`.

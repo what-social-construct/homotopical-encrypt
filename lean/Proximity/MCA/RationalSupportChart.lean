@@ -1,6 +1,6 @@
 module
 
-public import Proximity.MCA.Threshold
+public import Proximity.MCA.AnchoredEliminant
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
@@ -269,5 +269,28 @@ theorem worstBadCount_le_of_unit_charts [Fintype F] [DecidableEq ι]
     (fun a => checks (E a)) (fun a => checks_exact (E a))).mpr
     ⟨L, γ, Subtype.val_injective.comp labels.injective, bad⟩
   exact no_solution_of_unit (excluded E size pivot) ⟨x, solution⟩
+
+/-- A polynomial identity in each rational chart ideal bounds the number of
+additional challenges on one line. The charts must cover every residual
+mark; several witnesses or charts may represent the same mark. -/
+theorem finrank_anchoredHitCocycles_le_of_chart_ideals
+    [Fintype F] [DecidableEq F] [DecidableEq ι] {J : Type*} {σ : J → Type*}
+    (C : BlockCode ι F) (r : ℕ) (line : AffineLine ι F) (anchors : Finset F)
+    (system : (j : J) → Set (MvPolynomial (σ j) F))
+    (mark : (j : J) → MvPolynomial (σ j) F)
+    (covers : ∀ γ ∈ C.anchoredResidualHitCover r line anchors,
+      ∃ (j : J) (x : σ j → F), (∀ f ∈ system j, aeval x f = 0) ∧ aeval x (mark j) = γ)
+    {p : Polynomial F} (nonzero : p ≠ 0)
+    (certificate : ∀ j, Polynomial.aeval (mark j) p ∈ Ideal.span (overField (system j))) :
+    Module.finrank F (C.anchoredHitCocycles r line anchors) ≤ p.natDegree := by
+  apply C.finrank_anchoredHitCocycles_le_natDegree_of_vanishing r line anchors nonzero
+  intro γ hit
+  obtain ⟨j, x, solution, rfl⟩ := covers γ hit
+  have vanishes : Ideal.span (overField (system j)) ≤ RingHom.ker (aeval x).toRingHom :=
+    Ideal.span_le.mpr ((satisfies_overField_iff (system j) x).mpr solution)
+  have zero := vanishes (certificate j)
+  change aeval x (Polynomial.aeval (mark j) p) = 0 at zero
+  rw [← Polynomial.aeval_algHom_apply (aeval x)] at zero
+  simpa only [Polynomial.aeval_def, Algebra.algebraMap_self, Polynomial.eval] using zero
 
 end ProximityCoding.BlockCode.MCAChart

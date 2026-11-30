@@ -1,0 +1,71 @@
+version: "v0.4"
+project:
+  name: "The exact squared-distance gap for fresh-sign ciphertexts"
+  description: >-
+    For the canonical decoded ciphertext of the fresh-sign construction,
+    we give the squared Euclidean distance to every point of each compatible
+    harmonic graph lattice. At positive scale the minimizing coefficient
+    vector is unique and the minimum squared cost is independent of the key.
+    In positive dimension the next cost is exactly d+1 higher.
+  authors: ["Chloe van der Vlugt"]
+  responsible_maintainers: ["Chloe van der Vlugt"]
+  license: "MIT"
+classification:
+  arxiv: ["math.MG", "cs.CR"]
+  msc2020: ["11H06", "94A60"]
+sources:
+  - title: "Homotopical Encryption: Hidden Hodge Operators and the Harmonic Cochain Problem"
+    authors: ["Chloe van der Vlugt"]
+    type: "paper"
+    id: "https://github.com/what-social-construct/homotopical-encrypt/blob/5f279399cc545250bd305c2e32bbca4f0f5c9d08/papers/paper1/sections/03-cvp-comparison.tex"
+    location: "Section 4.7, Proposition 4.11, Explicit residual and exact closest-vector gap."
+    relationship: "formalizes"
+    note: >-
+      The entry selects the squared-distance identity and the lower and upper
+      witnesses for the exact gap. It uses the author's canonical fresh-sign
+      coordinate construction and previously formalized Hodge/CVP comparison.
+  - title: "The squared residual and coefficient gap for the same fresh-sign ciphertext"
+    authors: ["Chloe van der Vlugt"]
+    type: "formalization"
+    id: "https://github.com/what-social-construct/homotopical-encrypt/blob/5f279399cc545250bd305c2e32bbca4f0f5c9d08/lean/HCP/CoupledSignResidual.lean"
+    location: "squaredDistance_fixed_mask, cost_gap and cost_gap_attained."
+    relationship: "adapts"
+    note: >-
+      The submitted source includes the canonical proof modules. The new adapter
+      expresses their squared-cost statements in explicit Euclidean coordinates
+      for an independent Mathlib-only Challenge.
+status:
+  scope: >-
+    Three selected theorems use three transparent coordinate definitions. The
+    Solution identifies the independently defined coordinate cost with the
+    actual CVP objective on the decoded fresh-sign cochain.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Quot.sound", "Classical.choice"]
+  main_results:
+    - declaration: "HomotopicalEncryption.Palomar.PaperOne.Residual.squaredCost_eq_residual_add_error"
+    - declaration: "HomotopicalEncryption.Palomar.PaperOne.Residual.cost_gap"
+    - declaration: "HomotopicalEncryption.Palomar.PaperOne.Residual.cost_gap_attained"
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+      tool_setup: >-
+        Agent-assisted Lean implementation, manuscript-to-statement comparison
+        and submission preparation. The proof adapter uses the original
+        development maintained by the manuscript author.
+fidelity:
+  divergences: >-
+    The entry compares the squared-distance consequences. The projection and
+    residual vector formulas are given in the manuscript. The squared-cost
+    identity also holds at zero scale; the strict gap uses positive scale
+    and attainment requires at least one column. Selection of the operative
+    lattice from public information and byte random-oracle recovery are separate
+    mathematical statements.
+review:
+  status: "agent-reviewed"
+  reviewers: ["OpenAI Codex"]
+  notes: >-
+    Agent review traced the coordinate sums, domain hypotheses and gap
+    conclusions to the cited proposition and canonical implementations.
+    Independent human review has not been recorded for this entry.

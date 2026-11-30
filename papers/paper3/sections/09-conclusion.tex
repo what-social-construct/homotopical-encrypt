@@ -1,33 +1,31 @@
 \begin{samepage}
 \section{Conclusion}
 
-The capacity-grid theorem gives the exact endpoint list size for every
-Reed--Solomon evaluation domain and every positive interleaving width.
-The explicit smooth extension-field family meets both fractional targets.
-The boundary prime gives exact list and pair-MCA thresholds on the same
-smooth code. Agreement packing completes the list thresholds on four
-domains with published MCA thresholds. A subfield example gives both
-crossings below capacity at length \(128\). At the first disjoint-support
-shell, locator collinearity determines the MCA count. It gives a further
-exact crossing at length \(16\) over \(\mathbb F_{3617^{11}}\).
-At the next shell, the triple-union bound gives an explicit field window
-for exact MCA crossings, including the length-\(8\) eighth-rate and
-length-\(32\) half-rate subgroup codes. Residual packing gives
-length-\(16\) crossings at quarter and sixteenth rate. The weighted
-locator and rational chart tests address overlaps on prescribed domains.
-The support-rank test determines
-the \(2^{-128}\) list threshold on any prescribed domain of length below
-\(2^{127}\). Evaluating its ranks
-uniformly for intermediate budgets and determining general prescribed-domain
-MCA thresholds remain open. On the eight-site example, the finite reduced
-matching algebra is \(\mathbb F_{17}^{108}\times\mathbb F_{17^2}^{28}\), with
-five additional smooth conics. The uniform spectrum follows from a separate
-count of projected fibers.
+Before any scalar challenge, a degree-\(D\) certificate proves that the
+received pair differs from every codeword pair on at least \(n-D\) sites.
+In the systematic layout, the original modular cochain distance is
+therefore at least \((n-D)/(2n)\)
+(\cref{cor:certified-cochain-distance}). Transferring a bound on the
+Euclidean Hodge residual requires the structured error hypotheses of
+\cref{prop:restricted-hodge-rs}.
 
-For the systematic cochain construction, the modular source distance and
-the projected Reed--Solomon distance agree up to a factor of two. For
-ciphertexts with zero exact components, the Hodge comparison bounds the
-squared full residual from the pair-code distance and the sitewise error
-bound when reduction preserves the structured error support and the error
-count is below half the minimum distance.
+For the \hyperref[sec:canonical-payload-trace]{canonical payload}, the
+certificate gives the exact distance of \(3072\) sites out of \(4096\).
+Its list at that radius has \(\binom{4096}{1024}\) members. Only
+\(-1\) is bad, with probability \(1/12289>2^{-128}\) under a uniform draw.
+On arbitrary RS codes the worst list size
+at capacity is \(\binom nk\) at every positive width, and the number
+of bad challenges for each pair is at most \(\binom n{k+1}\) at any radius.
+On the smooth rate-\(1/4\) family over \(\mathbb F_{3^n}\), these counts
+meet the \(2^{-128}\) fractional target for lists at capacity and for pair
+MCA at every radius.
+
+The two thresholds differ on the sixteen-site half-rate subgroup over
+\(\mathbb F_{17^{32}}\). At a budget of six, the last safe and first
+unsafe counts are \((5,6)\) for lists at every positive width and
+\((3,4)\) for pair MCA (\cref{cor:mca-sixteen-square}). For prescribed
+codes of length below \(2^{127}\), \cref{thm:list-support-ranks}
+determines the \(2^{-128}\) list threshold by a finite rank computation.
+Uniform bounds evaluating those ranks at intermediate budgets and the
+general prescribed-domain MCA threshold remain open.
 \end{samepage}

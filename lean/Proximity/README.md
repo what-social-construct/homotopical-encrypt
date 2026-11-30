@@ -17,7 +17,7 @@ decoder/context and authentication contracts used by the application.
 The standalone [ProximityCoding aggregate](../ProximityCoding.lean) collects
 the generic coding proofs and smooth-domain instances.
 The independent [coding entry](../Palomar/PaperThree/README.md)
-selects 52 declarations; the [native application entry](../Palomar/PaperThree/Application/README.md)
+selects 56 declarations, including the sixteen-site half-rate MCA threshold. The [native application entry](../Palomar/PaperThree/Application/README.md)
 selects 22. Full projective reconstruction and the full-HCP exact-component
 obstruction remain canonical auxiliary results outside those selections.
 

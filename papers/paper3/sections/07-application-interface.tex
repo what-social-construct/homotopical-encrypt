@@ -1,73 +1,38 @@
-\section{Application Interface}
+\section{Distances for the Committed Cochain}
 
-Paper 2 specifies the shared cochain construction, snapshot/decoder context,
-coordinate layout and public observation profile
-\cite{vanDerVlugt2026protocol}. This section recalls only the data needed to
-state the projection and proves its quantitative validity, distance and
-challenge comparisons. The commitment-security, protocol gate/evidence and
-state-transition contracts remain with that construction. Paper 1 supplies
-the HCP and cellular Hodge primitives \cite{vanDerVlugt2026hcp}; the
-exact-component calibration obstruction is proved in
-\cref{prop:exact-component-obstruction} below.
+Let \(c\) be the integer cochain payload presented to Paper~2's verifier
+\cite{vanDerVlugt2026protocol}. \Cref{sec:committed-cochain-projection}
+reads its integer plane \(p_c\) and reduces it to the received pair
+\(\bar p_c\). The certificate, list and MCA results now apply to that pair.
+What does its distance \(D_2(\bar p_c)\) tell us about \(c\)?
 
-The coding theorem is stated over the complete received-word space and does not
-depend on a particular source of observations.  An application may nevertheless
-inherit the result through a distance-aware map.
+In the systematic layout, \(D_2(\bar p_c)\) equals the minimum fraction of
+whole sites one must edit to make the cochain modularly exact. Counting
+scalar entries instead gives a normalized distance between
+\(D_2(\bar p_c)/2\) and \(D_2(\bar p_c)\)
+(\cref{prop:systematic-cochain-distances}). These inequalities work in both
+directions. A certified lower bound on pair distance gives a lower bound
+on cochain distance, and a lower bound on cochain distance carries over
+to the pair used in the scalar test. For a real decoded cochain one can
+also measure Euclidean distance to the exact subspace. For a full
+ciphertext in Paper~1 \cite{vanDerVlugt2026hcp}, the Hodge residual
+measures distance to the harmonic subspace. Each Euclidean comparison
+requires hypotheses on the source used to produce the pair.
 
-Let \(O\) be a type of raw presented observations, let
-\(G\subseteq O\) be the exact/valid locus, and let
-\[
-  \pi:O\longrightarrow(\F^2)^I
-\]
-be the extracted pair word.  A source distance
-\(\rho_O:O\to[0,\infty)\) is meaningful only when \(O\) includes arbitrary or noisy
-presentations; if every element of \(O\) already contains a validity witness,
-then the proximity problem may collapse to the exact code locus.
-
-The Lean companion packages this interface as a source validity model and a
-source-to-code calibration.  Its only quantitative field is the pointwise
-inequality
-\[
-  \rho_O(o)\le D_2(\pi(o)).
-\]
-It yields, uniformly in \(\delta\),
-\[
-  \rho_O(o)\ge\delta
-  \Longrightarrow
-  D_2(\pi(o))\ge\delta.
-\]
-
-Under this comparison, the proved universal list theorem applies to
-\(\pi(o)\); the proved pair-MCA theorem applies through the same interface
-once the application fixes its pair before sampling the challenge.
-
-There are two standard ways to discharge the comparison. Defining
-\(\rho_O=D_2\circ\pi\) makes it reflexive. A pre-existing source
-metric requires a mathematical proof of
-\(\rho_O\le D_2\circ\pi\).  Exact witnesses may certify membership in \(G\),
-but the carrier \(O\) must still include arbitrary received observations.
-
-Protocol-specific observation formats, commitments, and runtime verification
-are intentionally outside the proof of
-\cref{thm:capacity-grid-exact,thm:next-shell-lower,thm:pair-mca}.
-Such developments may cite the two coding theorems through the interface
-above; neither theorem assumes that every received word comes from an
-application-specific witness space.
-
-\subsection{Projective coordinates in the projection chain}\label{sec:projective-observation-boundary}
+\subsection{When the source is a projective frame}\label{sec:projective-observation-boundary}
 
 Let \(V=\mathbb R^n\) have its fixed Euclidean inner product, and let
 \(w_1,\ldots,w_r\) be an independent frame spanning \(W\le V\). Its exterior
 coordinate is
 \[
-  c=w_1\wedge\cdots\wedge w_r\in\bigwedge^r V.
+  \omega=w_1\wedge\cdots\wedge w_r\in\bigwedge^r V.
 \]
 An independent frame has nonzero exterior product. A different basis of the
-same subspace changes \(c\) by the nonzero determinant of its change-of-basis
+same subspace changes \(\omega\) by the nonzero determinant of its change-of-basis
 matrix. The projective class therefore depends only on \(W\):
 \[
- c\sim c'\quad\Longleftrightarrow\quad
- \exists u\in\mathbb R^\times,\ c'=uc.
+ \omega\sim \omega'\quad\Longleftrightarrow\quad
+ \exists u\in\mathbb R^\times,\ \omega'=u\omega.
 \]
 The raw carrier is the scalar-orbit quotient of the whole exterior power,
 including its zero orbit. The conclusions below use the nonzero decomposable
@@ -88,17 +53,15 @@ ambient metric.
   have the same orbit.
 \end{proof}
 
-\paragraph{Recovery from the full point.}
-
 \begin{proposition}[Recovery from the full projective point]
 \label{prop:plucker-recovery}
   Let \(w_1,\ldots,w_r\) be an independent frame for
   \(W\subseteq\mathbb R^n\), and put
-  \(c=w_1\wedge\cdots\wedge w_r\). Then
+  \(\omega=w_1\wedge\cdots\wedge w_r\). Then
   \[
-    W=\{x\in\mathbb R^n:x\wedge c=0\}.
+    W=\{x\in\mathbb R^n:x\wedge \omega=0\}.
   \]
-  This reconstruction depends only on \([c]\). Consequently, two genuine
+  This reconstruction depends only on \([\omega]\). Consequently, two genuine
   rank-\(r\) frame witnesses have the same full projective point if and only
   if they present the same subspace. At the fixed ambient inner product,
   the full point determines \(P_W\) and \(I-P_W\).
@@ -106,7 +69,7 @@ ambient metric.
 \begin{proof}
   If \(x\in W\), the frame with \(x\) adjoined is dependent and its exterior
   product vanishes. If \(x\notin W\), the adjoined frame is independent and
-  its exterior product is nonzero. Multiplying \(c\) by a nonzero scalar
+  its exterior product is nonzero. Multiplying \(\omega\) by a nonzero scalar
   does not change this annihilator. The projector is the unique orthogonal
   projection onto the reconstructed subspace.
 \end{proof}
@@ -121,11 +84,11 @@ The positive spectrum of \(\Delta_x\) remains additional operator data.
 Replacing the full real coordinates by encoded data or a digest requires a
 separate reconstruction procedure.
 
-Write \(W([c])\) for the reconstructed subspace. The shared Grassmannian
+Write \(W([\omega])\) for the reconstructed subspace. The shared Grassmannian
 chordal distance pulls back along this reconstruction as
 \[
-  d_{\mathrm{ch}}([c],[c'])
-  =\frac{\|P_{W([c])}-P_{W([c'])}\|_{\mathrm F}}{\sqrt{2}},
+  d_{\mathrm{ch}}([\omega],[\omega'])
+  =\frac{\|P_{W([\omega])}-P_{W([\omega'])}\|_{\mathrm F}}{\sqrt{2}},
 \]
 where \(\|\cdot\|_{\mathrm F}\) is the Frobenius norm. For genuine frames
 this is the distance between their original subspaces and vanishes exactly
@@ -141,87 +104,45 @@ The geometric source can enter the existing extraction chain through
   \xrightarrow{\bmod q} \bar p_c
   \xrightarrow{\gamma} y_\gamma.
 \]
-Here \(\operatorname{enc}\) is the supplied projective-to-cochain map,
-\(c\) is the original commitment payload, and the remaining maps are the
-actual plane extraction, coefficient reduction and challenge evaluation
-specified below. The first map requires its own realization and validity
-hypotheses; reconstruction of a subspace does not construct that codec.
-The projection-chain theorem composes the supplied validity and near-distance
-comparisons by applying each stage in order and using transitivity of the
-distance bounds. A source-far conclusion requires a separate comparison in
-the direction used by the application calibration; it is not manufactured
-by composing these near-side maps. Full-coordinate reconstruction supplies
-no such quantitative inequality.
+Here a source profile supplies the encoding \(\operatorname{enc}\) into the
+payload \(c\) and its validity hypotheses. From \(c\) onward the maps are
+the coordinate extraction and reduction of
+\cref{sec:committed-cochain-projection} and scalar evaluation at
+\(\gamma\). The projection-chain theorem composes the supplied validity
+hypotheses and upper bounds on the distances between images. Transferring
+a lower bound on source distance to the pair requires an inequality in
+the other direction.
 
-\subsection{The existing committed-cochain projection}
+\subsection{Distance of the extracted pair}
 
-The project-specific application uses Paper 2's existing commitment payload
-\cite{vanDerVlugt2026protocol},
-\[
-  c=(q,N,\mathbf c,\tau).
-\]
-Here \(\mathbf c\) is the serialized integer edge-value list. The Lean
-carrier \lean{CommittedCochain} is an abbreviation for the same
-\lean{CochainCommitmentData} used by the commitment and artifact
-layers. A selected observation exposes that payload; it does not replace it
-with a second commitment object. The construction and authentication
-conditions of that observation belong to Paper 2; here the payload is the
-input to the actual extraction map.
+Write \(p_c\) for the integer plane read from the payload \(c\) and
+\(\bar p_c\) for its reduction as in \cref{sec:committed-cochain-projection}.
+The incidence calculation in \cref{sec:mca-projective-incidence} uses the
+syndromes of \(\bar p_c\). For a bound specific to a given frame profile,
+one must also identify its image in that syndrome space.
 
-Fix an extraction context consisting of an expected edge count, selected
-indices \(\iota(i,j)\), and a coefficient interpretation
-\(a:\mathbb Z\to\mathbb Z\). For an aligned payload, the actual plane
-projection is
-\[
-  p_c(i,j)=a(\mathbf c_{\iota(i,j)}),
-  \qquad j\in\{0,1\}.
-\]
-Alignment ensures that every selected index is in bounds. The public
-plane-view certificate records equality with this extraction from the
-observed payload. The canonical instantiation reduces both coordinates
-modulo \(q=12289\), with RS length \(n=4096\) and degree bound \(k=1024\):
-\[
-  \bar p_c(i,j)=p_c(i,j)\bmod q,
-  \qquad
-  y_\gamma(i)=\bar p_c(i,0)+\gamma\bar p_c(i,1).
-\]
-Thus one observed commitment supplies the full pair before the challenge is
-evaluated. The \lean{PublicCalibration} module implements this extraction
-and proves its equality with the observed-payload projection.
-The incidence in \cref{sec:mca-projective-incidence} starts from the
-syndromes of this extracted pair. Bounds specific to an upstream frame
-profile require its image in that syndrome space.
-
-On integer planes whose coordinates lie in \([0,q)\), coordinatewise
-reduction is a bijection onto the field-pair space. It preserves whole-pair
-Hamming distance. Let \(\mathcal C_A\) be the pair code pulled back to
-this canonical integer alphabet, and let \(D_A\) be relative Hamming
-distance to \(\mathcal C_A\). The existing Lean development proves
+On integer planes with entries in \([0,q)\), reduction is a bijection onto
+the field-pair space that preserves whole-pair Hamming distance. Let
+\(D_A\) be relative distance to the inverse image of the pair code in this
+integer alphabet. For an aligned payload with entries in this range,
 \[
   D_A(p_c)=D_2(\bar p_c).
 \]
-The public-observation calibration uses \(D_A(p_c)\) as its source score,
-so its all-radius farness implication is already proved. Its observation
-carrier requires aligned, canonical-region payload views without requiring
-pair-codeword membership.
-
-An application retaining an independently chosen cochain, Hodge, or
-Pl\"ucker disagreement \(\rho_c\) still needs a quantitative comparison,
-for example
+This equality transfers every lower bound on \(D_A(p_c)\) to the extracted
+pair, including for a raw payload that fails codeword membership. An
+application measuring a different cochain, Hodge, or Pl\"ucker distance
+\(\rho_c\) needs an implication of the form
 \[
   \rho_c(c)\ge r_S
   \quad\Longrightarrow\quad
   D_A(p_c)\ge r_T.
 \]
-The equality above does not prove this upstream comparison. In particular,
-changing unselected edge values leaves \(p_c\) unchanged; any source metric
-sensitive to those values needs an admissible-family restriction or a
-separate control theorem.
+For example, an extraction that reads only selected edge values can
+control a distance sensitive to the other edges only under an additional
+restriction or comparison.
 
-The storage interface now fixes the same snapshot, payload interpretation
-and public artifact in one context, while keeping exact acceptance separate
-from raw context binding. For its decoded cochain, one independent geometric
-score is
+Fix the snapshot, payload interpretation and public artifact in the storage
+context. For its decoded cochain, Euclidean distance to the exact subspace is
 \[
   \rho_{\mathrm{ex}}(c)
    =\|P_{(\image\delta_0)^\perp}\operatorname{dec}_S(c)\|.
@@ -284,21 +205,11 @@ with its chosen inner products and harmonic subspace
   contradicting every positive target far radius.
 \end{proof}
 
-A restricted noise or realization profile may exclude this family, so a
-comparison for such a profile requires its explicit hypotheses. The scores
-\[
-  \|P_{H^\perp}b\|,\qquad
-  \operatorname{dist}(b,\image\delta_0),\qquad
-  \text{a modular cochain or code distance}
-\]
-measure harmonic residual, distance to exactness, and modular or code
-disagreement, respectively. A modular distance needs its own carrier and
-normalization.
-
-The canonical systematic profile below has no faces and satisfies
-\(\delta_1=0\), so the proposition's nonzero-coexact premise is
-unavailable in that profile.
-
+Applying this obstruction to a serialized payload requires showing that
+its extraction factors through the decoded exact component. A restriction
+on admissible noise can exclude the coexact ray. In particular, the
+systematic sheaf below has no faces, so \(\delta_1=0\) and every coexact
+component vanishes.
 
 Canonical representatives alone do not make a finite-field RS code into a
 proper real-linear exact-cochain locus. Suppose \(q\) is prime, the evaluation
@@ -352,18 +263,12 @@ nonexact, its extracted pair has distance at least \(1/n\). Since
  \rho_{\mathrm{ex}}(z)\ge r
  \Longrightarrow D_2(\bar z)\ge\frac{r}{Bn\sqrt{2n}}.
 \]
-The source score remains Euclidean distance to exact cochains. The no-wrap
-condition bounds the integer syndrome, not just individual representatives.
-An outside-information-coordinate unit error in one column has nonzero real
-syndrome, satisfies this profile and gives a positive source distance.
-
-This construction is a coarse positive-radius example. For a nonempty source
-far region its certified target radius is at most \(1/n\); it does not supply
-a capacity- or Johnson-scale geometric application theorem. Positive decoded
-farness concerns raw received payloads and excludes already accepted exact
-anchors. The constructed systematic sheaf is an explicit application model,
-not an automatic identification with an arbitrary HCP presentation, and no
-encryption-security claim follows from this construction.
+The no-wrap hypothesis controls the integer syndrome of each column. When
+\(k<n\), a unit error outside the information set in one column has
+nonzero syndrome and gives a raw payload at positive Euclidean distance
+from exactness (take \(B\ge1\)). Accepted exact payloads have distance
+zero. Since \(\rho_{\mathrm{ex}}\le B\sqrt{2n}\), the displayed bound
+can certify a target radius of at most \(1/n\) on a nonempty source region.
 
 \subsection{Hodge residual on a systematic Reed--Solomon graph}
 \label{sec:restricted-hodge-rs}
@@ -416,53 +321,75 @@ count from \(\bar y\) is therefore at least \(n-k+1-s>s\).
 Finally \(\rho_{\mathrm H}^2=\sum_{i\in E}\|e_i\|_2^2\le M^2s\).
 \end{proof}
 
-A source threshold \(\rho_{\mathrm H}\ge r\) with \(r\ge0\) supports a
-coding threshold \(\delta\in[0,1]\) when
-\(\delta\le r^2/(M^2n)\). The independently fixed pair then satisfies
-\(D_2(\bar y)\ge\delta\). Under the challenge experiment and hypotheses of
-\cref{thm:pair-mca}, every MCA-good challenge gives scalar distance at least
-\(\delta\), with its field-specific bad-challenge bound.
-This comparison concerns the selected native samples with reflected error
-support inside the unique-decoding radius.
+Under the hypotheses of \cref{prop:restricted-hodge-rs}, a squared full
+residual of at least \(r^2\) implies \(D_2(\bar y)\ge r^2/(M^2n)\).
+Fix this pair and choose \(0\le\delta\le1\) with
+\(\delta\le r^2/(M^2n)\). For a challenge drawn uniformly from the code's
+field, every MCA-good value at radius \(\delta\) gives a scalar word at
+distance at least \(\delta\) from the scalar code. \Cref{thm:pair-mca}
+bounds the number of excluded challenges.
 
 \subsection{Three native metrics for modular cochains}
 
-The same shared cellular construction has a global comparison in its native
-modular metrics. The generic modular result uses a prime field \(\mathbb F_q\), an
-injective RS domain with \(0<k\le n\), and a chosen information set of size
-\(k\); subgroup smoothness is not required. Recall that the shared cochain
-valid locus is specified intrinsically by an actual integral opening and
-integer carry:
+In the systematic sheaf, an integer cochain \(z\) is modularly exact if
+there are an integral opening \(a\) and an integer carry \(m\) such that
 \[
  \delta_0a=z+qm.
 \]
-This is modular exactness, distinct from real decoded exactness. Reducing the
-actual integer interpolation coefficients proves that modular exactness is
-equivalent to the original RS pair-code predicate. No no-wrap condition is
-needed for this modular statement.
+Write \(d_C(z)\) for the minimum number of scalar entries that must change
+to make \(z\) modularly exact, divided by \(2n\). Write \(d_P(z)\) for the
+minimum number of whole pairs that must change, divided by \(n\).
 
-Let \(d_C(z)\) be scalar-coordinate edit distance to these modularly exact
-cochains, normalized by \(2n\). Let \(d_P(z)\) be whole-pair edit distance
-to modularly exact integer planes, normalized by \(n\). Denote the RS pair
-distance \(D_2(\bar z)\) by \(D_{\mathrm{RS}}(\bar z)\) in this comparison.
-For two words, their mismatch counts satisfy
-\(h_P\le h_C\le2h_P\). Taking attained nearest codewords gives
+\begin{proposition}[Distances under the systematic cochain projection]
+\label{prop:systematic-cochain-distances}
+Fix \(n\) distinct evaluation sites over a prime field \(\F_q\), a degree
+bound \(1\le k\le n\), and \(k\) information sites. Use the associated
+systematic sheaf with the complete coordinate layout and identity
+coefficient map. For every integer cochain \(z\), its reduction \(\bar z\)
+is a pair codeword if and only if \(z\) is modularly exact. Its relative
+Hamming distance \(D_2(\bar z)\) to the RS pair code satisfies
 \[
- d_C(z)\le d_P(z)\le2d_C(z).
+ d_C(z)\le d_P(z)=D_2(\bar z)\le2d_C(z).
 \]
-The plane/RS distance equality is also a theorem. Reduction cannot create a
-mismatch. Conversely, lift a field codeword pair by retaining each already
-matching received integer pair, and using canonical representatives at the
-remaining positions. The lifted word is modularly exact and has exactly the
-field word's mismatched positions. Thus
-\[
- \boxed{\ d_C(z)\le d_P(z)=D_{\mathrm{RS}}(\bar z)\le2d_C(z)\ }.
-\]
-The scalar representative-lifting argument also identifies \(d_C\) with
-the corresponding flattened finite-field code distance. These independently
-defined native distances are compared through the actual maps. A unit-scale
-near contract must use the explicitly scaled local score \(2d_C\); the
-far implication uses \(d_C\le D_{\mathrm{RS}}\).
+\end{proposition}
+
+\begin{proof}
+In both columns, the integral coboundary reduces to systematic RS
+interpolation of the opening at the information sites. Thus a modularly
+exact cochain reduces to a pair codeword. Conversely, if \(\bar z\) is a
+pair codeword, lift its information values to an integral opening \(a\).
+Then \(\delta_0a-z\) is divisible by \(q\) in every entry, giving the
+required carry.
+
+Relative to any modularly exact cochain, let \(h_P\) count mismatched
+sites and \(h_C\) count mismatched scalar entries. Each mismatched site
+contributes one or two such entries. Thus
+\(h_C/(2n)\le h_P/n\le 2h_C/(2n)\), and minimizing gives
+\(d_C(z)\le d_P(z)\le2d_C(z)\).
+
+Reduction preserves equality at each matching site, so
+\(D_2(\bar z)\le d_P(z)\). For the reverse bound, take a nearest field
+codeword pair. Wherever it agrees with \(\bar z\), keep the integer pair
+from \(z\). At every other site use canonical integer representatives of
+the codeword pair. This lift is modularly exact by the first assertion
+and differs from \(z\) at exactly the sites counted by \(nD_2(\bar z)\).
+\end{proof}
+
+\begin{corollary}[Certified modular cochain distance]\label{cor:certified-cochain-distance}
+Under the hypotheses of \cref{prop:systematic-cochain-distances}, a
+polynomial agreement certificate for \(\bar z\) with response degree
+\(D\) gives \(d_C(z)\ge(n-D)/(2n)\).
+\end{corollary}
+\begin{proof}
+By \cref{prop:poly-agreement-sound}, every pair codeword differs from
+\(\bar z\) on at least \(n-D\) sites. Thus
+\((n-D)/n\le D_2(\bar z)\le 2d_C(z)\).
+\end{proof}
+
+Lifting individual scalar entries in the same way identifies \(d_C\) with
+the relative Hamming distance of the flattened word to the flattened code.
+Thus \(2d_C\) bounds the pair distance from above, and \(d_C\) bounds it
+from below.
 
 The factor two is sharp for proper RS codes. Put \(u_i=a_i^k\), and take
 the pair \((u,0)\). Its whole-pair distance is \((n-k)/n\), while its
@@ -481,92 +408,55 @@ common interpolation, proves
  d_C(z)=d_P(z)=D_2(\bar z)=\frac{n-k}{n}.
 \]
 
-\paragraph{Trace of a canonical payload.}
-Use the length-4096 code over \(\mathbb F_{12289}\) with degree bound \(1024\).
-Let \(a_i=g^i\), where \(g=1331\) has order \(4096\). Serialize both columns
-as the canonical integer
-representatives of \(u_i=a_i^{1024}\) in the original payload \(c\). In the
-complete layout the entries at \(\iota(i,0)\) and \(\iota(i,1)\) both carry
-that representative. For a raw context holding \(c\), the calibration reads
-those same entries with the identity coefficient map. The resulting plane
-\(p_c\) reduces to \(\bar p_c=(u,u)\). The native cochain and plane distances
-on this payload and the RS pair distance on its reduction all equal \(3/4\).
-Thus the unit far comparison applies to the actual extracted pair of a
-well-formed raw payload. For an accepted real-exact anchor, agreement of the
-context's interpretation decoder with the layout decoder on its payload
-implies that all three native distances are zero.
+\paragraph{Trace of a canonical payload.}\label{sec:canonical-payload-trace}
+Take \((q,n,k)=(12289,4096,1024)\) and \(a_i=g^i\), with \(g=1331\)
+of order \(4096\). Serialize the canonical integer representative of
+\(u_i=a_i^{1024}\) at both positions \(\iota(i,0)\) and \(\iota(i,1)\)
+in the payload \(c\). The identity coefficient map reads these very
+entries, so the extracted pair is \(\bar p_c=(u,u)\). This is the
+diagonal pair in \cref{eq:diagonal-certificate}. Its certificate has
+response \(X^{1024}\) and proves that every codeword pair differs on at
+least \(3072\) sites. All three native distances on this raw payload are
+\(3/4\). By the diagonal construction in \cref{sec:capacity-grid-lists},
+its list at count radius \(3072\) contains exactly
+\(\binom{4096}{1024}\) pairs. For an accepted real-exact anchor with the
+declared layout decoder, the three distances are zero.
 
-For this diagonal pair, the challenged word is \((1+\gamma)u\). Every
-\(\gamma\ne-1\) preserves the scalar capacity distance and is MCA-good;
-\(\gamma=-1\) collapses to zero. At every nonnegative tested radius its bad
-set is exactly \(\{-1\}\), with uniform fraction \(1/q\). The existing
-canonical mix is noncancelling because its order is \(4096>2\).
+For the same payload the scalar word is \((1+\gamma)u\). Its scalar
+distance is \(3/4\) for \(\gamma\ne-1\) and zero at \(\gamma=-1\).
+By \cref{eq:mca-diagonal-bad-set}, the bad set at every tested radius is
+\(\{-1\}\), so a uniform draw hits it with probability \(1/12289\).
+The configured fixed scalar \(g\) has order \(4096\), so it is good for
+this particular payload.
 
-The restriction to the stated line profile is essential. For an arbitrary
-fixed nonzero \(\gamma_0\), the pair
-\(\bigl(u,-\gamma_0^{-1}u\bigr)\) has scalar-coordinate and pair distance
-\((n-k)/n\), but its challenge at \(\gamma_0\) is zero. A global fixed-mix
-far-preservation claim therefore fails even on capacity-far pairs. The
-general protocol must bind the pair before sampling its challenge or prove
-goodness for its actual restricted line profile.
+The order of choices matters. Given any prescribed nonzero
+\(\gamma_0\), the pair \((u,-\gamma_0^{-1}u)\) has scalar-coordinate and
+pair distance \((n-k)/n\) and folds to zero at \(\gamma_0\). The MCA
+probability bound applies to a uniform draw after the pair is fixed.
+A verifier using a fixed scalar needs a proof of goodness on its
+permitted pairs.
+The diagonal payload already puts the unrestricted worst-case MCA error
+over \(\F_{12289}\) above \(2^{-128}\) at count radius zero. A smaller
+image has its own worst-case error. Implementing the extension-field
+family of \cref{sec:explicit-family} would require a field-element
+encoding that reaches beyond the prime subfield.
 
-For the full HCP residual,
-\cref{prop:exact-component-obstruction} retains the nonzero-coexact and
-unrestricted-source hypotheses. An exact-component-only view needs a
-justified quotient or restricted source profile before it can support a
-full-HCP far-region claim. Applying the proposition to a serializer also
-requires proving that its extraction factors through that decoded view.
+\subsection{Relation to commitment protocols}
 
-The canonical fixed mix tests the diagonal pair above. A random-challenge
-bound uses the pair fixed before the draw, as in Section~6. Restricting
-integer representatives makes the pair faithful, and scalar evaluation
-can still identify different pairs.
+In Paper~2's complete identity layout the original integer payload
+reduces to \(v=(v_0,v_1)\in\F_q^{2n}\), and for fixed \(\gamma\) the
+map \(v\mapsto v_0+\gamma v_1\) is \(\F_q\)-linear. The public
+observation retains the original artifact and its extracted pair.
+A different sheaf or coefficient map requires its own identification of
+valid cochains with codewords and its own distance comparison.
 
-The current canonical field is also distinct from the sufficiently large
-family of Section~4. For the full canonical pair space, the existing
-small-radius certificate already exceeds the \(2^{-128}\) budget at count
-radius zero because \(12289<2^{128}\). This does not determine the spectrum
-on a restricted commitment image. Adopting \(\mathbb F_{3^{n_u}}\) would
-require its own field-element encoding: ordinary integer casts reach only
-the prime subfield, and the current wire-modulus convention is unchanged.
-
-\subsection{Scope of the instantiated application}
-
-Paper 2's constructed systematic profile fixes the concrete cellular model,
-full layout, identity integer coefficient map, raw payload carrier and
-intrinsic modular valid locus. The results proved here compare its three
-independently defined native metrics, construct a nonempty capacity-far
-original-payload family and analyze its challenges. The calibration is
-packaged through the existing
-source-to-source and source-to-code interfaces; the existing near projection
-uses the declared local scale \(2d_C\). The public-observation adapter retains
-the original artifact and its actual extracted pair.
-
-An application to a different maintained sheaf must prove the corresponding
-source and coefficient identifications. An independently chosen HCP/frame
-score needs its own upstream comparison. The native Hodge bound in
-\cref{prop:restricted-hodge-rs} uses the systematic graph and structured
-integer errors. The global canonical-lift and fixed-challenge obstructions
-constrain stronger claims. The decoded-exactness theorem and diagonal
-fixed-mix example retain their stated profiles.
-
-The selected profile gives a concrete relation for comparison with existing
-commitment interfaces. In its complete identity layout, reduce the original
-integer payload to \(v\in\mathbb F_q^{2n}\). Modular validity is the actual
-coboundary-image relation, proved equivalent to paired RS membership. For a
-fixed challenge, \(v\mapsto v_0+\gamma v_1\) is \(\mathbb F_q\)-linear.
-This identification uses the chosen identity coefficient map; the earlier
-generic interpretation \(a:\mathbb Z\to\mathbb Z\) is arbitrary.
-
-Position-binding vector commitments \cite{catalanoFiore2011} and linear-map
-vector commitments \cite{campanelliEtAl2022} concern authenticated coordinate
-or function outputs. That authentication does not itself give the native
-source-distance comparison above. A comparison with WHIR's constrained-RS
-proximity interface \cite{arnonChiesaFenziYogev2024} additionally identifies
-the polynomial constraints and fixed-pair challenge experiment. The fixed-mix
-counterfamily prevents replacing this analysis by an arbitrary scalar fold.
-Commitment/opening/verifier algorithms, metadata binding and their security
-games belong to Paper 2. This paper proves the stated relation and metric
-comparisons, without a new binding/hiding primitive, priority claim or
-verification-cost advantage. These mathematical results do not require
-completion of Paper 2's ledger, consensus protocol or Rust implementation.
+Position-binding vector commitments \cite{catalanoFiore2011} authenticate
+coordinate values. Linear-map vector commitments \cite{campanelliEtAl2022}
+authenticate functions of the committed vector. The cochain comparison
+proved here determines what the distance of the authenticated pair says
+about the original payload. To compare this construction with WHIR's
+constrained-RS proximity interface \cite{arnonChiesaFenziYogev2024}, one
+must also specify corresponding polynomial constraints and the order in
+which the pair and challenge are fixed. Paper~2 supplies the commitment,
+opening and verifier interfaces, their metadata binding and their
+security assumptions.

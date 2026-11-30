@@ -3,7 +3,8 @@
 \subsection{Bad challenges}
 \label{sec:mca-bad-challenges}
 
-Let \(p=(p_0,p_1)\in(\F^2)^I\), and write
+Fix the two columns of a received pair \(p=(p_0,p_1)\in(\F^2)^I\).
+A uniform challenge \(\gamma\in\F\) selects the scalar word
 \[
   y_\gamma=p_0+\gamma p_1.
 \]
@@ -11,16 +12,16 @@ For \(S\subseteq I\), say that \(S\) is \(\delta\)-large when
 \[
   \frac{|S|}{n}\ge1-\delta.
 \]
-Define \(\Bad_{\MCA}(\mathcal C,\delta,p)\) to be the set of
-\(\gamma\in\F\) for which there exists a \(\delta\)-large set \(S\) such that:
+The set \(\Bad_{\MCA}(\mathcal C,\delta,p)\) consists of the challenges
+\(\gamma\) for which some \(\delta\)-large set \(S\) has both properties.
 \begin{enumerate}[label=(\roman*)]
   \item \(y_\gamma\) agrees on \(S\) with a codeword of \(\mathcal C\);
   \item the pair \(p\) does not agree on the same \(S\) with a codeword of
     \(\Cpair\).
 \end{enumerate}
-For a fixed pair \(p\) and a uniform draw \(\gamma\in\F\), the failure
-probability is \(|\Bad_{\MCA}(\mathcal C,\delta,p)|/|\F|\).
-Maximizing over \(p\) gives the MCA error.
+The witness \(S\) may depend on \(\gamma\). Each bad challenge contributes
+once, however many sets witness it. Dividing by \(|\F|\) gives the
+failure probability for this pair. Its maximum over pairs is
 \[
   \varepsilon_{\MCA}(\mathcal C,\delta)
   =
@@ -28,7 +29,16 @@ Maximizing over \(p\) gives the MCA error.
   \frac{|\Bad_{\MCA}(\mathcal C,\delta,p)|}{|\F|}.
 \]
 
-This is the two-word same-set event appearing in
+For the diagonal pair \(p=(u,u)\) with \(u_i=a_i^k\) and \(k<n\), the
+fold is \((1+\gamma)u\). If \(\gamma\ne-1\) and a codeword \(c\) agrees
+with this fold on \(S\), then \(c/(1+\gamma)\) agrees with each column
+on \(S\). At \(\gamma=-1\) the fold is zero on all sites, whereas \(u\)
+is outside the code by the root bound. Thus for every \(\delta\in[0,1]\),
+\begin{equation}\label{eq:mca-diagonal-bad-set}
+  \Bad_{\MCA}(\mathcal C,\delta,(u,u))=\{-1\}.
+\end{equation}
+
+The definition of \(\Bad_{\MCA}\) uses the two-word same-set event of
 \cite[Theorem~4.6, full version]{benSassonCarmonHabockKoppartySaraf2026}.
 That source uses polynomials of degree at most its parameter, so its
 parameter is \(k-1\) in the degree-\(<k\) convention used here.
@@ -581,6 +591,71 @@ generator over \(\mathbb F_{8737^{10}}\) supply a \([16,1]\) code with
 safe interval \([0,7/16)\). Both first-unsafe counts use the cancellation
 line with \(r+2\) bad challenges.
 
+\begin{theorem}[The four-error count for the eight-site repetition code]
+\label{thm:mca-eight-repetition}
+Let \(\mathcal C\) be the \([8,1]\) Reed--Solomon code on any eight distinct
+sites in \(\mathbb F_q\). Then
+\[
+ B_{\mathcal C}(3)=4,\qquad B_{\mathcal C}(4)=6,\qquad B_{\mathcal C}(5)\ge7.
+\]
+If \(q\ge15\), then \(B_{\mathcal C}(5)\ge9\). At the \(2^{-128}\) target,
+write \(T=\lfloor q/2^{128}\rfloor\). The last safe and first unsafe
+count radii are \((3,4)\) for \(4\le T\le5\) and \((4,5)\) for
+\(6\le T\le8\). The respective real safe intervals are
+\([0,1/2)\) and \([0,5/8)\).
+\end{theorem}
+
+\begin{proof}
+The triple-union bound and the cancellation line give \(B_{\mathcal C}(3)=4\).
+For count radius four, write the received data at site \(i\) as the point
+\((v_i,u_i)\), with projected value \(u_i+\gamma v_i\).
+A challenge is bad exactly when some line \(u+\gamma v=c\) contains at
+least four sites and at least two distinct points. Indeed the scalar
+codewords are the constants, and a pair of constants agrees on those
+sites exactly when they all carry the same point.
+
+Suppose seven distinct challenges are bad and choose one such line for each.
+If every point occurs at most twice, a site whose point has multiplicity
+\(m\le2\) can lie on at most three of the seven lines. Each line through
+it uses at least \(4-m\) of the \(8-m\) sites outside its point, and these
+sets are disjoint. This gives at most \(8\cdot3=24\) site--line incidences.
+Seven lines need at least \(28\). If one point occurs at least three times,
+at most five lines through it can contain a second point. Two of the
+seven lines therefore avoid it. Each contains at least four of the
+remaining five or fewer sites, so they share at least three sites.
+Those sites all carry their unique intersection point. The eight sites
+now carry at most four distinct points, which determine at most six lines.
+Thus \(B_{\mathcal C}(4)\le6\).
+
+For equality, choose four labels with distinct unordered pair sums.
+Starting from \(0,1,c\) with \(c\notin\{0,1\}\), choose the fourth outside
+\(\{0,1,c,1+c,c-1,1-c\}\). Eight distinct evaluation sites guarantee room
+in the field. Place two copies of each received point \((x,-x^2)\).
+At challenge \(x+y\) the two label classes both project to \(xy\), and
+their directions differ. The six pair sums give six bad challenges on
+one received line.
+
+At radius five, keep two copies of the first three labels and one of the
+fourth. Write \(x_0\) for the first label. For the last site choose label
+\(z=\gamma-x_0\), where \(\gamma\) avoids the six pair sums and \(2x_0\).
+Each original pair still covers at least three sites, as does the new
+pair \(x_0,z\), giving seven marks. For \(q\ge15\), use two copies each
+of \(0,1\) and four single labels. The pair \(0,1\) gives mark \(1\).
+If \(S\) is the set of marks already chosen, choose each new label \(z\)
+outside \(S\cup(S-1)\). Then \(z,z+1\) are new distinct marks, each
+witnessed on at least three sites. Before the last choice \(|S|=7\),
+so at most fourteen labels are excluded. This gives nine distinct marks
+on one received line. Comparing the counts with \(T\) gives the crossings.
+\end{proof}
+
+For example, the order-eight subgroup over \(\mathbb F_{641^{14}}\)
+has budget five and crosses at \((3,4)\). Doubling the labels \(0,1,2,4\)
+gives the six bad challenges \(1,\ldots,6\) at radius four.
+The order-eight subgroup over \(\mathbb F_{17^{32}}\) has budget six and
+crosses at \((4,5)\). At radius five the labels
+\((0,0,1,1,2,4,8,16)\) witness nine distinct bad challenges
+\(\{0,1,2,3,4,5,8,9,16\}\).
+
 \subsection{Distance interpretation}
 
 Let
@@ -625,46 +700,41 @@ degree-\(<k\) polynomial.  Such an \(S\) can therefore never witness an MCA
 failure.  Every bad endpoint challenge must instead have a witness with
 \(|S|\ge k+1\).
 
-Consequently, the endpoint distance implication above is an equality
-non-collapse statement: when \(D_2(p)=\deltacap\), a good challenge must not
-lower the projected distance strictly below \(\deltacap\).
+Combining the upper bound on \(D_1\) with the preceding distance
+implication gives \(D_1(y_\gamma)=\deltacap\) whenever
+\(D_2(p)=\deltacap\) and \(\gamma\) is good at that radius.
 \Cref{thm:pair-mca} supplies a uniform quantitative bound on the
 excluded challenges.
 
 \subsection{Commit-then-challenge order}
 
-The experiment fixes both components of \(p\) before sampling
-\(\gamma\) uniformly from \(\F\). The witnessing set \(S\) may depend on
-the draw. A protocol using this bound must bind the entire pair before
-deriving its challenge.
+A protocol using the MCA bound must bind the entire pair before sampling
+\(\gamma\). To see why the order matters, take \(u_i=a_i^k\) with
+\(k<n\). After seeing any \(\gamma\), one could choose
+\((p_0,p_1)=(-\gamma u,u)\). Its scalar word is zero everywhere, and its
+second column prevents pair agreement on the full domain. Every draw
+would then have a witness even at radius zero.
 
 \subsection{Scope}
 
-For a supplied field, the certificate proof gives the sufficient comparison
+The uniform bound in \cref{thm:pair-mca} guarantees safety at every
+radius when
 \[
   \binom n{k+1}\le 2^{-128}|\F|.
 \]
-Relative to the older ordered-certificate count used in this development,
-the bound saves the exact factor \(k+1\), since
-\(\binom nk(n-k)=(k+1)\binom n{k+1}\).
-This is not a uniform improvement over the cited literature bounds.
-If that inequality fails, this proof does not determine the optimal radius or
-show that the MCA target is impossible; it only ceases to certify the requested
-error.
+Counting a \(k\)-subset and the extra site separately gives
+\(\binom nk(n-k)=(k+1)\binom n{k+1}\) possible certificates.
+Counting their union removes the factor \(k+1\).
 
 For an arbitrary supplied finite code, radius \(r/n\) meets the
 \(2^{-128}\) target exactly when
 \[
   2^{128}B_{\mathcal C}(r)\le|\F|.
 \]
-This is also the exact formal equivalence: the Lean theorem identifies the
-real-valued operational error predicate at normalized radius \(r/n\) with the
-displayed integer inequality, so no rounding relaxation is hidden here.
-Thus a uniform upper-bound certificate at \(r\), together with one concrete
-affine line exceeding the budget at \(r+1\), pins both the largest safe and
-first unsafe Hamming-grid radii. The remaining middle regime is the
-code-specific problem of proving those matching bounds; smoothness by itself
-does not determine this incidence spectrum.
+Thus a bound valid for all pairs at \(r\), together with one line
+exceeding the budget at \(r+1\), gives the last safe and first unsafe
+counts. For intermediate budgets on a prescribed domain, obtaining these
+bounds requires control of the incidence of its agreement sets.
 
 The result is for the two-coordinate, same-set MCA experiment defined above.
 Jo \cite{jo2026interleaving} proves that the affine-line MCA error itself
@@ -744,7 +814,7 @@ For each choice of supporting sets, impose the Grassmannian equations
 and the linear incidence equations, and encode the open conditions by
 inverse witnesses on charts where a specified coordinate is nonzero.
 Adjoining \(X^q-X=0\) for every variable makes the unit-ideal test a
-certificate of emptiness over \(\F\). Section~8 shows how an elimination
+certificate of emptiness over \(\F\). \Cref{sec:agreement-closure} shows how an elimination
 closure can add points with empty fibers.
 
 An affine formulation uses a linear check \(Q_E\) whose kernel consists
@@ -787,6 +857,38 @@ The dependent-syndrome lines
 contribute at most one bad challenge.
 For the error target \(2^{-b}\), use \(T=\lfloor q/2^b\rfloor\).
 
+The dimension bound is attained in \cref{thm:mca-eight-repetition}.
+At count radius four, any three bad challenges leave at most three
+additional marks on their line. The six-challenge witness leaves exactly
+three for every choice of its anchors.
+
+There is a polynomial certificate for this dimension. Fix a received
+line \(L\) and a set \(A\) of three bad challenges. Write \(S\) for its set of
+remaining bad challenges at count radius \(r\). The polynomial
+\[
+       h_{L,A}(X)=\prod_{\gamma\in S}(X-\gamma)
+\]
+is monic and separable. Its degree is the dimension of the degree-zero
+equalizer, since each distinct mark contributes one factor. Any nonzero
+polynomial \(p\) vanishing on all residual marks is divisible by
+\(h_{L,A}\). To certify this vanishing, cover the marks by rational charts
+and pull the same \(p\) back along each chart's map to the fourth challenge.
+Membership of every pullback in its chart ideal with field equations
+suffices. For \(T\ge3\), finding such a polynomial of degree at most
+\(T-3\) for every line and anchor triple proves \(B_{\mathcal C}(r)\le T\).
+
+There is also a sufficient test using only the prescribed domain.
+Fix three distinct exact error supports and enumerate the other supports
+of size at most \(r\). Discard a fourth support if any ordering of the
+four has a nonempty private-site set and full column rank in the weighted
+locator test of \cref{prop:mca-weighted-rank}.
+On a fixed received line, distinct bad challenges cannot use the same
+exact error support. Agreement of two distinct scalar mixes on its
+complement would recover pair agreement there by linear interpolation.
+Consequently the number of surviving fourth supports bounds the
+degree-zero dimension for the chosen anchors. A count at most \(T-3\)
+for every distinct triple of bounded supports proves \(B_{\mathcal C}(r)\le T\).
+
 This replaces systems with \(T+1\) simultaneous support conditions
 by four-support systems and counts of their unions over each anchor
 plane. Over \(\mathbb F_q\), the reduced rational charts can be
@@ -821,7 +923,9 @@ that anchor has degree \(e\) divisible by \(d\), and contributes
 Indeed its Frobenius orbit maps equivariantly onto the \(d\)-point
 anchor orbit, with \(e/d\) points over each representative. These
 contributions use the orbits of the glued points, with each
-plane-and-hit pair counted once.
+plane-and-hit pair counted once. When the rational points of the
+reduced fiber parametrize the distinct remaining challenges on the
+chosen line, their residue-degree sum equals \(\deg h_{L,A}\).
 
 \paragraph{A field-equation certificate with overlapping supports.}
 Take the \([16,8]\) code on the powers of \(3\) in \(\mathbb F_{17}\).
@@ -888,6 +992,18 @@ directions \([1:a]\). Choosing \(s_0=(1,0)\), \(s_1=(0,1)\) places infinity
 outside those four directions, giving bad challenges \(1,2,3,4\). The
 four directions bound the count for independent syndromes, and the
 dependent case contributes at most one. Hence \(B_{\mathcal C}(1)=4\).
+
+\paragraph{Motivic point counting.}
+Let \(\mathcal I_{r,t}\) mark \(t\) ordered, distinct contributed points
+on each \(\mathbb P(W)\), regardless of how many supports give a point.
+Its fiber over \(W\) has \(\prod_{j=0}^{t-1}(N_r(W)-j)\) rational points.
+Thus \(\mathcal I_{r,T+1}\) has point count zero exactly when the budget
+\(1\le T<q\) holds. Point counting defines a motivic measure on the
+Grothendieck ring of varieties \cite{ellenbergLarsen2010counting}.
+In the four-point example the base is a point and all four directions
+are rational, so \([\mathcal I_{1,t}]\) is \(\prod_{j=0}^{t-1}(4-j)\)
+times the point class. For larger codes, stratifying the intersection
+patterns could give these counts across field extensions.
 
 \paragraph{An empty matching over \(\mathbb F_{17}\).}
 For the smooth \([8,4]\) code at the powers of \(9\) in \(\mathbb F_{17}\),
@@ -1066,14 +1182,113 @@ at every positive width. For \(e\ge33\) the budget is at least 118,
 so MCA is safe through the full grid and the list counts are \((4,5)\)
 by the capacity and next-shell theorems.
 
-\paragraph{Motivic point counting.}
-Let \(\mathcal I_{r,t}\) mark \(t\) ordered, distinct contributed points
-on each \(\mathbb P(W)\), regardless of how many supports give a point.
-Its fiber over \(W\) has \(\prod_{j=0}^{t-1}(N_r(W)-j)\) rational points.
-Thus \(\mathcal I_{r,T+1}\) has point count zero exactly when the budget
-\(1\le T<q\) holds. Point counting defines a motivic measure on the
-Grothendieck ring of varieties \cite{ellenbergLarsen2010counting}.
-In the four-point example the base is a point and all four directions
-are rational, so \([\mathcal I_{1,t}]\) is \(\prod_{j=0}^{t-1}(4-j)\)
-times the point class. For larger codes, stratifying the intersection
-patterns could give these counts across field extensions.
+\subsection{Polynomial pullback and the sixteen-site thresholds}
+
+Squaring maps the order-sixteen subgroup onto the order-eight subgroup,
+with two sites above each image point. A received word and a codeword
+that agree on \(s\) of the eight sites agree on \(2s\) after pullback.
+On a received line, evaluating the scalar challenge commutes with this
+pullback.
+
+\begin{proposition}[Pullback along a polynomial on the evaluation sites]
+\label{prop:mca-polynomial-pullback}
+Let \(g\) have degree at most \(d\ge1\) and map \(dn\) distinct evaluation
+sites onto \(n\) sites, with \(d\) sites in each fiber. Use degree bounds
+\(dk\) upstairs and \(k\) downstairs, where \(1\le k\le n\). Pull both
+words of a received line \(L\) back along \(g\). Every bad challenge at
+count \(r\) on \(L\) is bad at count \(dr\) on its pullback. If
+\(k+dr\le n\), the two sets of bad challenges are equal.
+\end{proposition}
+
+\begin{proof}
+Scalar agreement pulls back by polynomial composition, and the number of
+sites in the agreement set is multiplied by \(d\). On any set of at most
+\(k\) sites, both downstairs words admit interpolants of degree less than
+\(k\). A bad witness set therefore contains more than \(k\) sites.
+If a pair agreed upstairs on its inverse image,
+interpolate each downstairs word on \(k\) witness sites. Each composed
+interpolant and the corresponding upstairs polynomial agree on all \(dk\)
+sites over them. Uniqueness in degree less than \(dk\) then gives pair
+agreement on the whole downstairs witness set.
+
+Conversely, let \(S\) witness a bad challenge upstairs at count \(dr\).
+At most \(dr\) fibers meet its complement, so at least \(n-dr\) fibers
+lie entirely in \(S\). If this is at least \(k\), the same interpolation
+argument shows that the agreeing scalar polynomial is a pullback.
+It therefore gives scalar agreement on \(g(S)\), which has at least
+\(n-r\) sites. A pair agreeing on \(g(S)\) would lift to a pair agreeing
+on \(S\), so the challenge is bad downstairs.
+\end{proof}
+
+\begin{corollary}[List and pair-MCA thresholds on sixteen sites in characteristic seventeen]
+\label{cor:mca-sixteen-square}
+For the \([16,8]\) code on the powers of \(3\) over
+\(\mathbb F_{17^{32}}\), the last safe and first unsafe counts at the
+\(2^{-128}\) target are \((5,6)\) for lists at every positive interleaving
+width and \((3,4)\) for pair MCA. The respective safe relative radii are
+\([0,3/8)\) and \([0,1/4)\).
+\end{corollary}
+
+\begin{proof}
+At count three, six bad challenges would require six disjoint three-site
+error supports by the border bound \(3r=n-k+1\). They would occupy
+eighteen sites, so \(B_{\mathcal C}(3)\le5\).
+At count four, \(g(X)=X^2\) maps the sixteen sites two-to-one onto the
+eight powers of \(9\). In that order take the received line with
+\[
+ b=(4,4,13,2,0,0,0,0),\qquad v=(15,5,7,16,0,0,0,0).
+\]
+The seven challenges \(0,1,2,6,11,14,16\) give scalar cubic agreement
+on the complements of the site-index pairs
+\[
+ (0,7),\ (3,5),\ (1,2),\ (1,4),\ (6,7),\ (2,4),\ (0,6),
+\]
+respectively. On each complement, interpolating \(v\) on four sites
+gives a cubic that fails at a fifth. Thus the pair fails on the same
+six sites. These checks take place in \(\mathbb F_{17}\) and persist
+in every extension. By \cref{prop:mca-polynomial-pullback}, repeating
+both rows in exponent order gives one upstairs line with all seven
+challenges bad at count four. The field budget
+\(\lfloor17^{32}/2^{128}\rfloor=6\) lies between the two bounds. The same
+counts give the crossing throughout this subgroup tower whenever the
+integer budget is five or six.
+
+For the list bound, suppose seven distinct interleaved codewords lie
+within five errors of one word. If \(a_i\) of them agree with it at site
+\(i\), then \(\sum_i a_i\ge 7\cdot11=77\). For every nonnegative integer
+\(a\), \(\binom a2\ge4a-10\), since \((a-4)(a-5)\ge0\).
+Thus \(\sum_i\binom{a_i}{2}\ge148\). Any two distinct interleaved
+codewords differ in some polynomial component of degree less than eight,
+so they agree on at most seven sites. This gives the incompatible upper
+bound \(\binom72\cdot7=147\).
+
+For six errors, let \(H=\langle9\rangle\) be the eight-site subgroup and
+take the received word \(w(t)=t^4-1/t\) on \(H\). Multiplying a five-site
+subset \(A\subset H\) by \(h\in H\)
+multiplies its product by \(h^5\), and fifth powers permute \(H\).
+Each product class therefore has \(\binom85/8=7\) subsets.
+For each \(A\) with product one, the monic polynomial \(P_A(X)=\prod_{a\in A}(X-a)\)
+has constant coefficient \(-1\), so
+\(f_A(X)=(X^5-1-P_A(X))/X\) is a polynomial of degree at most three.
+Since \(w(t)-f_A(t)=P_A(t)/t\), its agreement set is exactly \(A\).
+Squaring the sixteen sites doubles each agreement set, giving seven
+distinct codewords \(f_A(X^2)\) within six errors of \(w(X^2)\).
+Embedding this scalar example in one component gives the same lower
+bound at every positive width, exceeding the budget of six.
+\end{proof}
+
+For the lifted pair-MCA line, anchoring at \(0,1,2\) gives the residual polynomial
+\[
+ h_{L,A}(X)=(X-6)(X-11)(X-14)(X-16).
+\]
+To check that the four roots exhaust the residual marks, omit any two
+downstairs sites \(u,v\) and write \(G(t)=(t-u)(t-v)\). A cubic agreeing
+on the six remaining sites must satisfy both parity checks with weights
+\(tG(t)\) and \(t^2G(t)\), since each power \(t^j\) for
+\(1\le j\le7\) sums to zero on the subgroup. The two checks are linear
+in the challenge. For each of the \(28\) omitted pairs at least one check
+has nonzero linear coefficient. Taking the union of their simultaneous
+solution sets gives exactly the seven listed challenges.
+Equality in \cref{prop:mca-polynomial-pullback}
+applies since \(4+2\cdot2=8\). Thus the three-anchor dimension on this
+upstairs line is four, one above the budget-six limit of three.

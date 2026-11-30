@@ -768,4 +768,57 @@ theorem pairMCA_real_128_threshold :
 
 end
 end MCA.BoundaryField
+
 end ProximityCoding
+
+namespace ProximityCoding.MCA
+
+theorem Syndrome.Seventeen.prime17 : Nat.Prime 17 := by decide
+
+namespace LengthSixteenOverlap
+local instance instFactPrimeOfNatNat_proximity : Fact (Nat.Prime 17) := ⟨Syndrome.Seventeen.prime17⟩
+end LengthSixteenOverlap
+
+namespace LengthSixteenQuarter
+local instance instFactPrimeOfNatNat_proximity : Fact (Nat.Prime 17) := ⟨by decide⟩
+abbrev RSField := GaloisField 17 32
+noncomputable instance fieldFintype : Fintype RSField := Fintype.ofFinite _
+end LengthSixteenQuarter
+
+end ProximityCoding.MCA
+
+namespace HomotopicalEncryption.Palomar.PaperThree.SixteenSite
+
+open ProximityCoding
+
+attribute [local instance] MCA.LengthSixteenOverlap.instFactPrimeOfNatNat_proximity
+
+abbrev F := MCA.LengthSixteenQuarter.RSField
+
+/-- Take the first sixteen powers of three and reduce them modulo seventeen. -/
+def site (i : Fin 16) : ZMod 17 := ((3 ^ i.val : ℕ) : ZMod 17)
+
+/-- The powers give distinct evaluation sites. -/
+theorem site_injective : Function.Injective site := by sorry
+
+/-- The degree-below-eight code on these sites over an extension of the base field. -/
+noncomputable def parametersOver (L : Type*) [Field L] [Algebra (ZMod 17) L] :
+    ReedSolomon.Parameters L (Fin 16) where
+  domain := ⟨fun i => algebraMap (ZMod 17) L (site i), (algebraMap (ZMod 17) L).injective.comp site_injective⟩
+  degreeBound := 8
+
+noncomputable abbrev parameters := parametersOver F
+
+/-- The 128-bit target allows six bad challenges per received line. -/
+theorem budget_eq_six : Fintype.card F / 2 ^ 128 = 6 := by sorry
+
+/-- Three is the last safe count and four the first unsafe count. -/
+theorem pairMCA_exact_128_bit_threshold :
+    parameters.toBlockCode.pairMCAGreatestSafe 128 = (3 : WithBot ℕ) ∧
+      parameters.toBlockCode.pairMCAFirstUnsafe 128 = (4 : WithTop ℕ) := by sorry
+
+/-- The real safe radii form the half-open interval from zero to one quarter. -/
+theorem pairMCA_safeRelativeRadii_128_eq_Ico :
+    parameters.toBlockCode.pairMCASafeRelativeRadii 128 = Set.Ico 0 ((1 : ℝ) / 4) := by sorry
+
+end HomotopicalEncryption.Palomar.PaperThree.SixteenSite

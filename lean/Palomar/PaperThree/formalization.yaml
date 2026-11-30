@@ -11,7 +11,9 @@ project:
     An actual family over GaloisField(3,256*2^u) meets the stated 128-bit
     fraction targets; a separate certified prime-field instance has exact
     greatest-safe and first-unsafe counts zero and one and real safe interval
-    [0,1/4096). The entry also gives the exact spectrum-budget interpretation,
+    [0,1/4096). For the half-rate code on the powers of 3 over the field of
+    order 17³², the last safe count is three and the first unsafe count is four.
+    The entry also gives the exact spectrum-budget interpretation,
     attained-distance transfer, sharp factor-two pair/scalar comparison and
     fixed-mix cancellation limitation. A companion entry retains the original
     cochain-storage application from the same manuscript. These are coding
@@ -31,11 +33,11 @@ sources:
     authors:
       - "Chloe van der Vlugt"
     type: "paper"
-    id: "https://github.com/what-social-construct/homotopical-encrypt/blob/e5d566cfe96ceb28b9646013c724e99a0bb9acd9/papers/paper3/main.tex"
-    location: "Sections 3--6 and the pure coding sharpness/fixed-mix results of Section 7; P3-S01--S09, P3-B01, the coding portion of P3-A02 and P3-A04."
+    location: "papers/paper3/main.tex at the submitted revision. Plane and line equivalences (§3), list and smooth-family results (§5), pair MCA including the half-rate boundary on sixteen sites (§6, T70), and the pure coding sharpness and fixed-mix results (§7)."
     relationship: "formalizes"
     note: >-
-      Immutable manuscript source. Paper 2 owns the shared cochain construction,
+      The manuscript source and PDF are bundled at the same revision as the proofs.
+      Paper 2 owns the shared cochain construction,
       codec/visibility and gate/evidence contracts; Paper 3 owns their quantitative
       coding and metric/radius analysis. The independent entry retains the complete
       selected coding claims. The separately configured application companion
@@ -45,22 +47,23 @@ sources:
 
 status:
   scope: >-
-    The Comparator surface contains 36 manuscript-facing and 16
+    The Comparator surface contains 38 manuscript-facing and 18
     supporting declarations. Original canonical ProximityCoding definitions
     are independently restated using Mathlib only; Solution imports the
-    canonical proof owners and adds two explicit inverse-law wrappers.
+    canonical proof owners, adds two inverse-law wrappers, and identifies
+    the powers of three with the sixteen-site threshold proof's evaluation sites.
     Definitions remain ordinary and transparent, with no definition holes.
     This is part of the substantive development, not a separate wrapper
-    repository. Local comparison, kernel checks and the selected-declaration
-    dependency audit pass after the coding namespace rename.
+    repository. The sixteen-site entry selects the two MCA threshold
+    theorems. The adjacent list threshold on that code has a manuscript proof.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Quot.sound", "Classical.choice"]
   validation:
-    solution_build: "Passed locally for the current 52-declaration configuration."
+    solution_build: "The independent Challenge and the canonical Solution built locally with Lean 4.35.0."
     challenge_check: "Independent Mathlib-only Challenge statements compile; deliberate theorem placeholders are comparison targets."
-    entry_axiom_audit: "Passed: all 52 configured declarations use only standard logical axioms; rechecked after the coding namespace rename."
-    local_comparator: "Passed statement/definition comparison; NanoDa and Lean default kernels accept. Local macOS diagnostic with --inadvisably-no-sandbox."
+    entry_axiom_audit: "All 56 configured Solution declarations passed a local axiom audit with only propext, Quot.sound and Classical.choice."
+    local_comparator: "All 56 declarations passed local Comparator on fresh Challenge and Solution exports from the pinned build. NanoDa and Lean's default kernel accepted the Solution on macOS with --inadvisably-no-sandbox."
     protected_linux_verification: "Not run for this revision."
     note: >-
       Validation is local. Intentional Challenge theorem placeholders are
@@ -103,6 +106,8 @@ status:
     - declaration: "ProximityCoding.MCA.BoundaryField.pairMCA_exact_128_bit_threshold"
     - declaration: "ProximityCoding.MCA.BoundaryField.pairMCA_safeRelativeRadii_128_eq_Ico"
     - declaration: "ProximityCoding.MCA.BoundaryField.pairMCA_real_128_threshold"
+    - declaration: "HomotopicalEncryption.Palomar.PaperThree.SixteenSite.pairMCA_exact_128_bit_threshold"
+    - declaration: "HomotopicalEncryption.Palomar.PaperThree.SixteenSite.pairMCA_safeRelativeRadii_128_eq_Ico"
 
 automation:
   methods:
@@ -149,6 +154,7 @@ alignment:
   companion_config: "lean/Palomar/PaperThree/Application/comparator.json"
   groups:
     - "P3-S01--S09: nine original coding statement groups."
+    - "T70: exact sixteen-site half-rate MCA count and real-radius thresholds."
     - "P3-B01: operational spectrum and attained-distance interpretation."
     - "P3-A02, coding portion: sharp factor-two comparison."
     - "P3-A04: fixed nonzero mix can cancel a capacity-far pair."

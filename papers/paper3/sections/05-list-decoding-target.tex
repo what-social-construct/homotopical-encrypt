@@ -1,8 +1,14 @@
-\section{The Capacity-Grid List Theorem}
+\section{The Capacity-Grid List Theorem}\label{sec:capacity-grid-lists}
 
-The following argument applies to every injectively indexed Reed--Solomon
-evaluation domain; smoothness enters only when we instantiate the explicit
-family from \cref{sec:explicit-family}.
+Consider the pair \((u,u)\) with \(u_i=a_i^k\) and \(k<n\) from
+\cref{sec:polynomial-agreement}. Its certificate rules out every codeword
+pair at fewer than \(n-k\) errors. At exactly \(n-k\) errors, each
+\(k\)-subset \(S\) determines a polynomial \(f_S\) of degree less than
+\(k\) interpolating \(u\) there. Since \(X^k-f_S\) has degree \(k\), the
+two identical columns evaluating \(f_S\) agree with the pair exactly on
+\(S\). This gives \(\binom nk\) distinct list entries. The theorem below
+shows that this list attains the maximum over all received pairs and that
+the same maximum holds at every positive interleaving width.
 
 \begin{theorem}[Universal capacity-grid equality]
 \label{thm:capacity-grid-exact}
@@ -137,6 +143,8 @@ least \(|\F|^m\ge|\F|>\epsstar|\F|\); monotonicity then rules out every
 larger radius.
 \end{proof}
 
+\input{sections/04-capacity-regime}
+
 \begin{corollary}[The explicit smooth family]
 \label{cor:explicit-family-list}
 For every \(u\ge0\), every \(m\ge1\), and
@@ -251,7 +259,7 @@ unsafe count at \(\epsstar=2^{-128}\).
 \begin{center}
 \begin{tabular}{@{}rrrr@{}}
 \toprule
-Rate & List budget \(\lfloor 2^{-128}q\rfloor\) & List counts & Pair-MCA counts\\
+Rate & Budget \(\lfloor 2^{-128}q\rfloor\) & List counts & Pair-MCA counts\\
 \midrule
 \(1/2\)  & \(2^{58}-1\) & \((31,32)\) & \((30,31)\)\\
 \(1/4\)  & \(2^{49}-1\) & \((48,49)\) & \((46,47)\)\\

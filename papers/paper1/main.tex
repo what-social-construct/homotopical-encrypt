@@ -3,7 +3,8 @@
 \input{macros}
 
 \title{Homotopical Encryption: Hidden Hodge Operators and the Harmonic Cochain Problem}
-\author{Chloe van der Vlugt}
+\author{Chloe van der Vlugt\\
+  \small\href{mailto:cvandervlugt@proton.me}{\nolinkurl{cvandervlugt@proton.me}}}
 \date{}
 
 \hypersetup{
@@ -23,28 +24,23 @@ lattice. The Harmonic Cochain Problem (HCP) asks for the harmonic cochain
 selected by this operator, given the ciphertext and the public class. We
 prove exact byte recovery and ciphertext transport that preserves message
 coefficients across presentations. At positive scale, direct fresh-sign
-encryption uses a one-time pad with one fresh shared key bit per payload bit.
-It reversibly encodes the masked message as a cochain. At fixed public
-parameters, each fresh-sign ciphertext encoding \(n\) bits admits exactly
-\(2^n\) key--message pairs within this profile. With the ciphertext cochain
-as target, an ideal solver
-for the closest vector problem (CVP) gives a different closest point for
-each of the \(2^n\) compatible bases. Each point is unique in its lattice,
-and the residuals all have the same squared norm. For \(n>0\), the
-ciphertext and public class leave the operative harmonic cochain
-undetermined even given every one of these CVP answers. A decoder given
-the generating basis recovers the message with certainty by reading the
-signs of the information coordinates from a single CVP answer. The one-use
-experiment releases the ciphertext and a versioned instance containing the
-operator commitment. Its uniform
-32-byte nonce stays private, and the shared byte oracle starts with an
-empty cache. The public decoder can call the same ideal CVP solver, fixed
-before the experiment. With at most \(Q\) adaptive byte queries after release,
-its probability of recovering a uniform message is at most
-\(2^{-n}+(Q+2)2^{-256}\). For \(n\ge1\), public HCP recovery is strictly
-harder in this query model. To recover with certainty, a public decoder
-needs a byte-query budget of at least \((1-2^{-n})2^{256}-2\), while the
-decoder given the generating basis uses zero byte queries. Exact squared-distance decision
+encryption uses a one-time pad with one fresh shared key bit per payload bit
+and reversibly encodes the masked message as a cochain.
+
+An ideal solver for the closest vector problem (CVP), given the ciphertext
+and the generating lattice basis, returns the encoded harmonic cochain as
+the unique closest point. The decoder reads the message signs from its
+information coordinates. For independent uniform \(n\)-bit keys and messages,
+the ciphertext and public class admit \(2^n\) equally likely harmonic targets,
+one per compatible lattice, all at the same distance from the ciphertext.
+Even given all these CVP answers, optimal public recovery succeeds with
+probability \(2^{-n}\), an exact \(2^n\)-fold gap in recovery success.
+
+In the one-use experiment we also publish the operator commitment, keeping
+its uniform 256-bit nonce private. Even with the same CVP solver fixed
+before the experiment, a public decoder with a budget of \(Q\) adaptive
+queries to the byte random oracle after release recovers the message
+with probability at most \(2^{-n}+(Q+2)2^{-256}\). Exact squared-distance decision
 for integer parity targets is NP-complete when the integer coupling matrix
 is part of the input.
 \end{abstract}

@@ -1,0 +1,158 @@
+\section{Polynomial Agreement Certificates}\label{sec:polynomial-agreement}
+
+Fix an RS code with \(n\) distinct evaluation sites \(a_i\) and degree
+bound \(1\le k\le n\). Write \(w=(w_0,w_1)\) for any received pair and
+\(w_{ij}=w_j(i)\) for its entries. In the cochain application,
+\(w=\bar p_c\) is the reduced pair from \cref{sec:committed-cochain-projection}.
+The whole-pair error count
+\[
+  e(w)=\min_{v\in\Cpair}d_H(w,v)
+\]
+counts the fewest sites at which a row must change to reach a codeword
+pair. To bound this count before the scalar challenge, we may weight the
+columns at site \(i\) by polynomial values \(h_0(a_i),h_1(a_i)\).
+
+\subsection{Agreement and the normalized coefficient system}
+
+\begin{definition}[Polynomial agreement certificate]
+A certificate consists of polynomials \(h_0,h_1,R\in\F[X]\), a multiplier
+budget \(t\ge0\), and a response degree \(D=\deg R\) satisfying
+\begin{equation}\label{eq:poly-agreement-eval}
+  \deg h_j\le t,\qquad k+t\le D<n,\qquad
+  R(a_i)=h_0(a_i)w_{i0}+h_1(a_i)w_{i1}\quad(i\in I).
+\end{equation}
+Its certified count is \(n-D\). Write \(b(w)\) for the greatest certified
+count, with value zero when the certificate set is empty.
+\end{definition}
+
+\begin{proposition}[Soundness]\label{prop:poly-agreement-sound}
+Every certificate bounds whole-pair agreement with any valid pair by \(D\)
+sites. Consequently \(b(w)\le e(w)\).
+\end{proposition}
+\begin{proof}
+Let \(f_0,f_1\) of degrees below \(k\) encode the valid pair. At every
+matching site the polynomial \(R-h_0f_0-h_1f_1\) vanishes by
+\cref{eq:poly-agreement-eval}. Its degree is exactly \(D\) because the
+subtracted polynomial has degree below \(k+t\le D\). The distinct
+evaluation points give at most \(D\) roots.
+\end{proof}
+
+For example, let \(k<n\) and take both columns equal to the evaluations
+of \(X^k\). Its first column gives a certificate with constant multipliers,
+\begin{equation}\label{eq:diagonal-certificate}
+  w_i=(a_i^k,a_i^k),\qquad (h_0,h_1)=(1,0),\qquad R=X^k.
+\end{equation}
+Here \(t=0\) and \(D=k\), so every codeword pair differs from \(w\) at
+\(n-k\) or more sites. Interpolation on any \(k\) sites attains this
+bound, giving \(b(w)=e(w)=n-k\). For these same columns the scalar
+challenge \(\gamma=-1\) gives the zero codeword. The certificate counts
+errors in the original rows even when a particular scalar fold cancels.
+
+\begin{proposition}[Exact feasibility and the degree boundary]
+\label{prop:poly-agreement-boundary}
+Fix \(k+t\le D<n\). A certificate of budget \(t\) and degree \(D\) exists
+if and only if the following system, in the coefficients \(h_{js},r_s\),
+is solvable over \(\F\).
+\begin{equation}\label{eq:poly-agreement-matrix}
+  \sum_{j=0}^1 w_{ij}\sum_{s=0}^{t}a_i^s h_{js}
+       -\sum_{s=0}^{D-1} a_i^s r_s=a_i^D
+       \qquad(i\in I).
+\end{equation}
+A nonempty solution set for fixed \(w,t,D\) is a translate of the kernel
+of its coefficient matrix. With maximal budget \(t=D-k\) at each degree,
+the feasible degrees form an upper interval in \(\{k,\ldots,n-1\}\).
+\end{proposition}
+\begin{proof}
+Divide a certificate's three polynomials by the leading coefficient of
+\(R\). Its normalized response is \(X^D+\sum_{s<D}r_sX^s\), and evaluation
+gives \cref{eq:poly-agreement-matrix}. Conversely, those normalized
+coefficients and \(h_j=\sum_{s\le t}h_{js}X^s\) give a certificate.
+For a fixed right-hand side, the difference of any two solutions lies in
+the kernel, and adding a kernel element to a solution preserves it.
+
+For fixed \(D\), budget \(D-k\) admits every witness at a smaller budget.
+Given a witness at \(D\), multiplication of all three polynomials by
+\(X^{E-D}\) gives a witness at any \(D\le E<n\) within budget \(E-k\).
+The evaluation equations are preserved even at an evaluation point equal
+to zero. The response stays monic and has degree \(E\).
+\end{proof}
+
+Thus linear elimination tests each candidate degree using only \(w\)
+and the evaluation sites. Binary search gives the least feasible degree
+\(D\), for which \(b(w)=n-D\), or returns the bound zero if every
+degree is infeasible.
+
+\subsection{Completeness and worst-case sharpness}
+
+\begin{theorem}[Completeness guarantee and sharpness on nonzero domains]
+\label{thm:poly-agreement-complete}
+Let \(d_{\min}=n-k+1\) and write \(e=e(w)\). Then
+\[
+  \min(e,d_{\min}-e)\le b(w)\le e.
+\]
+In particular \(b(w)=e\) when \(2e\le d_{\min}\), including equality.
+If all evaluation points are nonzero, then for each error count
+\(0\le e\le n-k\) there is a received pair with true count \(e\) and
+certified count exactly \(\min(e,d_{\min}-e)\).
+\end{theorem}
+\begin{proof}
+The upper bound follows from \cref{prop:poly-agreement-sound} and implies
+\(b(w)=0\) when \(e=0\). For \(e>0\), choose a nearest pair encoded by
+\(f_0,f_1\), and let \(B\) be its agreement set of size \(M=n-e\). Set
+\[
+  \begin{gathered}
+    D=\max(M,k+e-1),\\
+    V_B(X)=\prod_{i\in B}(X-a_i),\qquad Q(X)=X^{D-M}V_B(X).
+  \end{gathered}
+\]
+Interpolation on any \(k\) sites gives \(e\le n-k\), so \(D<n\).
+At each of the \(e\) mismatching sites the error symbol is nonzero, and we
+choose two field values whose dot product with that error symbol equals
+\(Q(a_i)\). Interpolating the two lists on those sites gives \(h_0,h_1\) of
+degrees at most \(e-1\). Set \(R=Q+h_0f_0+h_1f_1\). The degree of the
+added polynomial is below \(k+e-1\le D\), so \(R\) is monic of degree
+\(D\). The prescribed products on mismatching sites and the vanishing of
+\(Q\) on matching sites verify \cref{eq:poly-agreement-eval}. The count is
+\(n-D=\min(e,d_{\min}-e)\). This argument proves existence using a nearest
+pair. The search in \cref{prop:poly-agreement-boundary} needs only the
+received data.
+
+For sharpness choose any \(B\) of size \(M=n-e\), set \(s=M-k+1\), and
+take \(w_i=(V_B(a_i)/a_i^s,0)\). The zero pair agrees on \(B\). Any pair
+encoded by \(f_0,f_1\) can agree only at roots of \(V_B-X^sf_0\). This
+polynomial has degree at most \(M\) and nonzero constant term \(V_B(0)\),
+since every \(a_i\ne0\) and \(s\ge1\). Hence the true count is \(e\).
+For any certificate of degree \(D\), the polynomials \(X^sR\) and
+\(h_0V_B\) agree at all \(n\) sites. The former has degree \(D+s\) and
+the latter has degree at most \(D+s-1\), by \(k+t\le D\). Their difference
+is nonzero, so \(D+s\ge n\). Every certified count is at most
+\(s=d_{\min}-e\). Together with soundness and the existence bound this
+gives the claimed equality.
+\end{proof}
+
+For example, on \(\mathbb F_5^\times\) with \(k=1\) and \(B=\{1\}\),
+the sharpness construction has first column \((a_i-1)/a_i\) and zero
+second column. The true count is three and the certified count is one.
+On the order-\(4096\) subgroup of \(\F_{12289}^{\times}\), take
+\(k=1024\) and \(|B|=1025\). The same construction has true count \(3071\)
+and certified count two.
+
+On that same domain, another pair with true count \(3071\) admits an exact
+certificate. Set \(R=V_B\), \(P_0=X^{3069}R\), and \(P_1=XP_0+R\), and
+receive their evaluations. The zero pair agrees on \(B\), so \(e\le3071\).
+The multipliers \((-X,1)\) of budget one return \(R\) of degree
+\(1025=k+1\), hence \(b=e=3071\). The interpolants \(P_0,P_1\) have degrees
+\(4094,4095\). Each nonzero constant combination has degree at least
+\(4094\), and its evaluations determine its unique representative of
+degree below \(4096\). Taking \(P_0\) therefore gives the best count
+certified with constant multipliers, namely two.
+
+For any received pair with a degree-\(D\) certificate, its list at any
+count radius \(r<n-D\) is empty. Suppose a scalar codeword agrees with
+\(w_0+\gamma w_1\) on at least \(n-r\) sites. Since \(n-r>D\), no
+pair codeword agrees with \(w\) on all those sites. Thus \(\gamma\) is a
+bad challenge at radius \(r/n\). With \(w\) fixed and \(\gamma\) uniform,
+the probability of such scalar agreement is at most the number of bad
+challenges divided by \(|\F|\). \Cref{thm:capacity-grid-exact,thm:pair-mca}
+give worst-case bounds on list sizes at capacity and on bad-challenge
+counts, respectively.

@@ -9,12 +9,17 @@ public import Proximity.MCA.SparsePencil
 public import Proximity.MCA.DisjointBorder
 public import Proximity.MCA.LocatorPencil
 public import Proximity.MCA.LengthEight
+public import Proximity.MCA.EightPointThresholds
 public import Proximity.MCA.LengthThirtyTwo
 public import Proximity.MCA.ResidualThresholds
 public import Proximity.MCA.WeightedLocatorRank
 public import Proximity.MCA.RationalSupportChart
 public import Proximity.MCA.AnchoredHitCover
+public import Proximity.MCA.AnchoredHitPacking
 public import Proximity.MCA.FiniteChartResidues
+public import Proximity.MCA.AnchoredResidualDegrees
+public import Proximity.MCA.SevenHitEliminant
+public import Proximity.MCA.SixteenHalfBoundary
 public import Proximity.MCA.LengthSixteenOverlapTower
 public import Proximity.MCA.SubfieldThreshold
 public import Proximity.MCA.BoundaryField

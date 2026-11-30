@@ -99,6 +99,7 @@ lean_lib Axioms where
 lean_lib Palomar where
   srcDir := "."
   roots := #[`Palomar.PaperOne.Challenge, `Palomar.PaperOne.Solution,
+    `Palomar.PaperOne.Residual.Challenge, `Palomar.PaperOne.Residual.Solution,
     `Palomar.PaperThree.Challenge, `Palomar.PaperThree.Solution,
     `Palomar.PaperThree.Application.Challenge, `Palomar.PaperThree.Application.Solution]
 

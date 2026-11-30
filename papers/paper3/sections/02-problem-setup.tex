@@ -13,12 +13,11 @@ where \(|I|=n\).  For \(1\le k\le n\), define
     f\in\F[X],\ \deg f<k
   \right\}.
 \]
-The rate is \(\rho=k/n\).  The smooth-domain regime takes \(\rho\) from a fixed
-constant set, such as
-\[
-  \left\{\frac12,\frac14,\frac18,\frac1{16}\right\},
-\]
-and requires \(\mathcal L\) to have an appropriate smooth structure.
+The rate is \(\rho=k/n\). The prescribed-domain questions considered here
+use rates \(1/2,1/4,1/8,1/16\). Our smooth examples use multiplicative
+subgroups of power-of-two order (\cref{sec:explicit-family}). The
+interpolation bounds in \cref{thm:capacity-grid-exact,thm:pair-mca} hold
+on any set of distinct evaluation sites.
 
 \subsection{Relative Hamming distance}
 
@@ -34,10 +33,9 @@ For a nonempty code \(\mathcal D\subseteq A^I\), define
   =
   \min_{c\in\mathcal D}\Delta(w,c).
 \]
-Unless stated otherwise, radii are relative radii in \([0,1]\).
-The uniform MCA bound also allows arbitrary real values of its radius
-parameter. Natural-number radii describe the finite Hamming grid and its
-rounding; distances in the main statements are normalized by \(n\).
+We use \(r\) for a count of erroneous sites and \(\delta\) for a
+relative radius. At \(\delta\in[0,1]\), a closed Hamming ball permits
+at most \(\lfloor n\delta\rfloor\) erroneous sites.
 
 \subsection{Interleaving}
 
@@ -51,9 +49,14 @@ For a positive integer \(m\), define
     \ (p_{i,j})_{i\in I}\in\mathcal C
   \right\}.
 \]
-Hamming distance on \((\F^m)^I\) counts a coordinate \(i\) as erroneous when
-the complete vector symbol differs.  It does not sum componentwise scalar
-distances.
+One site contributes one error if any of its \(m\) entries differs.
+The minimum distance in sites is \(d_{\min}=n-k+1\) at every positive
+width. In a column where their polynomials differ, two codewords agree
+on at most \(k-1\) sites. The zero word and a word
+with one nonzero column \(\prod_{i\in S}(X-a_i)\), for \(|S|=k-1\),
+attain this distance. For a received pair \(w\) we write \(e(w)\) for
+its minimum error count and \(D_2(w)=e(w)/n\) for its relative distance
+to \(\Cpair\).
 
 \subsection{List-decoding balls}
 
@@ -73,6 +76,30 @@ The worst-case list size is
   \max_{w\in(\F^m)^I}
     |\List(\mathcal C^{\equiv m},w,\delta)|.
 \]
-The maximum over received words is essential.  A bound on a structured subset
-of received words is an application result, not the universal list-decoding
-statement.
+For the pair extracted from a particular payload, its list is the set in
+the first display with \(m=2\). The maximum ranges over all received words
+on the evaluation domain, including words outside any specified payload
+family.
+
+\subsection{The finite Hamming grid}
+
+Interpolating on any \(k\) sites gives a codeword within \(n-k\) errors
+of every received word. The capacity endpoint therefore lies on the
+normalized Hamming grid,
+\[
+  r_{\mathrm{cap}}=n-k,
+  \qquad
+  \deltacap=\frac{n-k}{n}=1-\rho.
+\]
+For example, a rate-\(1/4\) code of length \(4096\) has
+\[
+  k=1024,\qquad r_{\mathrm{cap}}=3072,\qquad
+  \deltacap=\frac34.
+\]
+A closed Hamming ball changes only at
+\[
+  \mathcal H_n=\left\{0,\frac1n,\ldots,\frac nn\right\}.
+\]
+If \(r\) is the last safe count and \(r+1\) is the first unsafe count,
+the largest safe grid radius is \(r/n\). The real safe interval ends
+at \((r+1)/n\), with that endpoint excluded.

@@ -123,4 +123,49 @@ theorem natCard_solutions_eq_sum_of_residue_fields [Finite L] [∀ i, Finite (E 
       ⟨fun f => divides (FiniteField.nonempty_algHom_iff_finrank_dvd.mp ⟨f⟩)⟩
     exact Nat.card_of_isEmpty
 
+section Anchor
+
+variable {A : Type*} [Field A] [Algebra K A] [Algebra A L] [IsScalarTower K A L]
+
+/-- Convert the degree over the chosen anchor to absolute residue degrees.
+Both absolute tower degrees contain the same positive factor `[A:K]`. -/
+private theorem relative_residue_contribution {D : Type*} [Field D]
+    [Algebra K D] [Algebra A D] [IsScalarTower K A D] [Finite L] :
+    (if Module.finrank A D ∣ Module.finrank A L then Module.finrank A D else 0) =
+      if Module.finrank K D ∣ Module.finrank K L
+      then Module.finrank K D / Module.finrank K A else 0 := by
+  let _ : Finite A := Finite.of_injective _ (algebraMap A L).injective
+  have degreePositive : 0 < Module.finrank K A := Module.finrank_pos
+  simp only [← Module.finrank_mul_finrank K A D, ← Module.finrank_mul_finrank K A L,
+    Nat.mul_dvd_mul_iff_left degreePositive, Nat.mul_div_cancel_left _ degreePositive]
+
+/-- An anchor with residue field `A` is fixed by its embedding into `L`.
+An absolute residue degree `e` over an anchor of degree `d` contributes
+`e/d` extensions of that embedding when `e` divides the target degree. -/
+theorem natCard_residueEmbeddings_over_anchor {D : Type*} [Field D]
+    [Algebra K D] [Algebra A D] [IsScalarTower K A D] [Finite L] [Finite D] :
+    Nat.card (D →ₐ[A] L) =
+      if Module.finrank K D ∣ Module.finrank K L
+      then Module.finrank K D / Module.finrank K A else 0 := by
+  rw [← relative_residue_contribution (A := A)]
+  split_ifs with divides
+  · exact FiniteField.natCard_algHom_of_finrank_dvd divides
+  · let _ : IsEmpty (D →ₐ[A] L) :=
+      ⟨fun f => divides (FiniteField.nonempty_algHom_iff_finrank_dvd.mp ⟨f⟩)⟩
+    exact Nat.card_of_isEmpty
+
+/-- Rational points of a finite reduced chart over a fixed anchor embedding,
+counted using the absolute residue degrees of the factors above that anchor. -/
+theorem natCard_solutions_over_anchor_eq_sum [Finite L] [∀ i, Finite (E i)]
+    [∀ i, Algebra A (E i)] [∀ i, IsScalarTower K A (E i)]
+    (system : Set (MvPolynomial σ A))
+    (decomposition : (MvPolynomial σ A ⧸ (Ideal.span system).radical) ≃ₐ[A] (∀ i, E i)) :
+    Nat.card {x : σ → L // ∀ p ∈ system, aeval x p = 0} =
+      ∑ i, if Module.finrank K (E i) ∣ Module.finrank K L
+        then Module.finrank K (E i) / Module.finrank K A else 0 := by
+  rw [natCard_solutions_eq_sum_of_residue_fields system decomposition]
+  exact Finset.sum_congr rfl fun _ _ => relative_residue_contribution
+
+end Anchor
+
 end ProximityCoding.MCA.FiniteChartResidues

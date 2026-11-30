@@ -529,9 +529,15 @@ target is injective in the key, so an additional deterministic disclosure
 A disclosure of \(r\) bits gives at most \(2^r/2^n\). Revealing \(r\leq n\)
 distinct sign coordinates attains the bound.
 
-The common public homotopy class is fixed throughout this count. The
-experiment below also releases the versioned instance containing the
-operator commitment. Its nonce stays private.
+The common public homotopy class is fixed throughout this count. Given
+the ciphertext, the list of CVP answers for all compatible bases is the
+same for every possible generating key. The public decoder therefore
+attains optimal success \(2^{-n}\) in recovering the operative harmonic
+cochain, or equivalently the message. Given the generating basis, the
+decoder reads the message signs from its unique closest point and succeeds
+with probability one. The ratio of these success probabilities is exactly
+\(2^n\). The experiment below additionally releases the versioned instance
+containing the operator commitment. Its nonce stays private.
 
 We can compare the two recovery tasks on the same encrypted samples from
 \cref{thm:coupled-native-rom}. On the supplied-lattice side, the decoder

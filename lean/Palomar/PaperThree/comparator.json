@@ -38,6 +38,8 @@
     "ProximityCoding.MCA.BoundaryField.pairMCA_exact_128_bit_threshold",
     "ProximityCoding.MCA.BoundaryField.pairMCA_safeRelativeRadii_128_eq_Ico",
     "ProximityCoding.MCA.BoundaryField.pairMCA_real_128_threshold",
+    "HomotopicalEncryption.Palomar.PaperThree.SixteenSite.pairMCA_exact_128_bit_threshold",
+    "HomotopicalEncryption.Palomar.PaperThree.SixteenSite.pairMCA_safeRelativeRadii_128_eq_Ico",
     "ProximityCoding.BlockCode.pairWord._proof_1",
     "ProximityCoding.Capacity.SmoothQuarterFamily.length_pos",
     "ProximityCoding.Capacity.SmoothQuarterFamily.length_eq_two_pow",
@@ -53,7 +55,9 @@
     "ProximityCoding.MCA.BoundaryField.candidateGenerator_pow_rootExponent",
     "ProximityCoding.MCA.BoundaryField.candidateRootUnit_coe",
     "ProximityCoding.MCA.BoundaryField.injective_point",
-    "ProximityCoding.MCA.BoundaryField.smoothEvaluationDomain_smooth"
+    "ProximityCoding.MCA.BoundaryField.smoothEvaluationDomain_smooth",
+    "HomotopicalEncryption.Palomar.PaperThree.SixteenSite.site_injective",
+    "HomotopicalEncryption.Palomar.PaperThree.SixteenSite.budget_eq_six"
   ],
   "definition_names": [],
   "permitted_axioms": [

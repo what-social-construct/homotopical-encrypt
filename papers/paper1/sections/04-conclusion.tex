@@ -16,10 +16,11 @@ has squared norm \(a^2+d(d+1)n\), the same minimum for every compatible lattice.
 Each lattice has its own unique minimizer. For \(n>0\), the next larger
 squared distance is exactly \(d+1\) higher
 (\cref{prop:fresh-sign-cvp-residual}). An ideal CVP solver gives one
-candidate per queried basis. All those answers are compatible with the
-same ciphertext and public class. Given the generating basis, a decoder
-recovers every message from the signs of the information coordinates in
-one CVP answer.
+candidate per queried basis. Given the ciphertext, its public class and
+all those answers, each of the \(2^n\) harmonic targets is equally likely
+for independent uniform key and message. Supplying the generating basis
+raises optimal recovery success from \(2^{-n}\) to one. The decoder reads
+the signs of the information coordinates in a single CVP answer.
 
 The one-use experiment releases the ciphertext and the versioned instance
 containing the operator commitment. Its uniform 32-byte nonce stays private.

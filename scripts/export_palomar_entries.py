@@ -20,11 +20,13 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = "PALOMAR_PACKAGE_MANIFEST.json"
-PIPELINE = "14aa8d6b3c2f14a8540605e37144560b9a00e7e7"
+PIPELINE = "351a8fde2398f75215fc3e4ada37061d0ef4f151"
 ENTRIES = {
     "paper1": ("Palomar/PaperOne", "papers/paper1", 36, 16,
                "Hidden Hodge targets and discrete closest vectors"),
-    "paper3-coding": ("Palomar/PaperThree", "papers/paper3", 52, 36,
+    "paper1-residual": ("Palomar/PaperOne/Residual", "papers/paper1", 3, 3,
+                        "The exact squared-distance gap for fresh-sign ciphertexts"),
+    "paper3-coding": ("Palomar/PaperThree", "papers/paper3", 56, 38,
                       "Capacity-radius proximity: coding entry"),
     "paper3-application": ("Palomar/PaperThree/Application", "papers/paper3", 22, 10,
                            "Capacity-radius proximity: original-cochain application"),
@@ -140,8 +142,10 @@ def source_bytes(relative):
 def generated_lakefile(selected, config):
     original = source_bytes(Path("lean/lakefile.lean")).decode()
     package = re.search(r"(?ms)^package\s+.+?(?=^@\[default_target\])", original)
-    dependency = re.search(r'(?ms)^require mathlib from git\s+"[^"\n]+"\s+@\s+"[0-9a-f]{40}"\s*$', original)
-    if not package or not dependency:
+    dependencies = re.findall(r'(?m)^require \w+ from git\s+"[^"\n]+"\s+@\s+"[0-9a-f]{40}"$', original)
+    lock = json.loads(source_bytes(Path("lean/lake-manifest.json")))
+    direct = {p["name"] for p in lock["packages"] if not p["inherited"]}
+    if not package or {decl.split()[1] for decl in dependencies} != direct:
         raise ValueError("Unexpected canonical Lake configuration; review the generator")
     groups = {}
     for name in sorted(selected):
@@ -155,7 +159,7 @@ def generated_lakefile(selected, config):
                   f'  roots := #[`{config["solution_module"]}]')
     chunks.append('lean_lib PalomarChallenge where\n  srcDir := "."\n'
                   f'  roots := #[`{config["challenge_module"]}]')
-    chunks.append(dependency[0].strip())
+    chunks.extend(dependencies)
     return ("\n\n".join(chunks) + "\n").encode()
 
 
@@ -196,17 +200,7 @@ def rewrite_readme(raw, relative, inventory):
         label, target = match.groups()
         parsed = urlsplit(target)
         if parsed.scheme or parsed.netloc:
-            prefixes = ("/what-social-construct/homotopical-encrypt/blob/",
-                        "/what-social-construct/homotopical-encrypt-formalizations/blob/")
-            prefix = next((candidate for candidate in prefixes
-                           if parsed.path.startswith(candidate)), None)
-            if parsed.netloc == "github.com" and prefix is not None:
-                parts = parsed.path[len(prefix):].split("/", 1)
-                if len(parts) == 2 and parts[1] in inventory:
-                    replacement = Path(os.path.relpath(ROOT / parts[1], ROOT / relative.parent)).as_posix()
-                    changes.append({"original": target, "replacement": replacement,
-                                    "reason": "Use bundled manuscript; metadata retains immutable upstream provenance"})
-                    return f"[{label}]({replacement})"
+            # Historical sources can share a path with a different bundled revision.
             return match[0]
         if not parsed.path:
             return match[0]
@@ -262,8 +256,9 @@ of an immutable public snapshot. No registry submission is made by packaging.
 The [manual preflight workflow](.github/workflows/palomar-preflight.yml) pins
 pipeline `{PIPELINE}`.
 
-Source checkpoint: `{checkpoint}`. The [manifest]({MARKER}) records source
-hashes and navigation rewrites. Immutable upstream metadata URLs record
+The working tree was exported with Git HEAD at `{checkpoint}`. The
+[manifest]({MARKER}) lists the exact file hashes, inputs that differ from
+that commit, and navigation rewrites. Immutable upstream metadata URLs record
 provenance; the bundled source is available for review. [MIT licence](LICENSE).
 """.encode()
 
@@ -365,8 +360,8 @@ def verify(destination):
             raise ValueError(f"Packaged import closure differs: {root}")
     for name, path in local.items():
         code = code_only(path.read_text())
-        if not re.match(r"\s*module\b", code) or not re.search(r"@\[\s*expose\s*\]\s+public\s+section\b", code):
-            raise ValueError(f"Missing new module/public-section header: {name}")
+        if not re.match(r"\s*module\b", code):
+            raise ValueError(f"Missing Lean module header: {name}")
         if len(path.read_text().splitlines()) > 10000:
             raise ValueError(f"Lean module exceeds source size cap: {name}")
         if name != manifest["challenge_module"] and re.search(r"\b(sorry|admit|sorryAx)\b", code):

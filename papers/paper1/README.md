@@ -38,25 +38,29 @@ original ciphertext equations. Paper 2 builds on this refinement in its proof
 relation.
 [Lean range refinement](../../lean/Protocol/Transfer/PathSignature/NativeCircuitRanges.lean)
 
-The one-use experiment releases the versioned instance and the ciphertext.
-Full recovery of a uniform message has probability at most
-`2^-n+(Q+2)/256^32`. At positive scale the same bound applies to an extractor
-that may report failure and succeeds when it returns all original coefficients.
-The shared byte oracle starts with an empty cache and allows `Q` adaptive
-postrelease decoder queries. For every fixed pair of
-messages in the same experiment, the challenge-bit success bound is
-`1/2+(Q+2)/256^32`. [Chosen-message theorem](../../lean/Protocol/Transfer/PathSignature/NativeCommittedRandomOracle/Indistinguishability.lean)
+In the positive-scale fresh-sign family, an ideal solver for the closest
+vector problem (CVP), given the generating lattice basis and ciphertext,
+returns the encoded harmonic cochain as the unique closest point. Reading
+the signs of its information coordinates recovers every message bit. For
+independent uniform $n$-bit keys and messages, conditioning on the ciphertext
+and public class leaves $2^n$ equally likely harmonic targets. Each is the
+unique closest point in its own lattice, at the same distance from the
+ciphertext. Even given all these points, the best public decoder succeeds
+with probability $2^{-n}$. The generating basis raises that probability
+to $1$, an exact $2^n$-fold gain in recovery success.
+[Ciphertext recovery probability](../../lean/Protocol/Transfer/PathSignature/NativeSignPrivacy.lean) · [CVP comparison](../../lean/HCP/CoupledRecoverySeparation.lean)
 
-For each fixed ciphertext mask there are exactly `2^n` compatible messages
-and lattices in the positive-scale fresh-sign family. An ideal CVP solver
-returns the closest point in whichever lattice is queried. For `n > 0`,
-the full list of answers still admits different harmonic targets for the
-same ciphertext and public class. Given the generating basis, a decoder
-reads the message bits from the information-coordinate signs of its
-candidate. In the one-use experiment the public decoder can call the same
-solver, fixed before the byte oracle and the challenge are sampled. Only
-byte-oracle queries count toward its recovery bound.
-[Lean comparison](../../lean/HCP/CoupledRecoverySeparation.lean)
+The one-use experiment also releases the versioned instance containing the
+operator commitment. Its uniform 256-bit nonce stays private. The public
+decoder can call the same CVP solver, fixed independently of the challenge
+and the shared byte random oracle. The oracle starts with an empty cache.
+With at most $Q$ adaptive byte-oracle queries after release, the decoder's
+probability of recovering the uniform message is at most $2^{-n}+(Q+2)2^{-256}$.
+At positive scale the same bound applies to an extractor that may report
+failure and succeeds when it returns all original coefficients. For a pair
+of messages fixed in advance, the probability of guessing which was encrypted
+is at most $1/2+(Q+2)2^{-256}$.
+[One-use recovery theorem](../../lean/Protocol/Transfer/PathSignature/NativeCommittedRandomOracle.lean) · [Chosen-message theorem](../../lean/Protocol/Transfer/PathSignature/NativeCommittedRandomOracle/Indistinguishability.lean)
 
 The basis-span lift preserves all closest vectors for arbitrary CVP targets.
 The coupled lift gives a one-query reduction to nearest-point search on
@@ -104,6 +108,11 @@ Lean declarations in this repository. Its historical Palomar section
 preserves the six-group Hodge/CVP crosswalk from the submission. The source
 pin and verification record describe that earlier 36-declaration selection.
 [Historical Palomar entry](../../lean/Palomar/PaperOne/README.md)
+
+A separate Palomar configuration selects the squared-distance identity,
+coefficient gap and attainment in Proposition 4.11. Its three theorem
+statements use the public ciphertext and the specified graph lattice in
+coordinates. [Fresh-sign residual entry](../../lean/Palomar/PaperOne/Residual/README.md)
 
 [Paper 2](../paper2/README.md) consumes this construction in payload, storage,
 certificate and transaction interfaces. [Paper 3](../paper3/README.md) owns

@@ -1,12 +1,13 @@
 # Capacity-radius proximity: modular application companion
 
-This entry formalizes the original cochain-storage application in §7 of
-*Capacity-Radius Proximity for Smooth-Domain Reed–Solomon Codes*. The
+Section 3 of *Capacity-Radius Proximity for Smooth-Domain Reed–Solomon
+Codes* extracts a pair from the original cochain payload. This entry
+formalizes its distance comparisons and the canonical application in §7. The
 [coding entry](../README.md) contains the universal coding results, spectrum
 analysis, sharpness examples and fixed-mix limitation. Paper 2 supplies the
 shared cochain construction, codec, visibility and protocol contracts; this
 entry proves quantitative statements about those same objects.
-[Manuscript source](https://github.com/what-social-construct/homotopical-encrypt/blob/e5d566cfe96ceb28b9646013c724e99a0bb9acd9/papers/paper3/main.tex).
+[Manuscript at this revision](../../../../papers/paper3/main.tex).
 
 [Comparator configuration](comparator.json) selects **22 declarations**:
 **10 manuscript-facing and 12 supporting**. [Challenge](Challenge.lean)
@@ -25,7 +26,7 @@ In the crosswalk, `SC` is `HomotopicalEncryption.Sheaf.SystematicCode`, `TL` is
 | Group / source | Selected content and declaration anchors |
 | --- | --- |
 | P3-A01 · §7 | `SC.modularExact_iff_vectorCodeword`: the source valid locus is the actual integral cellular coboundary modulo a coordinatewise carry, equivalent to the paired RS valid locus. `TL.three_native_distance_comparison` and `flatDistance_eq_rsFlatDistance` give the independently defined three metrics and their comparison. |
-| P3-A02, storage portion · §7 | `E.calibration_extract_eq_original_pair_unfolded`, `sourceFar_implies_rsFar_unfolded`, `planeNear_of_scaledSourceNear_unfolded`: the existing `CC` endpoints with their calibration/model types unfolded, preserving the original context and extracted pair, unit far transfer and explicit factor-two near scaling. The coding entry retains the actual witness that makes this near factor sharp. |
+| P3-A02, storage portion · §§3,7 | `E.calibration_extract_eq_original_pair_unfolded`, `sourceFar_implies_rsFar_unfolded`, `planeNear_of_scaledSourceNear_unfolded`: the existing `CC` endpoints with their calibration/model types unfolded, preserving the original context and extracted pair, unit far transfer and explicit factor-two near scaling. The coding entry retains the actual witness that makes this near factor sharp. |
 | P3-A03 · §7 | `C3.exists_payload_at_capacity`: a well-formed original serialized payload has all three distances `3/4`. `capacityPayload_badChallengeFraction` and `capacityPayload_canonicalMix_scalarDistance` retain its restricted diagonal challenge profile. `accepted_nativeDistances_zero` records the matching-decoder accepted-anchor boundary. |
 
 The generic modular theorem retains prime `q`, its information set and the

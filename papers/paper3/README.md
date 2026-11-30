@@ -3,6 +3,13 @@
 *Capacity-Radius Proximity for Smooth-Domain Reed–Solomon Codes* has its
 manuscript in [main.pdf](main.pdf) and source in [main.tex](main.tex).
 
+Sections 3–7 follow one committed cochain through the projection, a
+polynomial agreement certificate, its decoding list, and a scalar MCA
+test. In the canonical example both columns evaluate the same monomial.
+The certificate gives exactly 3,072 errors among 4,096 sites. At that
+radius the list contains one codeword pair per 1,024-site subset, while
+only the scalar challenge −1 is bad.
+
 The universal coding results give the exact interleaved RS worst-list size
 `choose(n,k)` at count radius `n-k`, the next-shell lower bound and fractional
 phase split, and a uniform same-set pair-MCA certificate bound. The explicit
@@ -52,6 +59,16 @@ Lean certifies crossings `(3,4)` for the length-8 eighth-rate code over
 `F_(8737^10)`.
 [Length 8](../../lean/Proximity/MCA/LengthEight.lean), [length 32](../../lean/Proximity/MCA/LengthThirtyTwo.lean)
 
+For every prescribed eight-site, dimension-one RS code, the worst number of
+bad challenges is four at count radius three and six at count radius four.
+At radius five a received line has at least seven bad challenges over every
+admissible field and at least nine when the field has at least 15 elements.
+At the 128-bit target this gives the grid crossing `(3,4)` for integer
+budgets four or five and `(4,5)` for budgets six through eight. The
+order-eight subgroups over `F_(641^14)` and `F_(17^32)` realize budgets
+five and six, with respective real safe intervals `[0,1/2)` and `[0,5/8)`.
+[Eight-site thresholds](../../lean/Proximity/MCA/EightPointThresholds.lean)
+
 With residual $d=3r-(n-k)-1$, the weighted locator test compares two
 triple relations modulo the private-site locator. Full column rank
 rejects a prescribed support quadruple. The manuscript derives the
@@ -77,8 +94,37 @@ the residue degrees dividing the extension degree.
 The three-anchor cover reduces the budget test to four-support charts.
 Over a fixed anchor plane, compatible degree-zero Čech sections
 count the distinct additional hits across the overlapping patches.
-Lean proves the affine budget criterion.
-[Anchored hit cover](../../lean/Proximity/MCA/AnchoredHitCover.lean)
+Lean proves the affine budget criterion and bounds this dimension by the
+number of fourth supports surviving the weighted locator rank tests.
+[Anchored hit cover](../../lean/Proximity/MCA/AnchoredHitCover.lean) ·
+[Domain rank bound](../../lean/Proximity/MCA/AnchoredHitPacking.lean)
+
+The polynomial with one root per distinct residual challenge has degree
+equal to the Čech dimension. A common polynomial of degree at most
+`T−3` vanishing on every residual chart of the fixed line and three
+anchors certifies the line's budget `T`, provided the polynomial is
+nonzero. For a reduced fiber whose rational points parametrize exactly
+these marks, a residue factor of degree `e` over the base contributes
+`e/d` marks over the chosen degree-`d` anchor when `e` divides the
+challenge extension degree. Section 6 gives the hypotheses for both tests.
+[Image polynomial](../../lean/Proximity/MCA/AnchoredEliminant.lean) ·
+[Relative residue count](../../lean/Proximity/MCA/AnchoredResidualDegrees.lean)
+
+For the half-rate `[16,8]` code on the order-sixteen subgroup over
+`F_(17^32)`, the 128-bit list threshold crosses from safe at five errors
+to unsafe at six errors at every positive interleaving width. The pair-MCA
+threshold crosses from three to four. The respective safe relative radii
+are `[0,3/8)` and `[0,1/4)`. For lists, Section 6 excludes seven codewords
+at five errors by counting pairwise agreements and constructs seven at six
+errors by pulling back a scalar list. For pair MCA, squaring the sites pulls a
+received line back from the `[8,4]` code. On this line the seven bad
+challenges are exactly 0, 1, 2, 6, 11, 14, and 16. Fixing the first
+three leaves a degree-four polynomial, exceeding the budget-six limit
+of degree three. The pullback theorem applies to polynomial maps with
+equally sized fibers and proportionally scaled degree bounds.
+[Polynomial pullback](../../lean/Proximity/MCA/PolynomialPullback.lean) ·
+[Exact residual polynomial](../../lean/Proximity/MCA/SevenHitEliminant.lean) ·
+[Threshold](../../lean/Proximity/MCA/SixteenHalfBoundary.lean)
 
 The residual packing bound also certifies the $2^{-128}$ crossings
 $(5,6)$ for $[16,4]$ over $\mathbb F_{17^{32}}$ and $(6,7)$ for
@@ -99,7 +145,7 @@ question for the family of lines with marked hits.
 [Syndrome projectivization](../../lean/Proximity/MCA/Syndrome/Projective.lean) ·
 [Four-point maximum](../../lean/Proximity/MCA/Syndrome/Five.lean)
 
-For the eight-site code, a specified four-support matching is realized
+For the eight-site, dimension-four code, a specified four-support matching is realized
 exactly over the even-degree extensions of `F_17`. The 105-matchings
 census gives reduced finite algebra `F_17^108 × F_(17^2)^28` and five smooth
 conics. The manuscript computes
@@ -111,19 +157,19 @@ lattice over the domain field.
 [Matching census](../../lean/Proximity/MCA/Syndrome/Seventeen/MatchingCensus.lean) ·
 [List descent](../../lean/Proximity/Capacity/SubfieldListDescent.lean)
 
-Section 8 constructs polynomial agreement certificates for the received pair
+Section 4 constructs polynomial agreement certificates for the received pair
 before the scalar challenge. Coefficient elimination finds the first feasible
 response degree. If the true error count is `e` and `d_min = n-k+1`, the
 worst-case certified count on nonzero evaluation domains is exactly
 `min(e, d_min-e)`. The count is exact through half the minimum distance,
 including equality. Lean checks degree feasibility, affine solution fibers,
-completeness and sharpness. The manuscript also gives the Zariski closure
+completeness and sharpness. Section 8 gives the Zariski closure
 construction and the conditional tensor-price bound as mathematical arguments.
 [Polynomial agreement modules](../../lean/Proximity/Core/PolynomialAgreement.lean) ·
 [Certificate notes](../../lean/Proximity/README.md#polynomial-agreement-certificates-and-tensor-prices)
 
-The selected application traces the existing cochain payload through its
-actual plane extraction. In the declared systematic cellular profile,
+Section 3 extracts a two-coordinate plane from the existing cochain payload.
+Section 7 compares the distances on that payload and its extracted pair. In the declared systematic cellular profile,
 modular validity is an integral coboundary plus coordinatewise modulus carry.
 The independently defined native distances satisfy
 `d_C≤d_P=D_RS≤2*d_C`; the canonical original payload has all three distances
@@ -154,7 +200,7 @@ Canonical proofs and selections:
 - [HodgeRSCalibration.lean](../../lean/Protocol/Storage/HodgeRSCalibration.lean)
   contains the restricted native Hodge construction.
 - The [Lean coding configuration](../../lean/Palomar/PaperThree/README.md) selects
-  **52 targets (36 main, 16 support)**; the
+  **56 targets (38 main, 18 support)**; the
   [Lean application configuration](../../lean/Palomar/PaperThree/Application/README.md)
   selects **22 targets (10 main, 12 support)**. Both verify parts of this
   paper.
@@ -172,7 +218,7 @@ has target distance zero. The canonical systematic sheaf has `δ₁=0`, so
 that nonzero-coexact premise is unavailable in this profile.
 
 The Hodge comparison, exact-component obstruction, and full-frame projective
-results are auxiliary to the **52/22** selections. Genuine exact-real frames
+results are auxiliary to the **56/22** selections. Genuine exact-real frames
 recover their subspaces and projectors. The shared chordal distance separates
 their full shadows, whose equality agrees with the corresponding Mathlib
 projective points. Finite-byte recovery and digest inversion require separate
@@ -184,3 +230,21 @@ dictionary, theorem correspondences and remaining mathematical extensions.
 The [source ledger](../../docs/SOURCE_LEDGER.md) records the cited statements
 and comparison boundaries, including the distinction between this
 exponential-list large-field endpoint and small-list/full-length RS results.
+
+## Before the first ePrint version
+
+For the author’s close reading, start with the finite rank test in §5 and
+the paired thresholds in Corollary 6.13. The rank test requires evaluating
+intersections for the supplied code. In the corollary, Lean checks the
+pair-MCA crossing. The list crossing uses the manuscript’s seven-word
+argument. Then compare the abstract’s full Hodge residual bound with
+Proposition 7.4, especially the zero exact components, support preservation,
+error count and sitewise norm bound. [Theorem-by-theorem proof record](SEMANTIC_PARITY.md)
+
+Run the Palomar preflight on the public proof commit while completing the
+close reading. At ePrint submission, cite the registered entry if it is
+public, or link the exact proof commit and describe the checks completed
+there. A later revision can add the registry link. Palomar makes the review
+public upon registration. ePrint screens submissions and retains earlier
+versions. The Proximity Prize separately requires acceptance at a reputable
+field-appropriate conference or journal. [Palomar review](https://palomar-registry.org/about) · [ePrint policy](https://eprint.iacr.org/operations.html) · [Prize guidelines](https://proximityprize.org/)

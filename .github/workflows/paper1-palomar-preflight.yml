@@ -3,6 +3,12 @@ name: Paper 1 Palomar preflight
 on:
   workflow_dispatch:
     inputs:
+      entry:
+        description: Select the historical Hodge entry or the squared-distance residual
+        type: choice
+        required: true
+        default: historical
+        options: [historical, residual]
       request_id:
         description: Unique 12-character lowercase alphanumeric request identifier
         required: true
@@ -14,12 +20,13 @@ permissions:
 
 jobs:
   paper-one:
-    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@14aa8d6b3c2f14a8540605e37144560b9a00e7e7
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@351a8fde2398f75215fc3e4ada37061d0ef4f151
     with:
       repository: ${{ github.repository }}
       commit: ${{ github.sha }}
-      pipeline_commit: 14aa8d6b3c2f14a8540605e37144560b9a00e7e7
+      pipeline_commit: 351a8fde2398f75215fc3e4ada37061d0ef4f151
       request_id: ${{ inputs.request_id }}
       mode: full
       execution_profile: palomar-standard-v1
-      options: '{"project_path":"lean","comparator_config_path":"lean/Palomar/PaperOne/comparator.json","formalization_metadata_path":"lean/Palomar/PaperOne/formalization.yaml","authorization_relationship":"I am a responsible author or maintainer"}'
+      options: >-
+        {"project_path":"lean","comparator_config_path":"lean/Palomar/PaperOne/${{ inputs.entry == 'residual' && 'Residual/' || '' }}comparator.json","formalization_metadata_path":"lean/Palomar/PaperOne/${{ inputs.entry == 'residual' && 'Residual/' || '' }}formalization.yaml","authorization_relationship":"I am a responsible author or maintainer"}
