@@ -25,8 +25,7 @@ fresh-sign profile. [Lean demo](../../lean/Protocol/Storage/CoupledRecovery/Demo
 
 The checked fresh-sign decoder accepts exactly the canonical ciphertexts
 generated at its declared public parameters. The ciphertext reveals the
-one-time mask and provides no authentication. Every sign key decrypts a
-valid ciphertext to its own compatible message. Two ciphertexts under
+one-time mask and provides no authentication. Two ciphertexts under
 the same key reveal their plaintext XOR, and one known plaintext recovers
 that key and the other plaintext. [Checked decoder](../../lean/Protocol/Transfer/PathSignature/NativeSignSampler/CheckedRecovery.lean) · [Reuse theorems](../../lean/Protocol/Transfer/PathSignature/NativeSignSampler/Reuse.lean)
 
@@ -41,13 +40,18 @@ relation.
 In the positive-scale fresh-sign family, an ideal solver for the closest
 vector problem (CVP), given the generating lattice basis and ciphertext,
 returns the encoded harmonic cochain as the unique closest point. Reading
-the signs of its information coordinates recovers every message bit. For
-independent uniform $n$-bit keys and messages, conditioning on the ciphertext
-and public class leaves $2^n$ equally likely harmonic targets. Each is the
-unique closest point in its own lattice, at the same distance from the
-ciphertext. Even given all these points, the best public decoder succeeds
-with probability $2^{-n}$. The generating basis raises that probability
-to $1$, an exact $2^n$-fold gain in recovery success.
+the signs of its information coordinates recovers every message bit.
+
+Fix the public parameters. The $4^n$ pairs of $n$-bit keys and messages
+produce $2^n$ ciphertexts, one for each sign mask $\tau$. For a given
+ciphertext, each of the $2^n$ sign keys $k$ determines one compatible
+message $s=k\odot\tau$ by coordinatewise multiplication. Each of the
+$2^n$ compatible lattices has one closest point. These points are distinct
+and equidistant from the ciphertext. Under independent uniform keys and
+messages, they are equally likely given the ciphertext and public class.
+Even given the full list of closest points, the best public decoder succeeds with
+probability $2^{-n}$. Supplying the generating basis raises this to $1$,
+an exact $2^n$-fold gain in recovery success.
 [Ciphertext recovery probability](../../lean/Protocol/Transfer/PathSignature/NativeSignPrivacy.lean) · [CVP comparison](../../lean/HCP/CoupledRecoverySeparation.lean)
 
 The one-use experiment also releases the versioned instance containing the

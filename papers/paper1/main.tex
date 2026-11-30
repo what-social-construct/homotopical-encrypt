@@ -30,11 +30,13 @@ and reversibly encodes the masked message as a cochain.
 An ideal solver for the closest vector problem (CVP), given the ciphertext
 and the generating lattice basis, returns the encoded harmonic cochain as
 the unique closest point. The decoder reads the message signs from its
-information coordinates. For independent uniform \(n\)-bit keys and messages,
-the ciphertext and public class admit \(2^n\) equally likely harmonic targets,
-one per compatible lattice, all at the same distance from the ciphertext.
-Even given all these CVP answers, optimal public recovery succeeds with
-probability \(2^{-n}\), an exact \(2^n\)-fold gap in recovery success.
+information coordinates. At fixed public parameters, the \(4^n\) pairs of
+\(n\)-bit keys and messages produce \(2^n\) ciphertexts, each compatible
+with one message per key. For a given ciphertext the \(2^n\) compatible
+lattices yield distinct closest points, all at the same distance.
+With independent uniform keys and messages, optimal recovery from the
+ciphertext and public class succeeds with probability \(2^{-n}\) even
+given all these points, an exact \(2^n\)-fold gap in recovery success.
 
 In the one-use experiment we also publish the operator commitment, keeping
 its uniform 256-bit nonce private. Even with the same CVP solver fixed

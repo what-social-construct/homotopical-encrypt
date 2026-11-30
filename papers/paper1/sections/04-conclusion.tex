@@ -6,15 +6,15 @@ cochain \(P_{\ker\Delta_x}b\) selected from the observation \(b\)
 (\cref{def:hcp}). The coupled message space is the full integral harmonic
 lattice. Transporting a ciphertext to another presentation preserves its
 message coefficients (\cref{prop:coupled-intrinsic-lattice,prop:coupled-recovery-square}).
-At positive scale, one fresh-sign ciphertext and its public class admit
-\(2^n\) keys with distinct harmonic targets
-(\cref{prop:coupled-cvp-candidate-count}).
 
-For key signs \(k\) and message signs \(s\), the public mask is their
-coordinatewise product \(\tau=k\odot s\). The residual \((a,-ds,A\tau)\)
+At fixed positive-scale fresh-sign parameters, the \(4^n\) key--message
+pairs split evenly among \(2^n\) ciphertexts. Observing one ciphertext
+fixes the mask \(\tau\), leaving one message \(s=k\odot\tau\) for each
+of the \(2^n\) keys \(k\). Each key selects a distinct harmonic lattice
+with one unique closest point (\cref{prop:coupled-cvp-candidate-count}).
+The residual \((a,-ds,A\tau)\)
 has squared norm \(a^2+d(d+1)n\), the same minimum for every compatible lattice.
-Each lattice has its own unique minimizer. For \(n>0\), the next larger
-squared distance is exactly \(d+1\) higher
+For \(n>0\), the next larger squared distance is exactly \(d+1\) higher
 (\cref{prop:fresh-sign-cvp-residual}). An ideal CVP solver gives one
 candidate per queried basis. Given the ciphertext, its public class and
 all those answers, each of the \(2^n\) harmonic targets is equally likely

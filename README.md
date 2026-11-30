@@ -10,12 +10,15 @@ problem (CVP), given the ciphertext and the generating lattice basis,
 returns that cochain as the unique closest point. The decoder reads the
 message bits from the signs of its information coordinates.
 
-For independent uniform $n$-bit keys and messages, the ciphertext and public
-class admit $2^n$ equally likely harmonic targets, one per compatible lattice,
-all at the same distance from the ciphertext. **Supplying the generating
-basis raises optimal recovery success from $2^{-n}$ to $1$, an exact
-$2^n$-fold gap.** The public optimum holds even if the decoder sees the
-CVP answers for every compatible lattice. [Ciphertext recovery probability](lean/Protocol/Transfer/PathSignature/NativeSignPrivacy.lean) · [Recovery with the generating basis](lean/HCP/CoupledRecoverySeparation.lean)
+At fixed public parameters, the $2^n$ keys and $2^n$ messages give $4^n$
+key–message pairs and exactly $2^n$ ciphertexts. Each ciphertext admits
+$2^n$ compatible pairs, one per key. Each key gives a different lattice.
+Their unique closest points are distinct and equidistant from the
+ciphertext. For independent uniform keys and messages, all $2^n$ points
+are equally likely given the ciphertext and public class, even if the
+decoder sees every CVP answer. **Supplying the generating basis raises
+optimal recovery success from $2^{-n}$ to $1$, an exact $2^n$-fold gap.**
+[Ciphertext recovery probability](lean/Protocol/Transfer/PathSignature/NativeSignPrivacy.lean) · [Recovery with the generating basis](lean/HCP/CoupledRecoverySeparation.lean)
 
 In the one-use experiment the operator commitment is also public and its
 uniform 256-bit nonce stays private. Even with the same CVP solver fixed

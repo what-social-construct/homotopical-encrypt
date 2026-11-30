@@ -23,11 +23,27 @@ truth \cite{helfer2019fol}. For fixed dimensions, the coupled presentations have
 isomorphic cochain complexes and hence share one public class. Their Hodge
 operators can select different harmonic components of the same cochain.
 
-The direct fresh-sign profile masks each message sign with a fresh, shared
-uniform key sign. Their coordinatewise product is the public mask. At
-positive scale the mask determines the ciphertext and can be read back
-from it, giving a one-time pad in sign coordinates. Reusing
-the key reveals the bitwise XOR of two plaintexts, and one known plaintext
+Fix the public parameters of the positive-scale fresh-sign profile. For
+a key \(k\) and message \(s\) in \(\{-1,1\}^n\), their coordinatewise
+product \(\tau=k\odot s\) is the public mask. The mask determines the
+ciphertext and can be read back from it (\cref{eq:fresh-sign-mask}).
+Grouping the key--message pairs by ciphertext gives
+\[
+  \underbrace{2^n}_{\text{keys}}\times
+  \underbrace{2^n}_{\text{messages}}
+  \;=\;
+  \underbrace{2^n}_{\text{ciphertexts}}\times
+  \underbrace{2^n}_{\text{key--message pairs per ciphertext}}
+  \;=\;4^n .
+\]
+Once the ciphertext fixes \(\tau\), each candidate key \(k\) gives exactly
+one message \(s=k\odot\tau\). These \(2^n\) keys select distinct harmonic
+lattices in the same public class. Each lattice gives one unique closest
+point to this ciphertext, and only the point in the generating lattice
+encodes the original message (\cref{prop:coupled-cvp-candidate-count}).
+
+Sampling a fresh uniform key gives a one-time pad in sign coordinates.
+Reusing the key reveals the bitwise XOR of two plaintexts, and one known plaintext
 with its ciphertext determines the key (\cref{prop:coupled-sign-reuse}).
 In the byte random-oracle model with a fresh key and a public operator
 commitment, we bound a decoder's advantage in identifying which of two
