@@ -1,0 +1,3 @@
+# The buildless site's authored HTML, CSS, and JavaScript live here.
+!dist/
+!dist/**

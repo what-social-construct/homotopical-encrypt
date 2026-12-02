@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8f9f5">
+  <meta name="description" content="An illustrated reading of Chloe van der Vlugt’s paper on hidden Hodge operators and the Harmonic Cochain Problem.">
+  <title>Homotopical Encryption · An illustrated abstract</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="fonts/STIXTwoText-Regular.woff" as="font" type="font/woff" crossorigin>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#abstract">Skip to the abstract</a>
+<header class="mast" id="top"><div class="mast-inner">
+  <a class="identity" href="#top"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span> Homotopical Encryption</a>
+  <nav aria-label="Main navigation"><a href="#abstract">Abstract</a><a href="#figures">Figures</a><a href="#paper-sections">Paper sections</a><a href="#glossary">Glossary</a></nav>
+  <details class="mobile-menu"><summary aria-label="Page navigation"><span aria-hidden="true">☰</span></summary><nav aria-label="Page sections"><a href="#abstract">Abstract</a><a href="#background">Sheaf background</a><a href="#homotopy-primer">Homotopy primer</a><a href="#figures">Figures</a><a href="#paper-sections">Paper sections</a><a href="#glossary">Glossary</a></nav></details>
+  <a class="paper-link" href="paper-1.pdf"><span class="book-icon" aria-hidden="true"></span> Read paper</a>
+</div></header>
+
+<main>
+<section class="hero surround" aria-labelledby="title">
+  <div class="hero-copy">
+    <div class="eyebrow hero-label"><span></span> Paper 1 <i>/</i> Interactive explainer</div>
+    <h1 id="title">Homotopical<br><em>Encryption</em></h1>
+    <p class="subtitle">Hidden Hodge operators and the<br class="wide-only"> Harmonic Cochain Problem</p>
+    <p class="byline">Chloe van der Vlugt</p>
+    <div class="hero-actions"><a class="button primary" href="#abstract">Read the abstract</a><a class="button secondary" href="#fold"><span class="play-icon" aria-hidden="true"></span> Explore the animation</a></div>
+  </div>
+  <figure class="blackboard" aria-labelledby="board-title">
+    <div class="board-top"><span id="board-title">Harmonic projection</span><span class="board-equation" aria-hidden="true">b = h + r</span></div>
+    <canvas id="plane" aria-label="The harmonic lattice consists of integer points on the plane y = u + v. The ciphertext b at (0, 0, 3) projects onto h at (1, 1, 2). Their squared distance is 3."></canvas>
+    <figcaption><span><i class="dot lattice-dot"></i> Harmonic lattice</span><span><i class="dot cipher-dot"></i> Ciphertext</span><button id="turn-plane" type="button" title="Change the viewing angle" aria-label="Change the viewing angle"><span aria-hidden="true">⟳</span> Rotate</button></figcaption>
+  </figure>
+</section>
+
+<div class="reading-layout surround">
+  <aside class="guide"><div class="guide-sticky"><h2 class="eyebrow">Reading guide</h2>
+    <nav aria-label="Reading guide"><a class="active" href="#abstract">The abstract</a><a href="#background">Sheaf background</a><a href="#homotopy-primer">Homotopy primer</a><a href="#figures">Interactive figures</a><a href="#paper-sections">Paper by section</a><a href="#glossary">Glossary</a></nav>
+    <a class="source-side" href="https://github.com/what-social-construct/homotopical-encrypt/tree/main/lean"><span class="code-icon" aria-hidden="true">〈〉</span> Lean formalization</a>
+  </div></aside>
+  <div class="reader">
+    <section id="abstract" aria-labelledby="abstract-title">
+      <div class="section-head"><h2 id="abstract-title">The abstract</h2><span class="small-cap">Paper 1</span></div>
+      <p class="reader-note"><span class="term-sample" aria-hidden="true">a</span> Select an underlined phrase for a definition or figure.</p>
+      <div class="paragraph" id="construction">
+        <p>We construct a family of <button class="term" data-term="sheaf">cellular sheaves</button> on finite signed incidence data. Explicit <button class="term" data-term="isomorphism">cochain isomorphisms</button> give the family a common <button class="term" data-term="homotopy">public homotopy class</button>. A <button class="term" data-term="witness">private witness</button> selects the operative presentation, which determines a <button class="term" data-term="hodge">Hodge operator</button> and an embedded <button class="term" data-term="lattice">harmonic lattice</button>. The <button class="term" data-term="hcp">Harmonic Cochain Problem (HCP)</button> asks for the harmonic cochain selected by this operator, given the ciphertext and the public class. We prove exact byte recovery and ciphertext transport that preserves message coefficients across presentations. At positive scale, direct fresh-sign encryption uses a one-time pad with one fresh shared key bit per payload bit and reversibly encodes the masked message as a <button class="term" data-term="cochain">cochain</button>.</p>
+        <div class="term-panel" hidden></div>
+      </div>
+      <div class="paragraph" id="recovery"><p>Given the <a class="figure-ref" href="#generating-basis-image">generating lattice basis</a>, an <button class="term" data-term="ideal">ideal solver</button> for the <button class="term" data-term="cvp">closest vector problem (CVP)</button> recovers the <a class="figure-ref" href="#encoded-cochain-image">encoded harmonic cochain</a> as the <a class="figure-ref" href="#closest-point-image">unique lattice point closest to the ciphertext</a>. At fixed public parameters, <span class="math">2<sup>n</sup></span> keys and <span class="math">2<sup>n</sup></span> messages yield <span class="math">2<sup>n</sup></span> ciphertexts, each compatible with one message per key. The corresponding lattices have distinct closest points at the same distance from that ciphertext. For independent uniform keys and messages, optimal public recovery succeeds with probability <span class="math">2<sup>−n</sup></span> even given all these points. Supplying the generating basis raises that probability to one, a <span class="math">2<sup>n</sup></span>-fold gain.</p><div class="term-panel" hidden></div></div>
+      <details id="generating-basis-image" class="abstract-image">
+        <summary>How does a basis generate the lattice?</summary>
+        <figure>
+          <img src="generating-lattice-basis.png" width="1188" height="792" alt="An arrow from the origin to (1, 1) marks one basis step. The dots at (−1, −1), (0, 0), (1, 1) and (2, 2) are consecutive integer multiples of that step.">
+          <figcaption>A lattice basis gives each lattice point a unique set of integer coefficients. For the one-bit generating key +1 at unit scale, the basis has one vector, <i>g</i> = (0, 1, 1). The picture omits the zero exact coordinate. Take <i>w</i> steps along <i>g</i> to reach (<i>w</i>, <i>w</i>), one lattice point for every integer <i>w</i>.</figcaption>
+        </figure>
+      </details>
+      <details id="encoded-cochain-image" class="abstract-image">
+        <summary>Which edge values encode the message?</summary>
+        <figure>
+          <img src="encoded-harmonic-cochain.png" width="1188" height="682" alt="The harmonic cochain assigns 0 to the exact edge, +1 to the information edge, and +1 to the parity edge. Adding the opening contribution (0, −1, +1) gives the ciphertext (0, 0, 2).">
+          <figcaption>Keep the same basis vector <i>g</i> = (0, 1, 1). At unit scale the message sign +1 selects the harmonic cochain <i>h</i> = (+1)<i>g</i>. Its information edge carries the message coefficient. Add the perpendicular contribution of the opening to form the ciphertext. Projecting back onto the harmonic line recovers <i>h</i> and its information value +1.</figcaption>
+        </figure>
+      </details>
+      <details id="closest-point-image" class="abstract-image">
+        <summary>See the closest point in the generating lattice</summary>
+        <figure>
+          <img src="closest-lattice-point.png" width="1188" height="792" alt="In the lattice of integer points on the diagonal, the perpendicular from ciphertext (0, 2) lands at (1, 1), at squared distance 2. Dashed segments to the neighboring points (0, 0) and (2, 2) each have squared length 4.">
+          <figcaption>Fix the one-bit generating key at +1 and omit the zero exact coordinate. The lattice points are (<i>w</i>, <i>w</i>) for integers <i>w</i>. Their squared distances from the ciphertext (0, 2) are <span class="math">2 + 2(<i>w</i> − 1)<sup>2</sup></span>. Only <i>w</i> = 1 attains the minimum, so the ideal solver returns the encoded harmonic cochain (1, 1) in these coordinates.</figcaption>
+        </figure>
+      </details>
+      <div class="paragraph" id="security"><p>In the one-use experiment we also publish the <button class="term" data-term="commitment">operator commitment</button>, keeping its uniform 256-bit nonce private. Even with the same CVP solver fixed before the experiment, a public decoder with a budget of <span class="math">Q</span> adaptive queries to the <button class="term" data-term="oracle">byte random oracle</button> after release recovers the message with probability at most <span class="math nowrap">2<sup>−n</sup> + (Q + 2)2<sup>−256</sup></span>. Exact squared-distance decision for integer parity targets is NP-complete when the integer coupling matrix is part of the input.</p><div class="term-panel" hidden></div></div>
+    </section>
+    <section id="background" class="separated">
+      <details class="primer disclosure"><summary><span class="primer-mark" aria-hidden="true">δ</span><span><span class="small-cap">Sheaf background</span><strong>From vertices to cochains</strong></span><i class="plus" aria-hidden="true"></i></summary>
+      <div class="primer-body"><p id="primer-text"></p>
+        <div class="edge-demo" role="img" aria-label="An oriented edge from a tail with value 2 to a head with value 5. Its coboundary is 5 minus 2, equaling 3."><div><b>2</b><small>tail</small></div><span class="edge-arrow"></span><div><b>5</b><small>head</small></div><i></i><strong>δc(e) = 5 − 2 = 3</strong></div>
+        <p id="primer-example"></p><a id="primer-source" class="text-link" href="https://arxiv.org/abs/1808.01513">Hansen &amp; Ghrist · Toward a Spectral Theory of Cellular Sheaves</a>
+      </div></details>
+      <details id="homotopy-primer" class="primer disclosure">
+        <summary><span class="primer-mark" aria-hidden="true">≃</span><span><span class="small-cap">Homotopy primer</span><strong>What does the public class remember?</strong></span><i class="plus" aria-hidden="true"></i></summary>
+        <div class="primer-body">
+          <p>A homotopy changes one map continuously into another. Take the interval from 0 to 1. At time <i>t</i>, each point <i>x</i> moves to <span class="math">(1 − <i>t</i>)<i>x</i></span>. At <i>t</i> = 0 every point stays where it is. At <i>t</i> = 1 every point reaches the left endpoint.</p>
+          <div class="contraction">
+            <div class="interval-track" aria-hidden="true"><div class="interval-image"></div><span class="interval-zero">0</span><span class="interval-one">1</span></div>
+            <label for="contraction-time">Deformation <i>t</i><output id="contraction-value" for="contraction-time">0.00</output></label>
+            <input id="contraction-time" type="range" min="0" max="1" step="0.01" value="0" aria-describedby="contraction-reading">
+            <p id="contraction-reading">At t = 0.00, the image is the entire interval [0, 1].</p>
+          </div>
+          <p>Collapsing the interval to a point and including that point back at 0 gives two maps. One round trip fixes the point. The slider shows how the other round trip is homotopic to the identity on the interval. This makes the interval and the point <em>homotopy equivalent</em>.</p>
+          <details class="cochain-step">
+            <summary>How does this work on cochains?</summary>
+            <p>On the edge above, collapsing to the tail sends vertex values (2, 5) to (2, 2) and sends the edge value to zero. The change at the head is exactly the coboundary 5 − 2 = 3. On a closed assignment (a, a), the collapse and the identity already agree.</p>
+            <p>In general, cochain maps <i>f</i> and <i>g</i> are homotopic if a map <i>K</i> lowering degree by one satisfies <span class="math">f − g = δK + Kδ</span>. On a closed cochain <i>c</i>, the difference is the coboundary <span class="math">δKc</span>. The maps therefore give the same cohomology class. <a class="text-link" href="https://stacks.math.columbia.edu/tag/0110">The Stacks Project · Complexes</a></p>
+          </details>
+          <p><strong>In Paper 1</strong>, each pair of presentations at fixed dimensions has an explicit, invertible cochain map. It preserves the coboundary equations, so both presentations give the same answers to the public tests for nonzero cohomology.</p>
+          <p>For example, changing the coupling from 0 to 1 sends the harmonic lattice point (0, 1, 0) to (0, 1, 1). Both encode the coefficient 1. The public class is shared, while the private witness selects which embedded lattice is used for recovery.</p>
+          <a class="text-link" href="https://github.com/what-social-construct/homotopical-encrypt/blob/main/papers/paper1/sections/03-coupled-encryption.tex">Paper 1 · Same public class and message coefficients</a>
+        </div>
+      </details>
+    </section>
+    <section id="figures" class="separated">
+      <h2>Interactive figures</h2>
+      <details id="one-bit" class="figure-detail disclosure">
+        <summary><span class="mini-figure" aria-hidden="true">±</span><span><span class="small-cap">One-bit geometry</span><strong>One ciphertext, two closest points</strong></span><i class="plus" aria-hidden="true"></i></summary>
+        <div class="figure-body">
+          <p>The ciphertext (0, 0, 2) appears at (0, 2) in this plot. Reveal a generating key to select a closest point. Then choose transport to see where the ciphertext moves when the message stays fixed.</p>
+          <div id="one-bit-mount"></div>
+          <a class="text-link figure-credit" href="https://jlevy.github.io/thinking/explorations/recovery-demo.html">Related one-bit visualization in Joshua Levy’s explainer</a>
+        </div>
+      </details>
+      <details id="fold" class="figure-detail disclosure"><summary><span class="mini-figure fold-mini" aria-hidden="true">×</span><span><span class="small-cap">Recovery · Animation</span><strong>Where the 2<sup>n</sup>-fold gain comes from</strong></span><i class="plus" aria-hidden="true"></i></summary><div class="figure-body"><p>Follow two key bits and two message bits through the fresh-sign construction. Each public ciphertext leaves four possible messages.</p><div id="fold-mount"></div></div></details>
+      <details id="distance" class="figure-detail disclosure"><summary><span class="mini-figure distance-mini" aria-hidden="true">∥</span><span><span class="small-cap">Distance · Interactive plot</span><strong>Is a lattice point within the threshold?</strong></span><i class="plus" aria-hidden="true"></i></summary><div class="figure-body"><p>The final sentence of the abstract asks a decision question. Move an integer target or change the squared-distance threshold to see when the answer changes.</p><div id="distance-mount"></div></div></details>
+      <details id="one-use" class="figure-detail disclosure"><summary><span class="mini-figure" aria-hidden="true">Q</span><span><span class="small-cap">Security · Worked example</span><strong>How to read the one-use recovery bound</strong></span><i class="plus" aria-hidden="true"></i></summary><div class="figure-body"><p>In the two-bit example, a uniform guess succeeds with probability ¼. Publishing the operator commitment adds a possible advantage. The theorem bounds that advantage by (Q + 2) / 2<sup>256</sup>, where Q counts the decoder’s byte-oracle queries after release.</p><p>With ten such queries, the theorem gives an upper bound of ¼ + 12 / 2<sup>256</sup> on full-message recovery. The decoder still has the same fixed ideal CVP solver. The squared-distance plot illustrates the separate decision theorem in the last sentence.</p></div></details>
+    </section>
+    <section id="paper-sections" class="separated" aria-labelledby="sections-title">
+      <h2 id="sections-title">Paper 1 by section</h2>
+      <div class="chapters">
+        <details id="paper-introduction">
+          <summary><span>Introduction</span><strong>What does the recipient know?</strong><i class="plus" aria-hidden="true"></i></summary>
+          <div class="chapter-body">
+            <p>Sender and recipient can share a fresh secret sign for each message bit. With one bit, the public ciphertext tells you whether the key sign and the message sign agree. If they agree, both could be positive or both negative. The recipient knows the key sign and can immediately read the message. The opening example draws both possibilities as lattice points.</p>
+            <p class="chapter-links"><a href="paper-1.pdf#page=2">Introduction · p. 2</a><a href="#one-bit">See both points</a></p>
+          </div>
+        </details>
+        <details id="paper-primitives">
+          <summary><span>§1 · Primitives</span><strong>Why does projection undo encryption?</strong><i class="plus" aria-hidden="true"></i></summary>
+          <div class="chapter-body">
+            <p>In the operative presentation, each ciphertext has a unique decomposition into three mutually perpendicular parts. The sender places the message in the harmonic part. The opening supplies an exact part from vertex data and a coexact part from face data. Projection onto the harmonic space removes both opening terms, however long they are.</p>
+            <p class="chapter-links"><a href="paper-1.pdf#page=3">§1 · p. 3</a><a href="#background">Trace a vertex difference</a></p>
+          </div>
+        </details>
+        <details id="paper-hcp">
+          <summary><span>§2 · The Harmonic Cochain Problem</span><strong>When can one public observation have two answers?</strong><i class="plus" aria-hidden="true"></i></summary>
+          <div class="chapter-body">
+            <p>The public input is a class and a cochain. The target is the projection of that cochain onto the kernel of the operative Hodge operator. Doubling an operator leaves its kernel and its projection unchanged. To exhibit ambiguity, the paper finds two presentations in the same public class that give different projections of the <em>same</em> cochain.</p>
+            <p class="chapter-links"><a href="paper-1.pdf#page=5">§2 · p. 5</a><a href="#homotopy-primer">Explore the public class</a></p>
+          </div>
+        </details>
+        <details id="paper-coupled">
+          <summary><span>§3 · Coupled Hodge Encryption</span><strong>Which bytes decode to an integer message?</strong><i class="plus" aria-hidden="true"></i></summary>
+          <div class="chapter-body">
+            <p>For a fixed integer coupling <i>B</i>, a harmonic lattice point has coordinates (0, <i>z</i>, <i>Bz</i>), so its information coordinates give the integer message <i>z</i>. The byte decoder parses the cochain, computes the projection exactly over the rationals, and checks integrality. With <i>B</i> = [1], the cochain (0, 0, 2) gives coefficient 1. Changing the last entry to 1 gives ½ and the decoder rejects it.</p>
+            <p>A strict cochain isomorphism identifies the public class across presentations. A second map transports a ciphertext while preserving its message <em>and</em> its opening coordinates. The section also proves that, under its prime and range bounds, each satisfying field assignment, including its private wires, lifts to unique bounded integers satisfying the ciphertext equations.</p>
+            <p class="chapter-links"><a href="paper-1.pdf#page=8">§3 · p. 8</a><a href="paper-1.pdf#page=13">Finite-field checks · p. 13</a><a href="#one-bit">Explore one-bit transport</a><a href="#one-use">Read the commitment bound</a></p>
+          </div>
+        </details>
+        <details id="paper-cvp">
+          <summary><span>§4 · CVP Comparison and Kernel Ambiguity</span><strong>What changes when the solver knows the lattice?</strong><i class="plus" aria-hidden="true"></i></summary>
+          <div class="chapter-body">
+            <p>On a generated fresh-sign ciphertext, an ideal CVP solver returns a unique closest point for each candidate basis. Every candidate has the same minimum squared distance. Identifying the generating basis selects the point whose information coordinates give the message signs.</p>
+            <p>For arbitrary integer parity targets the question changes. Given the coupling matrix and a squared-distance threshold, does <em>any</em> lattice point lie within it? The proof encodes a SUBSET SUM instance so that meeting the threshold forces every coefficient to be 0 or 1 and the selected weights to sum to the target. This decision problem is NP-complete.</p>
+            <p class="chapter-links"><a href="paper-1.pdf#page=21">§4 · p. 21</a><a href="#fold">Count the candidates</a><a href="#distance">Try a distance threshold</a></p>
+          </div>
+        </details>
+        <details id="paper-conclusion">
+          <summary><span>Conclusion</span><strong>What changes on a second encryption?</strong><i class="plus" aria-hidden="true"></i></summary>
+          <div class="chapter-body">
+            <p>Each ciphertext exposes the coordinatewise product of key signs and message signs. If you reuse the key and multiply the two public products, each key sign squares to 1, leaving the product of the two message signs. In bits this reveals the plaintext XOR. Knowing one plaintext also recovers the reused key.</p>
+            <p>Paper 2 takes the encrypted cell record into transactions and hash-addressed storage. Paper 3 follows a different construction from cochains to Reed–Solomon words and compares their distances from exactness and code membership.</p>
+            <p class="chapter-links"><a href="paper-1.pdf#page=28">Conclusion · p. 28</a></p>
+          </div>
+        </details>
+        <details id="paper-appendix">
+          <summary><span>Appendix A · Statement–Lean Parity Tables</span><strong>Where can I check a theorem’s hypotheses?</strong><i class="plus" aria-hidden="true"></i></summary>
+          <div class="chapter-body">
+            <p>Look up a manuscript statement to find its Lean declaration. For the NP-completeness result, for example, Lean checks the direct reduction and bounded certificates. The class-level theorem takes SUBSET SUM hardness and polynomial-time implementations of the encoded reduction and verifier on a single-tape machine as premises. The manuscript gives the bit-complexity argument.</p>
+            <p class="chapter-links"><a href="paper-1.pdf#page=29">Current Lean correspondence · p. 29</a><a href="paper-1.pdf#page=33">Historical Palomar comparison · p. 33</a><a href="https://github.com/what-social-construct/homotopical-encrypt/blob/main/lean/HCP/CoupledCVPComplexity.lean">Read the Lean theorem</a></p>
+          </div>
+        </details>
+      </div>
+      <p><a class="text-link" href="paper-1.pdf#page=37">Manuscript references · p. 37</a></p>
+    </section>
+    <section id="glossary" class="separated"><h2>Glossary</h2><div class="glossary" id="terms-list"></div></section>
+  </div>
+</div></main>
+<footer><div class="surround"><span>Homotopical Encryption <i>/</i> Paper 1</span><a href="#top">Back to top</a></div></footer>
+</body></html>
