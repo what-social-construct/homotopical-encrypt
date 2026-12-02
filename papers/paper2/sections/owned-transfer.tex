@@ -87,3 +87,40 @@ packet and a freshly drafted attempt to spend \(0\) reject against the
 returned state. The fixture uses a raw ciphertext slot and fixed verifier
 data. Recipient recovery on genuine native bytes follows the separate
 binding and delivery conditions above.
+
+\subsection{Validator votes and ordered replay}
+\label{sec:validator-replay}
+
+An owner authorizes a transfer intent. A validator votes on a proposal
+and its judgment. The vote names the committee, epoch, height, round,
+phase, block and parent digests, the two state roots, and the snapshot,
+topology, cochain and evidence roots. An acceptance certificate requires
+the judgment \emph{Valid}. To certify a transition, the verifier must
+also have the transition evidence for that very proposal. The evidence
+establishes the accepted update and the certificate records its support.
+
+Fix one registered committee of total voting weight \(W\). A certificate
+counts each signer once and requires its support weight to exceed
+\(2W/3\). If two such certificates have signer sets \(S,T\), then
+\[
+  w(S\cap T)=w(S)+w(T)-w(S\cup T)>W/3.
+\]
+When the registered faulty validators have weight strictly below \(W/3\),
+the certificates therefore share an honest signer. For two certificates
+under comparison, if every shared honest signer authenticates at most one
+of their distinct targets, the targets must agree. Committee admission, the
+voting and locking rules that would enforce this premise, and progress
+under message delays remain consensus questions. The proof-of-value score
+is zero when its hard gates fail. On a pass, proximity quality and
+reliability discount the harmonic contribution. The quorum calculation
+takes the registered committee weights as input.
+
+Ordered replay checks a different fact. Given an authenticated history
+root and a trusted initial state, the reader retrieves each packet and
+checks it against the preceding computed state. In the two-transfer fixture
+the resource moves from \(0\) to \(1\) and then from \(1\) to \(2\). A
+fresh reader recovers height two, the final tip and evidence roots, and
+the spent set \(\{0,1\}\). Reversing the two packets, repeating the first,
+or appending a packet valid for a sibling predecessor all fail. The
+fixture supplies the history root and authorization verifier. Selecting a
+history root among competing proposals requires a consensus rule.

@@ -5,6 +5,9 @@
 We construct a bounded proof-carrying transfer for homotopical encryption.
 Successful checking under the configured verifier contracts yields an
 accepted state update that preserves asset value and rejects replay.
+An acceptance quorum binds authenticated votes to the complete proposal.
+Given a trusted starting state and history root, a reader checks archived
+packets against their successive computed predecessors.
 An exact-component commitment can remain fixed while the full encrypted
 cochain changes. A canonical two-slot manifest therefore names both objects;
 its root is retained by owner authorization, checked packets and accepted
@@ -45,8 +48,10 @@ that same bundle, and the guarded transfer checks its actual database root.
 The canonical modular profile also supports a separate sampled scalar check
 on the pair fixed by the original intent.
 \item Successful checking gives a value-preserving owned-resource update
-and rejects replay. Scoped delivery and canonical token execution connect
-the same checked manifest to recovery of the original coefficients.
+and rejects replay. We describe how validator votes bind to that proposal
+and how a reader replays an ordered history from a trusted starting state.
+Scoped delivery and canonical token execution connect the same checked
+manifest to recovery of the original coefficients.
 \item Bounded native relations and approved execution bind owner checking to
 the exact expected program, parsed verifier key, CRS and public names. A
 conditional adaptive signature-of-knowledge reduction applies to the
@@ -720,6 +725,15 @@ The executable checker is related to the same specification by
 \path{Owned.Executable.successor_eq}. The original native history and
 recovery proof is \path{Owned.CheckedTransfer.native_history_recovery}.
 
+In \path{Protocol.Consensus.Quorum}, the certificate intersection and
+conditional agreement results are \path{certificates_intersect_nonfaulty}
+and \path{target_eq_of_nonfaulty_noDoubleVote} in the
+\path{QuorumCertificate} namespace. \path{Ledger.CertifiedTransition.toAcceptedUpdate}
+uses the evidence attached to the same proposal. The separate scoring rule is
+\path{Consensus.ProofOfValueInput.score}. For ordered replay,
+\path{PublicStack.ArchivedPacket.advance_sound} relates each successful
+packet step to its executable successor.
+
 In \path{CellDirectory}, \path{verify_eq_some_iff} characterizes acceptance.
 The overlap and gluing laws are \path{Verified.overlap_agrees_or_collision}
 and \path{Patch.resolve_glue_unique}. The anchor bridge is
@@ -738,5 +752,18 @@ Run the fixed byte-owner example from \path{lean/} with the pinned toolchain.
 \begin{verbatim}
 lake build Protocol.Transfer.Owned.Demo
 lake env lean --run Protocol/Transfer/Owned/Demo.lean
+\end{verbatim}
+\end{samepage}
+
+\begin{samepage}
+To check the ordered history from a second process, use a fresh store.
+The reader checks the packet order, the final state and its roots, and
+the rejection cases in Section~\ref{sec:validator-replay}.
+\begin{verbatim}
+lake build Protocol.Storage.PublicStack.HistoryDemo
+demo=Protocol/Storage/PublicStack/HistoryDemo.lean
+history_dir=$(mktemp -d)
+lake env lean --run "$demo" write "$history_dir/store"
+lake env lean --run "$demo" verify "$history_dir/store"
 \end{verbatim}
 \end{samepage}

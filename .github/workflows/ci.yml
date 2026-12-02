@@ -30,6 +30,10 @@ jobs:
       - name: Run native encryption and byte recovery
         working-directory: lean
         run: lake env lean --run Protocol/Storage/CoupledRecovery/Demo.lean
+      - name: Run wallet unit tests and cross-language ledger replay
+        run: |
+          cargo test --locked --manifest-path runtime/hcp-wallet/Cargo.toml
+          sh scripts/check_local_chain.sh
   manuscripts:
     runs-on: ubuntu-latest
     steps:

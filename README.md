@@ -26,7 +26,7 @@ before the experiment, a public decoder making at most $Q$ adaptive queries
 to the byte random oracle after release recovers the message with probability
 at most $2^{-n}+(Q+2)2^{-256}$. [One-use recovery theorem](lean/Protocol/Transfer/PathSignature/NativeCommittedRandomOracle.lean)
 
-Start with the [Paper 1 manuscript](papers/paper1/main.pdf),
+Start with the [illustrated abstract](https://what-social-construct.github.io/homotopical-encrypt/), [Paper 1 manuscript](papers/paper1/main.pdf),
 [challenge statements](#paper-1-challenge-statements) or
 [core Lean construction](#reading-the-construction). The
 [shared parity register](SEMANTIC-PARITY.md) maps statements to their canonical
@@ -145,6 +145,14 @@ For the full workspace:
 ~~~sh
 lake build
 ~~~
+
+To run the local chain, use the [ledger walkthrough](lean/Protocol/Storage/PublicStack/LocalChain.md).
+The [Rust wallet](runtime/hcp-wallet/) seals a message using fresh sign bits.
+The Lean runner checks each transfer and stores its ciphertext and proof packet by SHA-256.
+The recipient can recover the message from the archived bytes after a restart.
+From the repository root, `sh scripts/check_local_chain.sh` exercises two transfers and
+checks the Rust encoding against Lean. This local profile uses deterministic test
+authorization and proof verifiers.
 
 For Paper 3's independent verification entries:
 

@@ -15,6 +15,7 @@ held transport token and available ciphertext bytes.
 | Construction | Proved protocol behavior |
 |---|---|
 | Checked owned transfer | Acceptance derives the computed update, value preservation, input consumption, output creation and replay rejection. |
+| Weighted acceptance quorum | Registered supporters sign the complete proposal and judgment. With more than two-thirds support per certificate and less than one-third faulty weight, two certificates share an honest signer. Agreement on their targets also requires the no-double-vote premise. |
 | Native manifest and history | The signed intent, checked transfer and computed history anchor retain the same exact artifact, ciphertext directory and manifest root. |
 | Original-observation certificate | The actual raw seal and decoded bytes are related to the original bound HCP observation and harmonic message. |
 | Certificate subjects and gates | Canonical subjects retain the full intent and metadata; later verification consumes every predecessor check on the same seven-leaf bundle and database. |
@@ -70,6 +71,26 @@ lake build Protocol.Transfer.Owned.Demo
 lake env lean --run Protocol/Transfer/Owned/Demo.lean
 ```
 
+To reproduce the two-transfer history in independent writer and reader processes,
+run the following from `lean/`. The fixture supplies the starting state,
+history digest and verifier. The reader checks both archived packets and rejects
+a reversed history, a duplicate spend, a sibling from a different predecessor,
+and substituted index bytes.
+
+```sh
+lake build Protocol.Storage.PublicStack.HistoryDemo
+history_dir=$(mktemp -d)
+lake env lean --run Protocol/Storage/PublicStack/HistoryDemo.lean write "$history_dir/store"
+lake env lean --run Protocol/Storage/PublicStack/HistoryDemo.lean verify "$history_dir/store"
+```
+
+For caller-supplied ciphertexts, the [local chain walkthrough](../../lean/Protocol/Storage/PublicStack/LocalChain.md)
+shows how to initialize a store, append a transfer against its expected
+history pin, reopen the ledger and retrieve the complete encrypted cell by
+output resource ID. This profile checks the canonical ciphertext encoding
+and uses deterministic fixture authorization and payload verification. The
+recipient's wallet holds the key for message recovery.
+
 The [shared parity register](../../SEMANTIC-PARITY.md) maps the original
 objects and proved statements to Lean. Useful protocol entry points include:
 
@@ -93,6 +114,9 @@ objects and proved statements to Lean. Useful protocol entry points include:
 - [Incremental history replication](../../lean/Protocol/Storage/PublicStack/HistorySync.lean).
 - [Authenticated ledger checkpoint](../../lean/Protocol/Storage/PublicStack/CheckpointIO.lean).
 - [Checkpoint continuation](../../lean/Protocol/Storage/PublicStack/Continuation.lean).
+- [Authenticated quorum intersection](../../lean/Protocol/Consensus/Quorum.lean),
+  [proposal-bound acceptance](../../lean/Protocol/Ledger/Certified.lean) and
+  [the certified transition fixture](../../lean/Protocol/Ledger/EvidenceExamples.lean).
 - [Certificate profiles](../../lean/Protocol/Transfer/Certificates/Profile.lean)
   and [profile authentication](../../lean/Protocol/Transfer/Certificates/ProfileAuthentication.lean).
 - [Sampled scalar transfer check](../../lean/Protocol/Transfer/Certificates/SampledMCA.lean)

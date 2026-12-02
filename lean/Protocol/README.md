@@ -5,6 +5,10 @@ transition. It reuses `CochainCommitmentData`, the cellular-sheaf payload
 interpretation and snapshot, TCB artifact/observation envelopes, and the
 existing authenticated proposal and quorum types.
 
+The [local chain](Storage/PublicStack/LocalChain.md) accepts canonical Paper 1
+ciphertext files, appends fixture-authorized transfers under a caller-pinned
+history, and verifies the stored bytes and ledger across process restarts.
+
 ## Modules
 
 | Module | Role |

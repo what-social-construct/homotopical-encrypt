@@ -67,11 +67,16 @@ theorem ArchivedPacket.advance_sound [DecidableEq Asset] (archived : ArchivedPac
   obtain ⟨checked, stateEq⟩ := archived.record.successor_eq_checked _ _ _ verified
   exact ⟨decoded.intent.transfer, checked, by simpa only [materializeStateRoots_eq] using stateEq⟩
 
+/-- Open the selected packet and complete ciphertext from a named stack. -/
+def openNamedPacket (store : FilePath) (root : TCB.Hash32) (view : PublicPayloadView) :
+    IO (Option ArchivedPacket) := do
+  let some stack ← openNamedStack store root | return none
+  readArchivedPacket store stack view
+
 /-- Verify and advance one archived step from an authenticated history link. -/
 def advanceNamedStack [DecidableEq Asset] (store : FilePath) (root : TCB.Hash32)
     (current : Config F Bytes Asset Receipt) : IO (Option (Config F Bytes Asset Receipt)) := do
-  let some stack ← openNamedStack store root | return none
-  let some archived ← readArchivedPacket store stack current.context.publicView | return none
+  let some archived ← openNamedPacket store root current.context.publicView | return none
   return archived.advance current
 
 /-- Replay the canonical index in order from the independently trusted state.

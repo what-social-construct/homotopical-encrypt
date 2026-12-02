@@ -14,11 +14,13 @@ namespace HomotopicalEncryption.Protocol.Storage.LocalObjects
 open System (FilePath)
 open TCB.PrimitiveChecks (Bytes)
 
-def digestPath (directory : FilePath) (digest : TCB.Hash32) : FilePath :=
+def digestHex (digest : TCB.Hash32) : String :=
   let digits := "0123456789abcdef".toList.toArray
-  let name := String.ofList ((List.ofFn digest).flatMap fun byte =>
+  String.ofList ((List.ofFn digest).flatMap fun byte =>
     [digits[byte.toNat / 16]!, digits[byte.toNat % 16]!])
-  directory / name
+
+def digestPath (directory : FilePath) (digest : TCB.Hash32) : FilePath :=
+  directory / digestHex digest
 
 def objectPath (store : FilePath) (address : TCB.Hash32) : FilePath :=
   digestPath (store / "objects") address
