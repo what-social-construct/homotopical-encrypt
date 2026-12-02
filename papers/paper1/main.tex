@@ -28,16 +28,15 @@ coefficients across presentations. At positive scale, direct fresh-sign
 encryption uses a one-time pad with one fresh shared key bit per payload bit
 and reversibly encodes the masked message as a cochain.
 
-An ideal solver for the closest vector problem (CVP), given the ciphertext
-and the generating lattice basis, returns the encoded harmonic cochain as
-the unique closest point. The decoder reads the message signs from its
-information coordinates. At fixed public parameters, \(2^n\) keys and
-\(2^n\) messages give \(2^n\) ciphertexts, each with \(2^n\) compatible
-key--message pairs, one per key. For a given ciphertext the \(2^n\) compatible
-lattices yield distinct closest points, all at the same distance.
-With independent uniform keys and messages, optimal recovery from the
-ciphertext and public class succeeds with probability \(2^{-n}\) even
-given all these points, an exact \(2^n\)-fold gap in recovery success.
+Given the generating lattice basis, an ideal solver for the closest vector
+problem (CVP) recovers the encoded harmonic cochain as the unique lattice
+point closest to the ciphertext. At fixed public parameters, \(2^n\) keys
+and \(2^n\) messages yield \(2^n\) ciphertexts, each compatible with one
+message per key. The corresponding lattices have distinct closest points at
+the same distance from that ciphertext. For independent uniform keys and
+messages, optimal public recovery succeeds with probability \(2^{-n}\) even
+given all these points. Supplying the generating basis raises that
+probability to one, a \(2^n\)-fold gain.
 
 In the one-use experiment we also publish the operator commitment, keeping
 its uniform 256-bit nonce private. Even with the same CVP solver fixed

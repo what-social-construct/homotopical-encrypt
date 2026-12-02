@@ -53,6 +53,13 @@ comparison in \lean{Protocol/Transfer/Certificates/SampledMCA}.
   \item[\lean{Proximity/Capacity/AgreementPacking}]
     Finite-radius packing of all agreement subsets and the adjacent list
     threshold for budgets immediately below capacity.
+  \item[\lean{Proximity/Capacity/ErrorSupportPacking} and \lean{Proximity/Capacity/ProductClass}]
+    Upper bounds from padded error supports and the lower bound from
+    a common locator constant on a multiplicative coset.
+  \item[\lean{Proximity/Capacity/LocatorPrefix} and \lean{Proximity/Capacity/ShellPacking}]
+    At \(k+s\) agreements the common product and upper locator
+    coefficients give the lower bound. Agreement and error-support
+    packing give the upper bound and its factor comparison.
   \item[\lean{Proximity/Capacity/JoThresholds}]
     The four length-\(64\) prime fields and smooth evaluation domains
     from Jo, with exact list thresholds at every positive width.
@@ -174,10 +181,31 @@ determinant argument. \lean{MCA/ResidualUnionBound} proves
 \lean{MCA/ResidualThresholds} proves the quarter- and sixteenth-rate
 crossings.
 
-\lean{MCA/EightPointThresholds} proves \cref{thm:mca-eight-repetition}
-and sharpness of the three-anchor dimension bound at radius four. The
-upper bound counts incidences with repeated coordinate pairs. The lower
-bounds construct received lines from labels with distinct pair sums.
+\lean{MCA/EightPointSpectrum} proves \cref{thm:mca-eight-repetition}.
+At five errors \lean{MCA/EightPointSecantPacking} bounds every line by
+ten marks. \lean{MCA/EightPointTenHits} attains ten, and
+\lean{MCA/EightPointAllSecants} attains 28 marks at six errors.
+
+\lean{MCA/CertificateSaturation} realizes any \(t\) selected
+\((k+1)\)-site certificates when \(\binom t2<q\).
+\lean{MCA/CertificateBudget} separates one more certificate than the
+budget allows and \lean{MCA/CertificateSixteen} gives the half-rate crossing
+over \(\F_{17^{34}}\). On the half-rate sites \(\mathbb F_{17}^{\times}\),
+\lean{MCA/SixteenExtensionBudget} proves that at degree \(33\) every
+line has at most \(69\) bad marks at four errors and one line has at
+least \(472\) at six errors. \lean{MCA/FiveErrorAnchor} proves the sharp six-mark bound for a fixed
+triple. \lean{MCA/FiveErrorOverlap} proves that deleting any site from
+an exact support preserves its projected span, as well as the packing
+bound of fourteen for isolated triples. \lean{MCA/FiveErrorCubic} checks the plane
+factorization. The uniform five-error upper bound of \(96\) follows from
+the quotient-support counts in \cref{app:five-error-certificate}. Thus
+five errors meet the budget of \(118\) and six is the first unsafe count.
+No radius is safe through degree \(31\), and every radius is safe from
+degree \(35\).
+The local bound and large-field endpoint are due
+to Jo \cite[Theorems~4.2--4.3]{jo2026beyondJohnson}. Chojecki states the
+large-field plateau and derives the adjacent threshold
+\cite[Theorem~7.2 and Corollary~7.3]{chojecki2026shortening}.
 
 \lean{MCA/PolynomialPullback} and \lean{MCA/SquareReflection} prove
 the inclusion and equality of challenge sets in
@@ -188,8 +216,10 @@ the possible challenges over every finite extension of \(\mathbb F_{17}\).
 \lean{MCA/SevenHitEliminant} identifies the four remaining roots on
 the lifted line, and \lean{MCA/SixteenHalfBoundary} proves the pair-MCA
 grid endpoints and real interval in \cref{cor:mca-sixteen-square}.
-The manuscript proves the list endpoints there by agreement packing
-and an explicit seven-word list.
+For the same sites, \lean{Capacity/SixteenHalfList} proves the list endpoints
+over every extension of \(\mathbb F_{17}\) in \cref{cor:sixteen-coset-list}.
+At degree \(32\) the proof bounds the list by six at five errors and
+constructs a center with at least thirty words at six errors.
 
 \lean{MCA/RationalSupportChart} proves the affine chart correspondence
 and the finite-field unit-ideal criterion from supplied exact linear
@@ -207,7 +237,14 @@ fiber decomposition and a bijection with its distinct residual marks.
 \lean{MCA/AnchoredHitCover} and
 \lean{MCA/CechZero} give the affine three-anchor budget criterion
 and identify the dimension of the degree-zero equalizer with the
-number of additional distinct hits. \lean{MCA/AnchoredHitPacking} bounds
+number of additional distinct hits. \lean{MCA/PivotHitCover} computes
+the marks from interpolation rows and proves their invariance under
+extension of a fixed line. \lean{MCA/SupportFlatCover} gives the
+\hyperref[sec:mca-cover-ranks]{all-line rank test}, including the
+bound on the number of marked conditions. \lean{MCA/AnchorRankCompression}
+reduces this bound to \(2r+1\) using two distinct scalar evaluations.
+For three distinct anchors it also uses the rank of their combined support
+spans. \lean{MCA/AnchoredHitPacking} bounds
 this dimension by the number of fourth supports surviving the weighted
 locator rank tests over the prescribed domain.
 \lean{MCA/AnchoredEliminant} identifies this dimension with the degree
@@ -217,8 +254,9 @@ The projective chart constructions and case-specific marked point counts in
 \cref{sec:mca-projective-incidence}, and the Zariski closure and
 tensor-price arguments in \cref{sec:agreement-geometry}, are given in
 the manuscript.
-The support-intersection formula and stabilization in \cref{sec:list-descent}
-are likewise mathematical arguments, using the checked ball equivalence.
+The exact-support formula \eqref{eq:list-exact-support-descent} is proved
+in the manuscript. \Cref{sec:list-descent} uses the checked ball
+equivalence to derive stabilization over extensions of the domain field.
 
 \subsection{Auxiliary source and projective proofs}
 
@@ -296,15 +334,25 @@ One-codeword list budget & Lean-proved & Safe iff \(2r<n-k+1\)\\
 Boundary-field list threshold & Lean-proved &
   Greatest safe count \(1536\); first unsafe count \(1537\)\\
 Agreement-subset packing & Lean-proved & List bound at every count through capacity\\
+Multiplicative cosets at \(n-k-1\) errors & Lean-proved &
+  Two-sided estimate in \cref{thm:coset-shell}, including the strict factor of two\\
+Cosets at \(n-k-s\) errors & Lean-proved & Prefix and product lower bound,
+  packing upper bound and index-dependent factor in \cref{thm:coset-shell}\\
+Rate-\(1/4\) over \(\F_{257^{27}}\) & Lean-proved & Exact list counts
+  \((93,94)\) at all positive widths, \lean{Capacity/QuarterRateCoset}\\
+Sixteen-site list thresholds over \(\F_{17^e}\) & Lean-proved &
+  First unsafe counts \(0,6,7,8,9\) for \(1\le e\le31\), \(e=32,33,34\),
+  and \(e\ge35\), respectively, at all positive widths\\
 List thresholds on Jo's length-\(64\) codes & Lean-proved & Four rates,
   certified prime fields and domains\\
 Subfield field, domain, and arithmetic & Lean-proved & Order \(128\) and
   the budget comparisons, including list safety at count \(62\)\\
 Length-\(128\) subfield thresholds & Lean and manuscript & MCA counts
   \((61,62)\) in Lean; first unsafe list count \(63\) in the manuscript\\
-Sixteen-site half-rate subgroup over \(\F_{17^{32}}\) & Lean and manuscript &
-  MCA counts \((3,4)\) in Lean; list counts \((5,6)\) at all positive
-  widths in the manuscript\\
+Sixteen-site half-rate pair MCA & Lean and manuscript &
+  First unsafe counts \(4,6,7\) at degrees \(32,33,34\) on
+  \(\mathbb F_{17}^{\times}\). Five-error safety at degree \(33\)
+  uses the manuscript quotient-support bounds\\
 Generic minimum-distance interpretation & Lean-proved & Attained minima,
   covering and good-challenge farness\\
 Polynomial agreement certificates & Lean-proved & Agreement at most \(D\)
@@ -316,13 +364,18 @@ Polynomial certificate completeness and sharpness & Lean-proved & Exact
   on nonzero domains\\
 Varying-data closure and Euclidean prices & Manuscript & Elimination
   closure and tensor price bound\\
-Pair-MCA certificate bound & Lean-proved &
-  \(|\Bad_{\MCA}|\le\binom n{k+1}\)\\
+Pair-MCA certificate bound and endpoint & Lean-proved &
+  \(|\Bad_{\MCA}|\le\binom n{k+1}\). At \(r\ge n-k-1\) the binomial count
+  decides the \(b\)-bit budget for \(1\le k<n,\ b\ge1,\ q\le2^{2b}\)\\
 MCA target-fraction inequality & Lean-proved &
   \(\binom n{k+1}\le\epsstar|\F|\) for the explicit family\\
 Exact supplied-code MCA grid API & Lean-proved &
   Operational target iff \(2^{128}B_{\mathcal C}(r)\le|\F|\), with
   concrete next-line pinning\\
+Eight-site repetition spectrum & Lean-proved & Exact count at every radius
+  for \(q\ge155\) and full 128-bit test over every admissible field\\
+Marked syndrome intersections & Lean-proved & Exact worst pair-MCA count
+  over the challenge field from the support rank tests\\
 Exact RS small-radius certificates & Lean-proved &
   \(B_{\mathcal C}(0)=1\), and \(B_{\mathcal C}(1)\ge2\) for
   \(1\le k,\ k+2\le n\)\\
@@ -360,9 +413,10 @@ Full projective reconstruction and metric & Lean-proved, auxiliary &
 For an arbitrary prescribed domain of length below \(2^{127}\),
 \lean{Proximity/Capacity/SupportRank} proves the finite rank criterion
 for the \(2^{-128}\) list threshold. The shorter enumeration in
-\cref{thm:list-support-ranks} and the subsequent four-fiber construction
-are manuscript arguments. A uniform evaluation at intermediate
-budgets and a general prescribed-domain MCA threshold remain open.
+\cref{thm:list-support-ranks} and the four-fiber construction in
+\cref{sec:appendix-list-two} are manuscript arguments. For pair MCA the marked-support rank test
+is formalized at all lengths. Uniform closed-form evaluations across
+prescribed domains remain open for both targets.
 
 \subsection{Reproducing the checks}
 

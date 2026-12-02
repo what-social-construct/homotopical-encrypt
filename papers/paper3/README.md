@@ -59,15 +59,15 @@ Lean certifies crossings `(3,4)` for the length-8 eighth-rate code over
 `F_(8737^10)`.
 [Length 8](../../lean/Proximity/MCA/LengthEight.lean), [length 32](../../lean/Proximity/MCA/LengthThirtyTwo.lean)
 
-For every prescribed eight-site, dimension-one RS code, the worst number of
-bad challenges is four at count radius three and six at count radius four.
-At radius five a received line has at least seven bad challenges over every
-admissible field and at least nine when the field has at least 15 elements.
-At the 128-bit target this gives the grid crossing `(3,4)` for integer
-budgets four or five and `(4,5)` for budgets six through eight. The
-order-eight subgroups over `F_(641^14)` and `F_(17^32)` realize budgets
-five and six, with respective real safe intervals `[0,1/2)` and `[0,5/8)`.
-[Eight-site thresholds](../../lean/Proximity/MCA/EightPointThresholds.lean)
+For any eight-site repetition code over a field of order at least 155,
+the worst numbers of bad challenges from zero through eight errors are
+**1, 2, 3, 4, 6, 10, 28, 28, 28**. At five errors the bound of ten
+is attained already for field order at least 13. Three bad anchors
+therefore leave at most seven additional challenges on any line, with
+equality on an explicit line. Comparing the sequence with the 128-bit
+integer budget decides every radius over every field admitting the eight
+sites. Fields smaller than 155 have budget zero.
+[Eight-site spectrum](../../lean/Proximity/MCA/EightPointSpectrum.lean)
 
 With residual $d=3r-(n-k)-1$, the weighted locator test compares two
 triple relations modulo the private-site locator. Full column rank
@@ -91,13 +91,22 @@ the residue degrees dividing the extension degree.
 [Overlap tower](../../lean/Proximity/MCA/LengthSixteenOverlapTower.lean) ·
 [Finite chart residues](../../lean/Proximity/MCA/FiniteChartResidues.lean)
 
-The three-anchor cover reduces the budget test to four-support charts.
-Over a fixed anchor plane, compatible degree-zero Čech sections
-count the distinct additional hits across the overlapping patches.
-Lean proves the affine budget criterion and bounds this dimension by the
-number of fourth supports surviving the weighted locator rank tests.
-[Anchored hit cover](../../lean/Proximity/MCA/AnchoredHitCover.lean) ·
-[Domain rank bound](../../lean/Proximity/MCA/AnchoredHitPacking.lean)
+On a fixed line, interpolation on each support complement gives at most
+one candidate bad challenge. Removing the three anchors and counting
+distinct surviving values gives the degree-zero Čech dimension. Extending
+the field preserves the marks of that fixed line.
+[Interpolation pivots and field extension](../../lean/Proximity/MCA/PivotHitCover.lean)
+
+For the worst count across **all** lines, intersect the linear conditions
+on the two syndromes contributed by marked supports. A scalar survives
+on an intersection when one allowed support contains every folded syndrome
+there and excludes at least one direction. One received pair realizes
+all surviving scalars simultaneously. Taking the maximum gives the exact
+count over the challenge field. At radius $r$ and syndrome dimension $R>0$
+at most $\min(2R-1,2r+1)$ conditions per intersection suffice. At four
+errors on a $[16,8]$ code this gives nine conditions, or six when three
+chosen anchors span the syndrome space. The enumeration can be exponential.
+[Uniform rank test](../../lean/Proximity/MCA/SupportFlatCover.lean) · [Anchor bounds](../../lean/Proximity/MCA/AnchorRankCompression.lean)
 
 The polynomial with one root per distinct residual challenge has degree
 equal to the Čech dimension. A common polynomial of degree at most
@@ -114,9 +123,9 @@ For the half-rate `[16,8]` code on the order-sixteen subgroup over
 `F_(17^32)`, the 128-bit list threshold crosses from safe at five errors
 to unsafe at six errors at every positive interleaving width. The pair-MCA
 threshold crosses from three to four. The respective safe relative radii
-are `[0,3/8)` and `[0,1/4)`. For lists, Section 6 excludes seven codewords
-at five errors by counting pairwise agreements and constructs seven at six
-errors by pulling back a scalar list. For pair MCA, squaring the sites pulls a
+are `[0,3/8)` and `[0,1/4)`. For lists, Section 5 bounds every list at five
+errors by six and constructs a list of at least thirty at six errors.
+For pair MCA, squaring the sites pulls a
 received line back from the `[8,4]` code. On this line the seven bad
 challenges are exactly 0, 1, 2, 6, 11, 14, and 16. Fixing the first
 three leaves a degree-four polynomial, exceeding the budget-six limit
@@ -136,6 +145,46 @@ each prescribed domain of length below `2^127`, at every positive width.
 Lean proves the support criterion and budget specialization. The manuscript
 proves a shortened rank enumeration and the half-rate subgroup crossing
 at budget two. [Support ranks](../../lean/Proximity/Capacity/SupportRank.lean)
+
+On any multiplicative coset, at exactly $n-k-1$ errors, the worst
+list at every positive width has size at least $A=\binom n{k+1}/n$
+and strictly less than $2A$, for $1\le k\le n-2$. The lower bound
+groups agreement sets by their product. At $k+s$ agreements, also fixing
+the first $s-1$ nonleading locator coefficients gives a two-sided factor
+strictly below $2^s s!h^{s-1}$ for $1\le s\le(n-k)/2$, where $h$ is
+the subgroup index in the multiplicative group of the normalized domain
+field. At length 128 and dimension 32 over $\mathbb F_{257^{27}}$, the
+last safe and first unsafe counts are 93 and 94 at every positive width.
+[General estimate](../../lean/Proximity/Capacity/LocatorPrefix.lean) ·
+[128-site threshold](../../lean/Proximity/Capacity/QuarterRateCoset.lean)
+
+On the fixed sixteen sites $\mathbb F_{17}^{\times}$ at dimension eight,
+the first unsafe list counts over $\mathbb F_{17^e}$ are zero for
+$1\le e\le31$, then six, seven and eight at $e=32,33,34$, and nine for
+every $e\ge35$. The result holds at every positive interleaving width.
+[All extension degrees](../../lean/Proximity/Capacity/SixteenHalfList.lean)
+
+For any prescribed RS domain with $1\le k<n$ and $q\le2^{256}$, all
+radii meet the full-field 128-bit pair-MCA target exactly when
+$\binom n{k+1}\le\lfloor q/2^{128}\rfloor$. When this inequality fails,
+a received pair already exceeds the budget at $n-k-1$ errors.
+On any sixteen sites over $\mathbb F_{17^{34}}$ at dimension eight,
+the first unsafe count is seven for MCA and eight for lists.
+[Certificate budget](../../lean/Proximity/MCA/CertificateBudget.lean) · [Sixteen-site MCA cutoff](../../lean/Proximity/MCA/CertificateSixteen.lean)
+
+On the fixed sites $\mathbb F_{17}^{\times}$ at half rate, the first unsafe
+pair-MCA counts are zero for $1\le e\le31$, four at $e=32$, six at $e=33$
+and seven at $e=34$. Every radius is safe for $e\ge35$. Counting exact
+supports in the quotient by the rational syndrome span bounds every received
+line by 96 bad challenges at five errors over every odd-degree extension of
+the site field. At degree 33 the budget is 118. Lean proves the upper bound
+of 69 bad challenges at four errors and constructs a line
+with at least 472 at six errors. The real safe interval at degree 33 is
+$[0,6/16)$.
+[Manuscript](main.pdf) · [Sharp fixed-triple bound](../../lean/Proximity/MCA/FiveErrorAnchor.lean) · [Triple packing](../../lean/Proximity/MCA/FiveErrorOverlap.lean) · [Lean bounds at four and six errors](../../lean/Proximity/MCA/SixteenExtensionBudget.lean)
+
+The separate scalar list census tabulates exact base-field multiplicities
+at five errors. [Reproducible enumeration](checks/sixteen_five_error_census.cpp)
 
 Section 6 also expresses bad challenges as distinct projective incidences
 in syndrome space. Lean checks the syndrome and projective incidence
@@ -163,7 +212,7 @@ response degree. If the true error count is `e` and `d_min = n-k+1`, the
 worst-case certified count on nonzero evaluation domains is exactly
 `min(e, d_min-e)`. The count is exact through half the minimum distance,
 including equality. Lean checks degree feasibility, affine solution fibers,
-completeness and sharpness. Section 8 gives the Zariski closure
+completeness and sharpness. Appendix B gives the Zariski closure
 construction and the conditional tensor-price bound as mathematical arguments.
 [Polynomial agreement modules](../../lean/Proximity/Core/PolynomialAgreement.lean) ·
 [Certificate notes](../../lean/Proximity/README.md#polynomial-agreement-certificates-and-tensor-prices)
@@ -231,20 +280,33 @@ The [source ledger](../../docs/SOURCE_LEDGER.md) records the cited statements
 and comparison boundaries, including the distinction between this
 exponential-list large-field endpoint and small-list/full-length RS results.
 
-## Before the first ePrint version
+## Submission scope and close reading
 
-For the author’s close reading, start with the finite rank test in §5 and
-the paired thresholds in Corollary 6.13. The rank test requires evaluating
-intersections for the supplied code. In the corollary, Lean checks the
-pair-MCA crossing. The list crossing uses the manuscript’s seven-word
-argument. Then compare the abstract’s full Hodge residual bound with
-Proposition 7.4, especially the zero exact components, support preservation,
-error count and sitewise norm bound. [Theorem-by-theorem proof record](SEMANTIC_PARITY.md)
+Paper 3 can be read and submitted before Paper 2 is finished. The coding
+entry proves statements about arbitrary received words on a specified RS
+code. The application entry uses the existing cochain layout, modular
+coboundary and decoder definitions. Paper 2’s sampled verifier then uses
+the coding bound for a pair fixed before a fresh uniform challenge.
+[Paper 1](../paper1/main.pdf) · [Paper 2 working manuscript](../paper2/construction.pdf) · [Sampled verifier](../../lean/Protocol/Transfer/Certificates/SampledMCA.lean)
 
-Run the Palomar preflight on the public proof commit while completing the
-close reading. At ePrint submission, cite the registered entry if it is
-public, or link the exact proof commit and describe the checks completed
-there. A later revision can add the registry link. Palomar makes the review
-public upon registration. ePrint screens submissions and retains earlier
-versions. The Proximity Prize separately requires acceptance at a reputable
-field-appropriate conference or journal. [Palomar review](https://palomar-registry.org/about) · [ePrint policy](https://eprint.iacr.org/operations.html) · [Prize guidelines](https://proximityprize.org/)
+| Close-reading question | Where to check | Evidence |
+|---|---|---|
+| What can a pair certify before sampling a challenge? | §4, polynomial agreement | The best certified count equals the true error count through half the minimum distance. The completeness and sharpness proofs are in the canonical Lean development. |
+| Which list statements hold for each prescribed code? | §5, universal capacity-grid equality and support-rank threshold test | The coding entry includes the exact list size at `n-k` errors. A separate Lean proof gives the finite rank criterion for the 128-bit threshold when `n < 2^127`. The manuscript proves the shortened enumeration. |
+| How does the cover give the worst MCA count? | §6.9, marked support intersections | Each surviving scalar occurs on a common received line. Theorem 6.10 evaluates every 128-bit budget on the eight-site repetition code. |
+| Where do the two concrete thresholds diverge? | §§5–6, sixteen-site example | On the half-rate subgroup over $\mathbb F_{17^{32}}$, the list crossing is $(5,6)$ and the pair-MCA crossing is $(3,4)$. Lean proves both. The public coding entry selects the MCA crossing. |
+| What transfers to the cochain? | §7, Proposition 7.4 and §7.5 | The application entry checks the modular distances and the 4,096-site payload. A separate Lean proof gives the full Hodge residual bound with zero exact components, preserved error support, fewer than half the minimum distance in error sites and a sitewise energy bound. |
+
+The two Palomar configurations select 56 coding declarations and 22
+application declarations for this manuscript. Appendix A.4 lists proof
+status result by result. Appendix C gives the extension-field list
+calculations, the four-fiber witness for budget two, and the arithmetic
+for the length-128 subfield example. The marked-support rank criterion
+determines the pair-MCA threshold on every prescribed domain. General
+closed-form evaluations at intermediate budgets remain open. [Coding selection](../../lean/Palomar/PaperThree/README.md) · [Application selection](../../lean/Palomar/PaperThree/Application/README.md) · [Proof ledger](SEMANTIC_PARITY.md)
+
+For ePrint, one manuscript PDF covers both entries. A public proof commit
+can accompany the first version, and a later revision can cite the
+registered entries. The prize organizers separately require public posting
+and acceptance at a field-appropriate conference or journal.
+[ePrint policy](https://eprint.iacr.org/operations.html) · [Prize submission guidelines](https://proximityprize.org/)

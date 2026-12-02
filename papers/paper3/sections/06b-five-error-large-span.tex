@@ -1,0 +1,97 @@
+\subsection{Five errors when the rational syndrome span has dimension at least five}
+
+\begin{proposition}\label{prop:five-large-span}
+For the half-rate RS code on \(\mathbb F_{17}^{\times}\) over a finite
+extension \(F/\mathbb F_{17}\), let \(W\subset F^8\) be a syndrome plane
+in weighted Vandermonde coordinates. Let \(J\) be the smallest
+\(\mathbb F_{17}\)-subspace of \(\mathbb F_{17}^8\) with
+\(W\subseteq J\otimes_{\mathbb F_{17}}F\), and put
+\(d=\dim_{\mathbb F_{17}}J\). If \(d\ge5\), every received line inducing
+\(W\) has at most \(91\) bad challenges at five errors.
+\end{proposition}
+
+\begin{proof}
+In this proof write \(U_E\) for the column span \(U_{E,F}\) over \(F\).
+Identify the dual of \(\mathbb F_{17}^8\) with polynomials of degree
+less than eight by their coefficients. The annihilator
+\[
+ K=J^\perp
+  =\{f\in\mathbb F_{17}[X]_{<8}:
+              \langle f,w\rangle=0\ \text{for all }w\in W\}
+\]
+has dimension \(8-d\le3\). The column at site \(a\) pairs with
+\(f\) as a nonzero multiple of \(f(a)\).
+
+For each bad challenge choose an agreement witness on exactly eleven sites.
+To obtain one from a larger witness, interpolate both received words on
+eight of its sites and retain a ninth where this pair of interpolants
+fails. Extend these nine sites to eleven inside the original witness.
+For its complementary five-set \(E\), the intersection \(W\cap U_E\)
+is the line of the chosen syndrome.
+Distinct challenges give distinct five-sets. Write \(\mathcal E\) for
+these sets and \(N=|\mathcal E|\). Counting the ten triples in each gives
+\[
+  10N\le\binom{16}{3}
+       +\sum_{\{E,E'\}\subseteq\mathcal E}
+                     \binom{|E\cap E'|}{3}.
+\]
+The sum runs over unordered pairs of distinct sets. A triple occurring
+\(m>0\) times contributes
+\(m\le1+\binom m2\).
+A pair contributing to the sum has \(|E\cup E'|\le7\).
+Its two distinct hit directions span \(W\), so
+\(W\subseteq U_{E\cup E'}\).
+
+Let \(\mathcal H\) be the seven-sets \(H\) with \(W\subseteq U_H\).
+Their monic locators \(g_H=\prod_{a\in H}(X-a)\) belong to \(K\).
+Distinct \(H\) give distinct projective points in \(K\).
+For \(\dim K\le2\) there are at most \(18\) such points.
+For \(\dim K=3\), let \(c\) be the number of sites which are roots
+of every member of \(K\). Dividing out their common locator gives
+\(3\le8-c\), hence \(c\le5\).
+At every other site the vanishing condition cuts a two-dimensional
+space in \(K\), containing eighteen projective points. Each \(g_H\)
+uses \(7-c\) of these incidences, so
+\[
+ |\mathcal H|\le\frac{18(16-c)}{7-c}\le99 .
+\]
+
+On a seven-set \(H\in\mathcal H\) the parity columns are independent.
+Each \(w\in W\) therefore has well-defined coefficients on \(H\).
+If all seven coefficient functionals on \(W\) are nonzero, each
+vanishes at only one projective point of \(W\). A hit on \(E\subset H\)
+must vanish on the two sites of \(H\setminus E\), so at most three
+chosen sets \(E\) lie in \(H\). Two such sets have union \(H\), since
+a smaller union whose columns span \(W\) would make a coefficient on
+\(H\) identically zero. Each contributing pair therefore costs one in the
+triple sum and belongs to only one such \(H\). All these seven-sets
+contribute at most \(3|\mathcal H|\).
+
+It remains to count pairs lying in seven-sets on which some coefficient
+vanishes identically. If any such seven-set exists, \(W\) lies in a
+six-site column span. Choose \(A\) of smallest size with
+\(W\subseteq U_A\), and put \(h=|A|\le6\).
+Since \(g_A\mathbb F_{17}[X]_{<8-h}\subseteq K\), we have \(h\ge5\).
+If \(h=5\), this inclusion is equality, so every seven-set in
+\(\mathcal H\) contains \(A\). If \(h=6\), the six-set \(A\)
+is unique. Indeed, a second such set \(A'\) would put the two planes
+\(g_A\mathbb F_{17}[X]_{<2}\) and \(g_{A'}\mathbb F_{17}[X]_{<2}\)
+in \(K\). They must intersect nontrivially, implying
+\(|A\cup A'|\le7\) by the degree bound. The parity columns on their
+union are independent, so \(W\subseteq U_{A\cap A'}\), contradicting
+minimality. In particular, every seven-set with an identically zero
+coefficient contains \(A\).
+
+For every such seven-set, the coefficients on \(A\) are the same
+linear functionals on \(W\), and each is nonzero by minimality.
+For a proper hit on a five-set in any one of these seven-sets,
+the five-set must omit some site of \(A\) for the hit to be proper.
+The hit thus belongs to the kernel of one
+of these \(h\) functionals. Across all such seven-sets there are at
+most \(h\le6\) distinct chosen challenges. Two distinct five-sets
+intersect in at most four sites and contribute at most four triples.
+The remaining pairs cost at most \(4\binom62=60\). Every contributing
+pair is covered, since its union of at most seven sites can be
+extended to a seven-set in \(\mathcal H\). We obtain
+\(10N\le560+3\cdot99+60=917\), hence \(N\le91\).
+\end{proof}

@@ -1,0 +1,140 @@
+\subsection{Five errors in a three-dimensional rational span}
+
+\begin{proposition}\label{prop:five-three-span}
+If \(d=3\), at most \(96\) distinct projective points are marked at five
+errors, over every finite extension of \(\mathbb F_{17}\).
+\end{proposition}
+
+\begin{proof}
+At most one marked point has \(h(p)=1\), since two rational points would
+span \(W\) and give \(d=2\). For \(h(p)=2\), choose an exact support
+\(E\) as above. The rational plane \(Q=J\cap U_E\) determines \(p\)
+by intersection with \(W\) after scalar extension. In the projection
+modulo \(J\), the columns of \(E\) have rank \(|E|-2\), and deleting
+any one of them preserves this rank. A quotient flat of rank \(r\le4\)
+contains at most \(3+r\) site labels, since its preimage has dimension
+\(3+r\le7\) and any eight columns are independent. Write \(z\) for the
+number of zero columns and group proportional nonzero columns into
+classes of sizes \(m_i\). Then
+\[
+ z+\sum_i(m_i-1)\le3 .
+\]
+Indeed the zeros and any four classes have total size at most seven.
+Thus at most three classes can have a repeated label, and the quotient
+has rank five, so four classes can be chosen to include all repetitions.
+
+If \(z\ge2\), every \(Q\) meets the span of the zero sites, since the
+two spaces have dimensions \(2,z\) in \(J\). The zeros and \(E\)
+together have at most eight sites, so their column spans intersect on
+their common sites. Hence \(Q\) contains a zero site, and there are
+at most \(18z\le54\) such planes in \(J\). If \(z=1\), the supports
+using the zero again give at most \(18\) planes. For the others, a
+rank-three five-set fills its flat's five nonzero labels. No four of
+them have rank at most two, by the deletion property. Two such sets
+sharing an independent pair would lie in a common flat of rank at most
+four. If distinct, their intersection has rank two and at most three
+labels, so their union together with the zero has at least eight labels,
+which is impossible. A rank-two four-set fills its flat's four nonzero
+labels. Its independent pairs cannot belong to another such four-set,
+or to a rank-three five-set since that flat would contain all four.
+Each of these supports uses at least four independent pairs. For four
+sites the smallest admissible two-class split is \(2+2\), and a
+rank-three five-set has at least four classes, since a singleton in a
+basis of three classes could not be deleted. Hence at most
+\(\lfloor\binom{15}{2}/4\rfloor=26\) supports occur. A rank-one
+three-set needs a class of size three, of which there is at most one.
+
+Suppose now \(z=0\). First count exact supports using each class at
+most once. A four-set of rank two lies on a quotient line of weight
+at most five, where weight counts site labels. If it has five distinct
+classes the line gives five four-sets for ten independent pairs. With
+four distinct classes it gives at most two four-sets for at least six
+pairs. For a five-set of rank three let \(P\) be its quotient plane,
+of weight \(m=5\) or \(6\). A pair in \(P\) whose line has weight
+at most \(m-3\) belongs to no other such plane. Otherwise the two
+planes would span rank four and their union would have at least
+\(m+5-(m-3)=8\) labels. These pairs are also disjoint from the
+pairs counted on lines of weight at least four.
+
+When \(m=5\), all five classes are distinct and four collinear sites
+would violate the deletion property. Two collinear triples meet once
+and use all five sites, leaving no third
+triple meeting each in at most one site. Thus at least four pairs lie
+on lines of weight two. When \(m=6\) and all classes are distinct, a
+line of weight five leaves no admissible five-set. A line of weight
+four is unique if present, leaves nine pairs on lines of weight at
+most three, and allows at most four five-sets, each using both outside
+sites. Otherwise all fifteen pairs are available for at most six
+five-sets. Finally, if one of five classes in \(P\) is doubled, an
+admissible five-set uses all four singletons. No four of its classes
+can be collinear. Every line of weight at least four therefore uses
+the doubled class and exactly two singletons. These singleton pairs
+are disjoint, leaving at least four of the six singleton pairs available
+for at most two five-sets. Fewer than five classes give none. In total
+the count of supports using distinct classes is at most half the
+number of independent site pairs,
+\[
+ \tfrac12\biggl(\binom{16}{2}-\sum_i\binom{m_i}{2}\biggr).
+\]
+
+Each doubled pair in a support places its rational two-site relation
+in \(Q\), and exactly eighteen planes in \(J\) contain that relation.
+With at most two classes of size two and all other classes singletons,
+the total, including the possible rational mark, is at most
+\(\lfloor(120-2)/2\rfloor+2\cdot18+1=96\), with a smaller bound
+for fewer repetitions.
+
+For a single triple class \(A\) with all others singletons, put
+\(Q_A=J\cap U_A\). Modulo \(U_A\), the image of \(J\) has dimension
+one. For \(Q\ne Q_A\) containing a repeated pair, \(E\) uses exactly
+two sites of \(A\). Normalizing the image of a vector in \(Q\) to a
+fixed nonzero generator gives an error representation of this generator
+on \(E\setminus A\). This representation is exact because the ambiguity lies in
+\(U_E\cap U_A=U_{E\cap A}\), and exactness on \(E\) ensures each
+outside coordinate occurs. Any five of the thirteen projected outside
+columns are independent. Distinct representations of weight at most
+three must therefore both have weight three and disjoint supports.
+There are at most four choices for \(E\setminus A\), hence at most
+\(1+3\cdot4\) planes including \(Q_A\).
+
+The remaining class patterns are \(4\), \(3+2\), or \(2+2+2\), listing
+only repeated classes. The three independent within-class relations on
+a set \(A\) of at most six sites span \(J\).
+For the first two patterns \(|A|\le5\), so every \(E\) containing
+a repeated pair has \(|E\cup A|\le8\). Independence forces
+\(E\subseteq A\) by exactness, leaving at most
+\(\sum_{j=3}^5\binom5j=16\) supports.
+
+For three double classes, a support containing a repeated pair and at
+least three sites of \(A\) likewise lies in \(A\), and its plane is
+spanned by two of the three pair relations. Every other exact support
+with a repetition has the form \(D\cup T\) for one double class \(D\)
+and a triple \(T\) off \(A\), since a smaller support again has union
+size at most eight. Write the other two pairs as \(B=\{b,b'\}\) and
+\(C=\{c,c'\}\). In the six-dimensional quotient by \(U_D\), the
+site columns are \(g_D(a)(1,a,\ldots,a^5)^{\mathsf T}\), in dual
+coordinates \(g_D X^i\), where \(g_D=\prod_{a\in D}(X-a)\). Absorb
+the nonzero site factors into the two remaining pair relations, with
+coefficients \(u_b,u_{b'}\) and \(u_c,u_{c'}\), all nonzero.
+A nonzero combination of these relations lies in the span on \(T\).
+Both multipliers are nonzero by five-column independence. Testing
+against \(g_T,Xg_T,X^2g_T\) and using the unique relation among the
+four columns \((1,a,a^2)^{\mathsf T}\) for \(a\in B\cup C\) gives
+\[
+ \frac{u_b g_T(b)}{h_b}=\frac{u_{b'}g_T(b')}{h_{b'}},\qquad
+ \frac{u_c g_T(c)}{h_c}=\frac{u_{c'}g_T(c')}{h_{c'}},
+ \qquad h_a=\prod_{x\in(B\cup C)\setminus\{a\}}(a-x)^{-1}.
+\]
+The \(h_a\) are the relation coefficients by Lagrange interpolation.
+Evaluation at the four sites identifies cubics of degree at most three
+with four independent coordinates, so these two equations leave a
+two-dimensional space. Two common roots among the ten outside sites
+would make this space the product of their common quadratic locator and
+all linear polynomials, contradicting the first evaluation ratio. Two
+distinct monic locators in this space span it, so their roots outside
+the common roots are disjoint. At most four triples occur, since each
+uses three of ten sites with no common root or two of nine with one.
+Thus at most \(3+3\cdot4=15\) planes arise here. In each remaining
+pattern, adding the distinct-class supports and the possible rational
+point keeps the total below \(96\).
+\end{proof}

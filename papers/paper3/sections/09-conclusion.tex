@@ -14,18 +14,33 @@ certificate gives the exact distance of \(3072\) sites out of \(4096\).
 Its list at that radius has \(\binom{4096}{1024}\) members. Only
 \(-1\) is bad, with probability \(1/12289>2^{-128}\) under a uniform draw.
 On arbitrary RS codes the worst list size
-at capacity is \(\binom nk\) at every positive width, and the number
-of bad challenges for each pair is at most \(\binom n{k+1}\) at any radius.
+at capacity is \(\binom nk\) at every positive width. Each received pair
+has at most \(\binom n{k+1}\) bad challenges. For \(k<n\) and
+\(q\le2^{256}\), \(\binom n{k+1}\le\lfloor q/2^{128}\rfloor\) is
+necessary and sufficient for pair-MCA safety at every \(r\ge n-k-1\)
+(\hyperref[sec:mca-certificate-budget]{endpoint criterion}).
 On the smooth rate-\(1/4\) family over \(\mathbb F_{3^n}\), these counts
 meet the \(2^{-128}\) fractional target for lists at capacity and for pair
 MCA at every radius.
 
-The two thresholds differ on the sixteen-site half-rate subgroup over
-\(\mathbb F_{17^{32}}\). At a budget of six, the last safe and first
-unsafe counts are \((5,6)\) for lists at every positive width and
-\((3,4)\) for pair MCA (\cref{cor:mca-sixteen-square}). For prescribed
-codes of length below \(2^{127}\), \cref{thm:list-support-ranks}
-determines the \(2^{-128}\) list threshold by a finite rank computation.
-Uniform bounds evaluating those ranks at intermediate budgets and the
-general prescribed-domain MCA threshold remain open.
+On the sixteen sites \(\F_{17}^{\times}\) at half rate, the list and
+pair-MCA thresholds are explicit at every extension degree. Over
+\(\F_{17^{33}}\), the last safe and first unsafe counts are \((6,7)\)
+for lists and \((5,6)\) for pair MCA. At five errors every line has at
+most \(96\) bad challenges. At six errors one line has at least \(472\),
+exceeding the budget of \(118\)
+(\cref{cor:sixteen-coset-list,thm:mca-sixteen-degree-thirty-three}).
+Over \(\F_{17^{34}}\) the crossings are
+\((7,8)\) and \((6,7)\), respectively, on any sixteen distinct sites.
+At length \(128\) and dimension \(32\) over \(\F_{257^{27}}\), fixing
+the sum and product of the agreement sites gives the unsafe side of the
+\((93,94)\) list crossing (\cref{thm:coset-shell}).
+For prescribed domains of length below \(2^{127}\), support ranks
+determine the \(2^{-128}\) list threshold. For pair MCA, ranks over
+the challenge field determine the worst count on any prescribed domain.
+The \hyperref[sec:mca-cover-ranks]{intersection test} constructs one pair
+realizing every surviving mark on a maximizing intersection. For the
+eight-site repetition code the worst counts give the full 128-bit threshold
+without enumeration. Closed-form thresholds at intermediate radii for
+arbitrary prescribed domains remain open.
 \end{samepage}

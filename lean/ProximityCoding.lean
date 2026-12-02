@@ -24,6 +24,10 @@ public import Proximity.Capacity.SubfieldThresholdArithmetic
 public import Proximity.Capacity.SubfieldListDescent
 public import Proximity.Capacity.WidthReduction
 public import Proximity.Capacity.SupportRank
+public import Proximity.Capacity.SixteenCosetList
+public import Proximity.Capacity.SixteenHalfList
+public import Proximity.Capacity.QuarterRateCoset
+public import Proximity.Capacity.ShellPacking
 
 @[expose] public section
 

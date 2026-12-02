@@ -1,14 +1,28 @@
-\section{The Capacity-Grid List Theorem}\label{sec:capacity-grid-lists}
+\section{List-Decoding Thresholds}\label{sec:capacity-grid-lists}
 
-Consider the pair \((u,u)\) with \(u_i=a_i^k\) and \(k<n\) from
-\cref{sec:polynomial-agreement}. Its certificate rules out every codeword
-pair at fewer than \(n-k\) errors. At exactly \(n-k\) errors, each
-\(k\)-subset \(S\) determines a polynomial \(f_S\) of degree less than
-\(k\) interpolating \(u\) there. Since \(X^k-f_S\) has degree \(k\), the
-two identical columns evaluating \(f_S\) agree with the pair exactly on
-\(S\). This gives \(\binom nk\) distinct list entries. The theorem below
-shows that this list attains the maximum over all received pairs and that
-the same maximum holds at every positive interleaving width.
+The diagonal pair \((u,u)\) of \cref{eq:diagonal-certificate} has an empty
+list below \(n-k\) errors. At \(n-k\) errors, the two columns of each
+candidate agree with \(u\) on at least \(k\) common sites and hence agree
+with each other everywhere. Repeating each member of the scalar list at
+\(u\) therefore gives the entire pair list.
+
+\begin{lemma}[Agreement packing]
+\label{thm:list-agreement-packing}
+Let \(\mathcal C=\RS[\F,\mathcal L,k]\) have length \(n\), where
+\(1\le k\le n\), and let \(m\ge1\). For every integer \(0\le r\le n-k\),
+\[
+  L_m(\mathcal C,r/n)\le
+  \left\lfloor\frac{\binom nk}{\binom{n-r}k}\right\rfloor .
+\]
+\end{lemma}
+
+\begin{proof}
+Each candidate in a count-\(r\) ball agrees with the received word on at
+least \(n-r\) sites, giving at least \(\binom{n-r}{k}\) agreement
+\(k\)-subsets. Two candidates sharing a \(k\)-subset coincide by
+interpolation in every component. The candidates thus use disjoint
+collections of the \(\binom nk\) available subsets.
+\end{proof}
 
 \begin{theorem}[Universal capacity-grid equality]
 \label{thm:capacity-grid-exact}
@@ -21,18 +35,8 @@ In particular, the worst-case endpoint list size is independent of \(m\).
 \end{theorem}
 
 \begin{proof}
-We first prove the upper bound.  Fix \(w\in(\F^m)^n\).
-Every codeword in the ball agrees with \(w\) on at least \(k\) complete
-vector-symbol coordinates.  Fix a total order on the \(k\)-subsets of \(I\)
-and assign to each codeword its first \(k\)-subset of agreement coordinates.
-Two interleaved codewords assigned the same set \(S\) agree with one another
-on \(S\).  In each component, two degree-\(<k\) polynomials agree at the \(k\)
-distinct evaluation points indexed by \(S\), and hence are equal.  The two
-interleaved codewords are therefore equal, so the assignment is injective
-into the \(\binom nk\) possible sets \(S\).
-
-For the reverse inequality, choose one of the \(m\) components and define the
-received word
+\Cref{thm:list-agreement-packing} at \(r=n-k\) gives the upper bound.
+It is attained at the received word
 \[
   w_i^\star=(a_i^k,0,\ldots,0).
 \]
@@ -143,6 +147,231 @@ least \(|\F|^m\ge|\F|>\epsstar|\F|\); monotonicity then rules out every
 larger radius.
 \end{proof}
 
+\begin{corollary}[Crossing at the capacity endpoint]
+\label{cor:list-penultimate-shell}
+Let \(1\le k<n\). If the integer list budget \(B\) satisfies
+\[
+  \left\lfloor\frac{\binom nk}{k+1}\right\rfloor\le B<\binom nk,
+\]
+then at every positive width the last safe count is \(n-k-1\), the first
+unsafe count is \(n-k\), and the real safe set is \([0,(n-k)/n)\).
+\end{corollary}
+
+\begin{proof}
+At \(r=n-k-1\) the denominator in \cref{thm:list-agreement-packing}
+is \(\binom{k+1}k=k+1\). At \(r=n-k\), \cref{thm:capacity-grid-exact}
+gives \(\binom nk>B\). Monotonicity gives the claimed interval.
+\end{proof}
+
+\subsection{Exact thresholds from support ranks}
+\label{sec:list-support-ranks}
+
+The endpoint counts use only \(n\) and \(k\). At smaller radii the
+evaluation sites enter through the column spans of a parity-check matrix.
+Write \(R=n-k\), \(q=|\F|\), and fix an integer budget \(B\ge1\).
+For \(0\le r\le R\), let \(\mathcal S_r\) consist of the subsets of at
+most \(r\) sites. For \(E\in\mathcal S_r\), let \(U_E\subseteq\F^R\)
+be the span of the parity-check columns indexed by \(E\).
+
+For a subspace \(W\subseteq\F^R\), put
+\begin{equation}
+ \ell_r(W)=\#\{E\in\mathcal S_r: W\subseteq U_E,\
+       W\nsubseteq U_{E\setminus\{i\}}\text{ for every }i\in E\}.
+ \label{eq:list-exact-support-descent}
+\end{equation}
+When \(W\) is the span of the column syndromes of a received word,
+\(\ell_r(W)\) is its list size at \(r\) errors. Indeed, the parity-check
+columns on \(E\) are independent for \(|E|\le R\).
+Thus \(W\subseteq U_E\) gives a unique error array
+supported on \(E\) with the required syndromes. Its support is exactly
+\(E\) when deleting any site excludes at least one column syndrome.
+Subtracting the error array from the received word gives the corresponding
+list member.
+
+\begin{theorem}[Support-rank threshold test]
+\label{thm:list-support-ranks}
+Suppose \((B+1)r<q\). At every positive interleaving width the list budget
+is exceeded at count \(r\) if and only if there are \(B+1\) distinct
+supports \(E_a\in\mathcal S_r\) whose intersection \(X=\bigcap_a U_{E_a}\)
+satisfies
+\[
+ X\nsubseteq U_{E_a\setminus\{i\}} \qquad (i\in E_a).
+\]
+Equivalently, when \(2r>R\), the budget is exceeded if and only if
+\(\ell_r(X)>B\) for some nonzero intersection \(X\) of at most
+\(2r-R+1\) support spaces. Here \(\ell_r\) is defined by
+\eqref{eq:list-exact-support-descent}. For \(2r\le R\) the budget holds.
+\end{theorem}
+
+\begin{proof}
+A violating list of \(B+1\) codewords gives \(B+1\) errors with the same
+syndrome tuple. Since the parity check is injective on each support of
+size at most \(R\), the exact supports are distinct. Each syndrome
+coordinate belongs to \(X\), and each site in an exact support has a nonzero
+error in at least one component. Therefore some syndrome coordinate
+lies outside the span obtained by deleting that site.
+
+Conversely, each deletion cuts a proper linear subspace of \(X\).
+If there is at least one deletion then \(\dim X\ge1\), and each proper
+subspace has at most \(q^{\dim X-1}\) elements. There are at most
+\((B+1)r<q\) deletions, so a scalar syndrome in \(X\) avoids all of them.
+The parity check is onto. Choose a received word with this syndrome and
+subtract the corresponding supported errors. This gives \(B+1\) distinct
+codewords in the ball, also at every positive width by repeating the
+scalar coordinate.
+
+For a violating list, any two distinct exact supports \(E,E'\) have
+\(\lvert E\cup E'\rvert\ge R+1\) by the minimum distance. The MDS column
+property then gives \(\dim(U_E\cap U_{E'})\le 2r-R\). At least one
+syndrome coordinate is nonzero, since the zero syndrome has only the
+zero error on each such support. Start the intersection with this pair
+and add another support only when it lowers the dimension. The dimension
+stays positive, so at most \(2r-R+1\) supports define \(X\), which still
+has \(\ell_r(X)>B\). In the reverse direction, choose \(B+1\) supports
+counted by \(\ell_r(X)\). Their intersection contains \(X\), so it passes
+the deletion test. When \(2r\le R\),
+minimum distance alone gives at most one codeword.
+\end{proof}
+
+The test can use only ranks over the field generated by the evaluation
+points. For each \(E\) form a matrix \(A_E\) whose rows are the coefficient
+vectors of \(X^j\prod_{i\in E}(X-a_i)\), for \(0\le j<R-|E|\). These
+rows span the annihilator of \(U_E\) for the weighted Vandermonde parity
+check, since nonzero column weights leave \(U_E\) unchanged. For a support
+intersection with stacked matrix \(A\), a support \(E\) contributes to
+\(\ell_r\) exactly when stacking \(A_E\) leaves the rank unchanged and
+stacking each \(A_{E\setminus\{i\}}\) increases it. Ranks are invariant
+under extension of the domain field. If \(S=|\mathcal S_r|\) and
+\(2r>R\), this gives an enumeration using at most
+\(O(\operatorname{poly}(n) S^{2r-R+2})\) field operations. Its cost can
+be exponential in the block length.
+
+For \(B=\lfloor q/2^{128}\rfloor\ge1\) and \(n<2^{127}\),
+\((B+1)r\le 2Br<2^{128}B\le q\) at every count \(r\le R\).
+Thus the test determines the entire threshold from support ranks for
+any such prescribed code. Take the first count with a violation, using
+\(R+1\) if there is none below or at capacity, by the next-shell
+construction. If that count is \(s\), the greatest safe count is
+\(s-1\) and the real safe interval is \([0,s/n)\). A field with
+\(B=0\) has no safe count. On a fixed domain over \(\mathbb F_b\), let
+\(M_r\) be the maximum of one and the counts \(\ell_r(X)\) in the rank
+test, with \(M_r=1\) for \(2r\le R\). The first extension degree at
+which count \(r\le R\) is safe is the least \(e\ge1\) with
+\(b^e\ge2^{128}M_r\). Lean proves the deletion criterion and its
+128-bit specialization. The shortened rank enumeration is proved above.
+
+For the \(2^{-128}\) target with \(q<2^{256}\), every positive interleaving
+width has the same safe radii as width one, for any length. To see this, let an interleaved
+ball contain \(B+1\) distinct candidates. A linear row projection to one
+symbol per site preserves membership in the scalar code and cannot increase
+distance from the projected center. For each candidate pair, choose a site
+where their symbols differ. Coefficient vectors that collide on that pair
+lie in the proper linear hyperplane given by that site's difference.
+There are \(\binom{B+1}{2}<q\) pairs, since \(B+1\le2^{128}\) and
+\(B\,2^{128}\le q\). The union of their hyperplanes cannot fill the
+coefficient space. One projection therefore preserves all \(B+1\)
+candidates, violating the same scalar budget. A scalar violating list
+embeds in one interleaving component, giving the converse.
+\Cref{sec:list-descent} gives the dependence of the list size itself on
+width and field extension for fixed evaluation sites.
+
+For \(2\le B<\lfloor\binom nk/(k+1)\rfloor\), the endpoint counts
+alone can leave the crossing undecided. To locate it across a family
+without enumerating the support intersections, it suffices
+to bound every list at one count by \(B\) and exhibit a list larger than
+\(B\) at the next. Multiplicative cosets admit both estimates from their
+agreement sets.
+
+\subsection{List bounds below capacity on a multiplicative coset}
+\label{sec:coset-shell}
+
+\begin{theorem}[List size at \(R-s\) errors]\label{thm:coset-shell}
+Let the evaluation domain be \(aH\) in a finite field \(F\), where
+\(a\in F^\times\) and \(H\le\mathbb F_b^\times\) has order \(n\)
+for a subfield \(\mathbb F_b\subseteq F\). Put \(R=n-k\), with \(k\ge1\).
+For \(1\le s\le R/2\), write \(N_s=\binom n{k+s}\) and
+\(M_s=\max\{R,k+2s\}\). At every positive interleaving width,
+\[
+ \left\lceil\frac{N_s}{n b^{s-1}}\right\rceil
+ \ \le\ L_m\bigl(\mathcal C,(R-s)/n\bigr)
+ \ \le\ \left\lfloor\frac{N_s}{\binom{M_s}{s}}\right\rfloor .
+\]
+For subgroup index \(h=(b-1)/n\), the upper bound is strictly less
+than \(2^s s!\,h^{s-1}\) times the unrounded lower bound. In particular,
+at \(s=1\) the worst list lies in \([N_1/n,2N_1/n)\) on every coset.
+\end{theorem}
+
+\begin{proof}
+Replacing \(x\) by \(ax\) preserves degrees and agreement sets, so work
+on \(H\). For a \((k+s)\)-subset \(A\subseteq H\), record the first
+\(s-1\) coefficients below the leading term of
+\(P_A(X)=\prod_{x\in A}(X-x)\), together with its constant term.
+The former lie in \(\mathbb F_b\), the latter in \((-1)^{k+s}H\).
+Some class therefore contains at least \(\lceil N_s/(nb^{s-1})\rceil\)
+sets. Let \(U\) consist of their common leading term, recorded upper
+coefficients, and constant term. Around the word \(w(x)=U(x)/x\), take
+\[
+ f_A(X)=\frac{U(X)-P_A(X)}{X}.
+\]
+The numerator has degree at most \(k\) and constant term zero. Hence
+\(\deg f_A<k\), and \(w(x)-f_A(x)=P_A(x)/x\) gives exact agreement on
+\(A\). Distinct sets give distinct words. Placing the construction in
+one column gives the same lower bound at every positive width.
+This uses the locator-prefix and constant-term refinement of Chojecki
+(the aperiodic one-ray saturation theorem in \cite{chojecki2026thresholds}).
+Al Kindi groups sets by their product on
+a quotient subgroup \cite{kindi2026nearCapacity}.
+At \(s=1\), \(w(x)=x^k+c/x\) for the common constant \(c\).
+If \(\gcd(k+1,n)=1\), multiplication by elements of \(H\) permutes the
+constant classes transitively, so each contains exactly \(N_1/n\) sets.
+
+Agreement packing (\cref{thm:list-agreement-packing}) bounds the list by
+\(\binom nk/\binom{k+s}k=N_s/\binom R s\).
+For the other bound, pad each error support to \(r=R-s\) sites.
+Any two padded supports have union of size at least \(R+1\) by minimum
+distance. No \(t\)-subset, \(t=2r-R\ge0\), can occur in two of them.
+Counting gives \(L_m\binom rt\le\binom nt\), or
+\(L_m\le N_s/\binom{k+2s}s\). Finally, \(M_s\ge n/2+s\), so
+\(2^s s!\binom{M_s}{s}\ge(n+2)^s>n(n+1/h)^{s-1}\).
+Multiplying by \(h^{s-1}\) gives the stated factor.
+\end{proof}
+
+At fixed \(s\) and bounded subgroup index, the factor is uniform in
+the length, ambient extension degree and width. For \(R/2<s\le R\)
+minimum distance already gives worst list size one.
+
+At two errors below capacity the bounds give a different crossing.
+Take the order-\(128\) subgroup of \(\mathbb F_{257}^{\times}\) over
+\(q=257^{27}\) at dimension \(32\). For \(B=\lfloor q/2^{128}\rfloor\),
+integer comparison gives
+\[
+ \left\lfloor\frac{\binom{128}{32}}{\binom{35}{32}}\right\rfloor
+ \ \le B <
+ \left\lceil\frac{\binom{128}{34}}{128\cdot257}\right\rceil .
+\]
+The left side bounds every list at \(93\) errors by agreement packing.
+At \(94\) errors, \cref{thm:coset-shell} gives a list at least as large
+as the right side by fixing the sum and product of the \(34\) agreement sites. Thus at every positive width the
+last safe count is \(93\) and the real safe interval is \([0,94/128)\).
+
+For comparison, generic RS domains attain \(1-\rho-\epsilon\) at fixed
+\(\epsilon>0\) over exponentially large fields with list size bounded
+in terms of \(\epsilon\) \cite{brakensiekGopiMakam2024}. On prescribed
+prime-field domains, deterministic decoding and simultaneous list and MCA
+safety bounds are available at fixed positive slack
+\cite{brakensiekEtAl2026algorithmic,jeronimo2026algorithmic}. Smooth
+subgroups can also have large lists at vanishing slack
+\cite{kindi2026nearCapacity}, and particular smooth prime-field families
+violate near-capacity proximity-gap bounds \cite{kambire2026}.
+Dao, Kominers and Thaler give radius-dependent bounds in the Johnson
+regime in every characteristic and beyond it under hypotheses on the
+characteristic, with Lean formalizations in ArkLib \cite{daoKominersThaler2026}.
+Their positive-gap counting theorem assumes more than \(k\) agreements, and their
+beyond-Johnson counting hypotheses exclude the characteristic-three
+family below.
+
+\subsection{Explicit threshold crossings}
+
 \input{sections/04-capacity-regime}
 
 \begin{corollary}[The explicit smooth family]
@@ -156,14 +385,14 @@ particular, the largest safe Hamming-grid radius is \(3/4\).
 \end{corollary}
 
 \begin{proof}
-Apply the inequality proved in \cref{sec:field-inequality}.
+By \eqref{sec:field-inequality}, the budget covers
+\(\binom{n_u}{k_u}\). Apply \cref{thm:fractional-phase-split}\textup{(iii)}.
 \end{proof}
 
-\subsection{The one-codeword budget}
+\subsubsection{One- and two-codeword budgets}
 
 The high-agreement ledger in \cite{chojecki2026results} records the same
-unique-list radius for all interleaving widths. We give the minimum-distance
-argument and an explicit two-codeword witness to pin the first unsafe count.
+unique-list radius for all interleaving widths.
 
 \begin{theorem}[Exact list threshold for a one-codeword budget]
 \label{thm:one-codeword-budget}
@@ -180,25 +409,12 @@ is \(\lceil d/2\rceil\), and the real safe set is
 \end{theorem}
 
 \begin{proof}
-An integer list size lies within the budget exactly when it is at most one.
-Any two distinct interleaved codewords differ by a nonzero degree-\(<k\)
-polynomial in at least one component. The root bound leaves at least
-\(d\) coordinates where that component differs, so the vector-symbol
-Hamming distance is at least \(d\). If both codewords were in the same
-count-\(r\) ball, the triangle inequality would give distance at most
-\(2r\). Thus every ball has size at most one when \(2r<d\).
-
-The zero codeword and the evaluation of \(g_S\) from
-\cref{thm:next-shell-lower} in one component, with zeros in the others,
-differ at exactly \(d\) sites. Split these sites into two sets of sizes
-\(\lfloor d/2\rfloor\) and \(\lceil d/2\rceil\). On the first set let a
-received word take the nonzero codeword's symbols, and on all other sites
-take the zero codeword's symbols. Its distances to the two codewords
-are the two set sizes. Its ball therefore contains both codewords at
-count \(\lceil d/2\rceil\) and at every larger count. Every relative
-distance is an integer multiple of \(1/n\). A real radius strictly below
-\(\lceil d/2\rceil/n\) thus admits only counts at most
-\(\lceil d/2\rceil-1\), proving the real-radius claim.
+The budget permits at most one codeword. By \cref{sec:rs-interleaving},
+the minimum distance is \(d\), so the triangle inequality gives safety
+when \(2r<d\). Take two codewords at distance \(d\). A received word that
+copies the first on \(\lfloor d/2\rfloor\) of their differing sites and
+the second elsewhere lies within \(\lceil d/2\rceil\) of both. This is
+the first unsafe count.
 \end{proof}
 
 \begin{corollary}[The boundary prime field]
@@ -216,37 +432,18 @@ Here \(1\le2^{-128}q<2\) and \(d=3073\). Apply
 \cref{thm:one-codeword-budget}.
 \end{proof}
 
-\subsection{Packing agreement subsets below capacity}
+\begin{corollary}[The two-codeword budget on half-rate subgroups]
+\label{cor:list-two-half-rate}
+Suppose the evaluation domain is a multiplicative coset of length
+\(n=4t\) and \(k=2t\). At budget \(B=2\), the last safe and first unsafe
+counts are \(t\) and \(t+1\), at every positive interleaving width.
+The real safe interval is \([0,(t+1)/n)\).
+\end{corollary}
 
-\begin{theorem}[Finite-radius agreement packing]
-\label{thm:list-agreement-packing}
-Let \(\mathcal C=\RS[\F,\mathcal L,k]\) have length \(n\), where
-\(1\le k<n\), and let \(m\ge1\). For \(0\le r\le n-k\),
-\[
-  L_m(\mathcal C,r/n)\le
-  \left\lfloor\frac{\binom nk}{\binom{n-r}k}\right\rfloor.
-\]
-In particular, if the integer list budget \(B\) satisfies
-\[
-  \left\lfloor\frac{\binom nk}{k+1}\right\rfloor\le B<\binom nk,
-\]
-the last safe count is \(n-k-1\), the first unsafe count is \(n-k\),
-and the real safe set is \([0,(n-k)/n)\).
-\end{theorem}
+\Cref{sec:appendix-list-two} constructs three codewords in one ball
+at count \(t+1\).
 
-\begin{proof}
-Fix a received word and give each candidate in its count-\(r\) list every
-\(k\)-subset of its agreement coordinates. Each candidate receives at least
-\(\binom{n-r}{k}\) subsets. If two candidates received the same subset,
-interpolation in every component would make them equal. The candidates'
-subset collections are disjoint, so their total size is at most \(\binom nk\).
-At count \(n-k-1\), the denominator is \(\binom{k+1}k=k+1\).
-At the next count, \cref{thm:capacity-grid-exact} attains the upper endpoint
-\(\binom nk\). Monotonicity and the half-open Hamming shells give the
-stated thresholds.
-\end{proof}
-
-\subsection{Exact paired thresholds on four length-64 domains}
+\subsubsection{Exact paired thresholds on four length-64 domains}
 \label{sec:jo-paired-thresholds}
 
 Use the four length-\(64\) codes in Tables~2--3 of Jo
@@ -271,14 +468,14 @@ Rate & Budget \(\lfloor 2^{-128}q\rfloor\) & List counts & Pair-MCA counts\\
 
 For \(k=32\), the budget lies strictly below \(\binom{64}{32}\) and
 above \(\lfloor\binom{64}{32}/33\rfloor=55\,534\,064\,877\,048\,198\).
-\Cref{thm:list-agreement-packing} pins the list transition at capacity.
+\Cref{cor:list-penultimate-shell} gives the list crossing at \(n-k\) errors.
 For \(k=16,8,4\), the respective budgets dominate \(\binom{64}{k}\),
 so \cref{thm:fractional-phase-split} gives safety at capacity and failure
 on the next shell. All four list statements hold at every positive
 interleaving width. In each column the first unsafe count divided by
 \(64\) is the excluded endpoint of the real safe interval.
 
-\subsection{A subfield construction below capacity}
+\subsubsection{A subfield construction below capacity}
 \label{sec:subfield-crossings}
 
 Jo's local-test upper bound \cite[Theorem~4.2]{jo2026beyondJohnson} and
@@ -355,258 +552,68 @@ counts are \((61,62)\). The real safe sets are \([0,63/128)\) and
 \([0,62/128)\), respectively.
 \end{corollary}
 
-\begin{proof}
-The prime \(641\) has \(128\mid640\), giving the smooth subgroup, and
-\(q=641^{26}<2^{256}\). The budget is
-\(B=27955632488535336577577692993784094\).
-The two safe-side bounds from \cref{prop:subfield-crossings} are
-\(\lfloor\binom{128}{64}/2145\rfloor\) and
-\(\lfloor\binom{128}{65}/2145\rfloor\), both at most \(B\).
-The two prefix-class bounds \(\lceil\binom{128}{65}/641\rceil\) and
-\(\lceil\binom{128}{66}/641\rceil\) both exceed \(B\), and
-\(128+64\binom{B+1}{2}<641^{26}\). The proposition gives the count
-thresholds and the next Hamming shell gives each real endpoint.
-\end{proof}
+\Cref{sec:appendix-subfield-crossing} verifies the inequalities of
+\cref{prop:subfield-crossings} for these parameters.
 
-\subsection{List sizes under extension of the domain field}
-\label{sec:list-descent}
+\subsection{Sixteen prescribed sites over every finite extension}
+\label{sec:sixteen-list-degrees}
 
-Let \(D\subset K=\mathbb F_b\) be the fixed evaluation domain and let
-\(F=\mathbb F_{b^e}\). For a multiplicative coset of order \(n\), rescaling
-the sites to the subgroup preserves evaluations after a change of variable.
-In characteristic \(p\), the subgroup generates the field of degree
-\(\operatorname{ord}_n(p)\) over \(\mathbb F_p\) when \(n>1\).
-Expanding every symbol and every polynomial
-coefficient in a \(K\)-basis of \(F\) identifies width \(m\) over \(F\)
-with width \(me\) over \(K\). Polynomial evaluation at the sites in \(D\)
-commutes with this expansion. The entire vector symbol at a site agrees
-exactly when all its basis coordinates agree, so the identification
-preserves each count ball and its list size. The extension-code arrangement
-and its relation to list weight enumerators also appear in
-\cite{jurriusPellikaan2015}.
-For a center already defined over \(K\) and \(r\le n-k\), every candidate
-agrees at \(k\) sites with values in \(K\), so interpolation puts its
-coefficients in \(K\) as well.
-
-For \(r\le R=n-k\), use a parity check over \(K\) with syndrome space
-\(V=K^R\). Write \(U_E\) for the span of the columns on support \(E\).
-Let \(W\le V\) be the span of the \(me\) scalar syndrome vectors in an
-expanded word. This span has an intrinsic description. Its extension to
-\(F\) is the \(F\)-span of the Galois conjugates of the original \(m\)
-syndrome columns. Each conjugate is a linear combination of the basis
-coefficients. Conversely, the trace-dual basis recovers each coefficient
-vector as the trace of a scalar multiple of its original column, a sum of
-weighted conjugates.
-
-The list size of the word is exactly
-\begin{equation}
- \ell_r(W)=\#\{E:|E|\le r,\ W\subseteq U_E,\
-         W\nsubseteq U_{E\setminus\{i\}}\text{ for every }i\in E\}.
- \label{eq:list-exact-support-descent}
-\end{equation}
-The columns on \(E\) are independent because \(r\le R\), so they give
-one error vector on that support for each expanded syndrome in \(U_E\).
-The error array has exact support \(E\) precisely when deleting any
-coordinate would exclude some expanded syndrome. Every \(W\) of dimension
-at most \(me\) is realized by an expanded syndrome tuple, since the parity
-check is onto. The exact worst list is the maximum of
-\eqref{eq:list-exact-support-descent} over these \(K\)-subspaces.
-
-If two distinct list entries have supports \(E,E'\), their difference is
-a nonzero codeword in at least one component, so \(|E\cup E'|\ge R+1\).
-The two column spans together have rank \(R\). It follows that
-\(\dim W\le\dim(U_E\cap U_{E'})=|E|+|E'|-R\le2r-R\).
-Consequently the worst list size stabilizes once
-\(me\ge\max(1,2r-R)\), with value one at every width if no list has
-two entries. The stabilization concerns list sizes at a fixed count.
-The fractional budget still depends on \(|F|\).
-
-One can compute the maximum using the intersection lattice of the \(U_E\),
-including \(V\). For a span \(W\), intersect all the \(U_E\) containing
-it to obtain its smallest lattice element \(X\). The membership tests in
-\eqref{eq:list-exact-support-descent} depend only on \(X\). The number
-\(N(X)\) of expanded syndrome tuples with this smallest element satisfies
+\begin{corollary}[Extension degree and the list threshold on sixteen sites]
+\label{cor:sixteen-coset-list}
+Fix the evaluation sites \(\mathbb F_{17}^{\times}\) and dimension eight.
+Over \(\mathbb F_{17^e}\), let \(B_e=\lfloor17^e/2^{128}\rfloor\).
+At every positive interleaving width the first unsafe error count \(u_e\) is
 \[
- (b^{me})^{\dim X}=\sum_{Y\subseteq X}N(Y),
+\begin{array}{c|ccccc}
+ e & 1\le e\le31 & 32 & 33 & 34 & e\ge35 \\
+ \hline
+ B_e & 0 & 6 & 118 & 2011 & \ge34187 \\
+ u_e & 0 & 6 & 7 & 8 & 9
+\end{array}.
 \]
-where the sum runs over lattice elements. Subtracting counts for smaller
-elements gives \(N(X)\). The maximum is \(\max_{N(X)>0}\ell_r(X)\).
-The computation still requires the intersection lattice for the supplied
-domain.
-
-\subsection{Exact thresholds from support ranks}
-\label{sec:list-support-ranks}
-
-Write \(R=n-k\), \(q=|\F|\), and let \(B\ge1\) be an integer list
-budget. For \(0\le r\le R\), let \(\mathcal S_r\) be the supports of size
-at most \(r\), and let \(U_E\) be the parity-column span on \(E\). All
-support spaces in this subsection are over \(\F\).
-
-\begin{theorem}[Support-rank threshold test]
-\label{thm:list-support-ranks}
-Suppose \((B+1)r<q\). At every positive interleaving width the list budget
-is exceeded at count \(r\) if and only if there are \(B+1\) distinct
-supports \(E_a\in\mathcal S_r\) whose intersection \(X=\bigcap_a U_{E_a}\)
-satisfies
-\[
- X\nsubseteq U_{E_a\setminus\{i\}} \qquad (i\in E_a).
-\]
-Equivalently, when \(2r>R\), the budget is exceeded if and only if
-\(\ell_r(X)>B\) for some nonzero intersection \(X\) of at most
-\(2r-R+1\) support spaces. Here \(\ell_r\) is defined by
-\eqref{eq:list-exact-support-descent}. For \(2r\le R\) the budget holds.
-\end{theorem}
-
-\begin{proof}
-A violating list of \(B+1\) codewords gives \(B+1\) errors with the same
-syndrome tuple. Since the parity check is injective on each support of
-size at most \(R\), the exact supports are distinct. Each syndrome
-coordinate belongs to \(X\), and each site in an exact support has a nonzero
-error in at least one component. Therefore some syndrome coordinate
-lies outside the span obtained by deleting that site.
-
-Conversely, each deletion cuts a proper linear subspace of \(X\).
-If there is at least one deletion then \(\dim X\ge1\), and each proper
-subspace has at most \(q^{\dim X-1}\) elements. There are at most
-\((B+1)r<q\) deletions, so a scalar syndrome in \(X\) avoids all of them.
-The parity check is onto. Choose a received word with this syndrome and
-subtract the corresponding supported errors. This gives \(B+1\) distinct
-codewords in the ball, also at every positive width by repeating the
-scalar coordinate.
-
-For a violating list, any two distinct exact supports \(E,E'\) have
-\(\lvert E\cup E'\rvert\ge R+1\) by the minimum distance. The MDS column
-property then gives \(\dim(U_E\cap U_{E'})\le 2r-R\). At least one
-syndrome coordinate is nonzero, since the zero syndrome has only the
-zero error on each such support. Start the intersection with this pair
-and add another support only when it lowers the dimension. The dimension
-stays positive, so at most \(2r-R+1\) supports define \(X\), which still
-has \(\ell_r(X)>B\). In the reverse direction, choose \(B+1\) supports
-counted by \(\ell_r(X)\). Their intersection contains \(X\), so it passes
-the deletion test. When \(2r\le R\),
-minimum distance alone gives at most one codeword.
-\end{proof}
-
-The test can use only ranks over the field generated by the evaluation
-points. For each \(E\) form a matrix \(A_E\) whose rows are the coefficient
-vectors of \(X^j\prod_{i\in E}(X-a_i)\), for \(0\le j<R-|E|\). These
-rows span the annihilator of \(U_E\) for the weighted Vandermonde parity
-check, since nonzero column weights leave \(U_E\) unchanged. For a support
-intersection with stacked matrix \(A\), a support \(E\) contributes to
-\(\ell_r\) exactly when stacking \(A_E\) leaves the rank unchanged and
-stacking each \(A_{E\setminus\{i\}}\) increases it. Ranks are invariant
-under extension of the domain field. If \(S=|\mathcal S_r|\) and
-\(2r>R\), this gives an enumeration using at most
-\(O(\operatorname{poly}(n) S^{2r-R+2})\) field operations. Its cost can
-be exponential in the block length.
-
-For \(B=\lfloor q/2^{128}\rfloor\ge1\) and \(n<2^{127}\),
-\((B+1)r\le 2Br<2^{128}B\le q\) at every count \(r\le R\).
-Thus the test determines the entire threshold from support ranks for
-any such prescribed code. Take the first count with a violation, using
-\(R+1\) if there is none below or at capacity, by the next-shell
-construction. If that count is \(s\), the greatest safe count is
-\(s-1\) and the real safe interval is \([0,s/n)\). A field with
-\(B=0\) has no safe count. On a fixed domain over \(\mathbb F_b\), let
-\(M_r\) be the maximum of one and the counts \(\ell_r(X)\) in the rank
-test, with \(M_r=1\) for \(2r\le R\). The first extension degree at
-which count \(r\le R\) is safe is the least \(e\ge1\) with
-\(b^e\ge2^{128}M_r\). Lean proves the deletion criterion and its
-128-bit specialization. The shortened rank enumeration is proved above.
-
-\begin{corollary}[The two-codeword budget on half-rate subgroups]
-\label{cor:list-two-half-rate}
-Suppose the evaluation domain is a multiplicative coset of length
-\(n=4t\) and \(k=2t\). At budget \(B=2\), the last safe and first unsafe
-counts are \(t\) and \(t+1\), at every positive interleaving width.
-The real safe interval is \([0,(t+1)/n)\).
+The safe relative radii form \([0,u_e/16)\).
+More generally, on any sixteen-site multiplicative coset at dimension
+eight the first unsafe count is seven for every integer budget
+\(112\le B<715\).
 \end{corollary}
 
 \begin{proof}
-The minimum distance is \(2t+1\), so count \(t\) is safe. The map
-\(x\mapsto x^t\) partitions the coset into four fibers of size \(t\),
-with distinct values \(b_0,b_1,b_2,b_3\). Choose a site \(z\) in the
-fiber of \(b_0\), and set \(g(X)=(X^t-b_0)/(X-z)\). Define
-\[
- L_1(T)=0,\qquad L_2(T)=T-b_3,\qquad
- L_3(T)=\frac{b_1-b_3}{b_1-b_2}(T-b_2).
-\]
-For \(i=1,2,3\), the two affine polynomials with indices other than
-\(i\) agree at \(b_i\). The polynomials \(f_i(X)=g(X)L_i(X^t)\)
-are distinct and have degree at most \(2t-1\), with distinct evaluations
-by the degree bound. Set the received value on fiber \(i\) to this
-common evaluation for \(i=1,2,3\), and set it to zero on fiber \(0\).
-Each \(f_i\) can disagree only on fiber \(i\) and at \(z\), because
-\(g\) vanishes at every other site of fiber \(0\). These three words
-give a violating list at count \(t+1\). Repeating the scalar coordinate
-gives the same list for each positive width.
+Write \(L_r\) for the largest list at error count \(r\).
+At five errors, seven distinct list words would each agree with the
+center on at least eleven sites. If \(a_i\) words agree with it at site
+\(i\), then \(\sum_i a_i\ge77\). Since
+\(\binom a2\ge4a-10\) for every nonnegative integer \(a\), the number of
+pairwise agreements with the center is at least
+\(4\cdot77-10\cdot16=148\). Distinct list words differ in a polynomial
+component of degree at most seven, so all pairs together agree on at
+most \(7\binom72=147\) sites counted with multiplicity. Thus \(L_5\le6\).
+
+At six errors, \cref{thm:coset-shell} with \(s=2\) on
+\(\mathbb F_{17}^{\times}\) gives
+\(L_6\ge\lceil\binom{16}{10}/(16\cdot17)\rceil=30\) by grouping ten
+agreement sites by their sum and product. Hence budgets six through
+twenty-nine cross from five to six errors on these sites in every extension.
+For the upper bound, pad each error support to six sites. Distinct
+supports meet in at most three sites by minimum distance nine.
+Supports containing a fixed triple use disjoint remaining triples among
+thirteen sites, so at most four contain it. Counting triples gives
+\(L_6\le4\binom{16}{3}/\binom63=112\)
+\cite[Proposition~1.1.4]{baileyBurgess2013}.
+
+At seven errors, \cref{thm:coset-shell} gives
+\(L_7\ge\binom{16}{9}/16=715\) on any such coset, and agreement packing
+gives \(L_7\le\binom{16}{8}/\binom98=1430\).
+At capacity \(L_8=\binom{16}{8}=12870\), and one shell later \(L_9\ge17^e\)
+by \cref{thm:next-shell-lower}. Comparing these counts with \(B_e\) gives
+the positive-budget columns. For \(e\le31\) even the radius-zero ball
+about a codeword exceeds the budget. Closed balls are constant between
+successive grid radii, giving the stated half-open intervals.
 \end{proof}
 
-For power-of-two lengths \(n\ge16\), the lower list bound also follows
-from Al Kindi's subgroup construction \cite[Theorem~1.1]{kindi2026nearCapacity}
-using a subgroup of order \(n/8\). The four-fiber proof includes lengths
-four and eight.
-
-\subsection{Scope of the list-size guarantee}
-
-\Cref{thm:capacity-grid-exact} completely determines the endpoint list size
-for every supplied Reed--Solomon code, smooth or otherwise.  Thus the displayed
-binomial field-size inequality is necessary and sufficient at that endpoint,
-not merely a convenient sufficient hypothesis.
-\Cref{cor:explicit-family-list} supplies a concrete smooth family in the safe
-regime. \Cref{thm:one-codeword-budget} resolves every one-codeword budget.
-\Cref{thm:list-agreement-packing} resolves the budgets immediately below
-the capacity list size. \Cref{thm:list-support-ranks} determines each
-prescribed-code threshold under its field-size condition. A general
-closed-form threshold that avoids support enumeration remains open for
-\(1\le k<n\) in the intermediate budget range
-\[
-  2\le B<\left\lfloor\frac{\binom nk}{k+1}\right\rfloor,
-  \qquad B=\lfloor2^{-128}|\F|\rfloor.
-\]
-The exponential alphabet is what places the explicit family in the final
-regime; it is not needed for the universal endpoint equality.
-
-For the fractional target with \(q<2^{256}\), every positive interleaving
-width has the same safe radii as width one. To see this, let an interleaved
-ball contain \(B+1\) distinct candidates. A linear row projection to one
-symbol per site preserves membership in the scalar code and cannot increase
-distance from the projected center. For each candidate pair, choose a site
-where their symbols differ. Coefficient vectors that collide on that pair
-lie in the proper linear hyperplane given by that site's difference.
-There are \(\binom{B+1}{2}<q\) pairs, since \(B+1\le2^{128}\) and
-\(B\,2^{128}\le q\). The union of their hyperplanes cannot fill the
-coefficient space. One projection therefore preserves all \(B+1\)
-candidates, violating the same scalar budget. A scalar violating list
-embeds in one interleaving component, giving the converse.
-
-This distinction matters in light of known capacity results.  Generic
-Reed--Solomon evaluation points can, for every fixed positive gap
-\(\epsilon\), achieve radius \(1-\rho-\epsilon\) over exponentially large
-fields with a list size bounded in terms of \(\epsilon\)
-\cite{brakensiekGopiMakam2024}. This positive-gap statement differs from the
-exact endpoint equality above, and generic points do not supply the
-structured smooth domain required here. Conversely, near-capacity proximity-gap
-behavior can fail for particular smooth prime-field families
-\cite{kambire2026}. Al Kindi \cite{kindi2026nearCapacity} constructs large
-lists at vanishing slack on multiplicative subgroups, with power-of-two
-lengths available at the benchmark rates.
-
-For prescribed prime-field domains, Brakensiek et al.
-\cite{brakensiekEtAl2026algorithmic} give deterministic list decoding at
-fixed positive slack from capacity. Jeronimo \cite[Sections~8.2--8.4]{jeronimo2026algorithmic}
-bounds fixed-width interleaved lists by a polynomial in the block length
-and gives simultaneous list and MCA safety certificates at fixed slack
-when the field meets the resulting budget. The exact finite threshold also
-requires locating the first unsafe shell.
-
-Recent work of Dao, Kominers, and Thaler \cite{daoKominersThaler2026}
-gives quantitative list-decoding and MCA bounds on prescribed evaluation
-domains, including beyond-Johnson bounds under sufficiently large
-characteristic. Their positive agreement-gap counting results do not cover
-the exact agreement endpoint \(A=k\); their beyond-Johnson counting
-hypotheses also exclude the characteristic-three family with \(k\ge64\)
-used here. Their Johnson-regime results in every characteristic remain a
-separate comparison. The present binomial bounds are not asserted to improve
-the sharper radius-dependent estimates in that literature, which also
-includes existing Lean/ArkLib formalizations.
+At degree \(33\) the budget is \(118\). Every six-error list has at most
+\(112\) words, and some seven-error list has at least \(715\). On these
+same sites the pair-MCA question asks how many distinct scalars on one
+received line admit agreement on a set where the pair fails to agree.
+Here the crossing comes one error earlier. Every line has at most \(96\)
+bad scalars at five errors, and one line has at least \(472\) at six
+(\cref{thm:mca-sixteen-degree-thirty-three}).

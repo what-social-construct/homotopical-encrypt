@@ -108,6 +108,38 @@ inequality is no longer used after the witness is extracted; this is why the
 bound is uniform in \(\delta\).
 \end{proof}
 
+\paragraph{When the certificate count decides the endpoint.}
+\label{sec:mca-certificate-budget}
+Put \(M=\binom n{k+1}\) and \(R=n-k\), where \(1\le k<n\). At every count
+\(r\ge R-1\), one line can realize any chosen \(t\le M\) certificates at
+distinct challenges if \(\binom t2<q\). For \(t=M\) this is Jo's large-field
+endpoint \cite[Theorem~4.3]{jo2026beyondJohnson}. Chojecki gives the
+corresponding adjacent threshold \cite[Corollary~7.3]{chojecki2026shortening}.
+Choosing just enough certificates to exceed the budget gives, for
+\(b\ge1,\ q\le2^{2b}\) and \(B=\lfloor q/2^b\rfloor\),
+\[
+       B_{\mathcal C}(r)\le B \quad\Longleftrightarrow\quad M\le B
+       \qquad (r\ge R-1).
+\]
+Thus \(M\le B\) decides whether every radius is safe on any prescribed
+domain in this field range.
+
+To see this, take the direction word \(v_i=a_i^k\). For a \((k+1)\)-set
+\(S\), let \(\ell_S(u)\) be the coefficient of \(X^k\) in the interpolant
+of \(u\) on \(S\). Since \(\ell_S(v)=1\), the folded word \(u+\gamma v\)
+agrees with a codeword on \(S\) exactly at \(\gamma=-\ell_S(u)\).
+The direction itself admits no such agreement. The Lagrange weights of
+\(\ell_S\) are nonzero at every site of \(S\) and zero elsewhere. Distinct
+sets therefore give distinct linear forms. Avoiding their \(\binom t2\)
+pairwise equality hyperplanes gives one base word with \(t\) distinct bad
+challenges. If \(B<M\), choose \(t=B+1\). For \(B>0\),
+\(B\le2^b\) gives \(\binom{B+1}2<B2^b\le q\); for \(B=0\), one
+certificate suffices. The reverse implication is \cref{thm:pair-mca}.
+If \(R\ge2\) and \(\lfloor M/(k+1)\rfloor\le B<M\), the local-test
+bound at \(R-2\) gives at most \(\lfloor M/(k+1)\rfloor\) challenges
+\cite[Theorem~4.2]{jo2026beyondJohnson}. The last safe and first unsafe
+counts are then \(R-2,R-1\).
+
 \begin{corollary}[Explicit smooth family at \(2^{-128}\)]
 \label{cor:explicit-family-mca}
 For every member \(\mathcal C_u\) of the family in
@@ -122,7 +154,7 @@ radius is safe and the largest admissible radius is \(1\).
 \end{corollary}
 
 \begin{proof}
-\Cref{sec:field-inequality} proves
+By \eqref{sec:field-inequality} and \(\binom{n_u}{k_u+1}\le 2^{n_u}\),
 \[
   2^{128}\binom{n_u}{k_u+1}\le q_u.
 \]
@@ -591,21 +623,25 @@ generator over \(\mathbb F_{8737^{10}}\) supply a \([16,1]\) code with
 safe interval \([0,7/16)\). Both first-unsafe counts use the cancellation
 line with \(r+2\) bad challenges.
 
-\begin{theorem}[The four-error count for the eight-site repetition code]
+\begin{theorem}[Pair-MCA spectrum of the eight-site repetition code]
 \label{thm:mca-eight-repetition}
-Let \(\mathcal C\) be the \([8,1]\) Reed--Solomon code on any eight distinct
-sites in \(\mathbb F_q\). Then
+Let \(\mathcal C\) be the dimension-one RS code on any eight distinct
+sites of \(\mathbb F_q\). For \(q\ge155\), the worst counts at radii
+\(r=0,\ldots,8\) are
 \[
- B_{\mathcal C}(3)=4,\qquad B_{\mathcal C}(4)=6,\qquad B_{\mathcal C}(5)\ge7.
+ (B_{\mathcal C}(0),\ldots,B_{\mathcal C}(8))
+     =(1,2,3,4,6,10,28,28,28).
 \]
-If \(q\ge15\), then \(B_{\mathcal C}(5)\ge9\). At the \(2^{-128}\) target,
-write \(T=\lfloor q/2^{128}\rfloor\). The last safe and first unsafe
-count radii are \((3,4)\) for \(4\le T\le5\) and \((4,5)\) for
-\(6\le T\le8\). The respective real safe intervals are
-\([0,1/2)\) and \([0,5/8)\).
+The first five counts hold over every admissible field. At five errors the
+worst count lies between seven and ten, and equals ten already for
+\(q\ge13\). For \(T=\lfloor q/2^{128}\rfloor\), comparing each entry
+of the displayed sequence with \(T\) decides safety over every field.
+In particular, budgets \(6\le T\le9\) have last safe count four and
+real safe interval \([0,5/8)\).
 \end{theorem}
 
 \begin{proof}
+For \(r\le2\), the sparse bound gives \(B_{\mathcal C}(r)=r+1\).
 The triple-union bound and the cancellation line give \(B_{\mathcal C}(3)=4\).
 For count radius four, write the received data at site \(i\) as the point
 \((v_i,u_i)\), with projected value \(u_i+\gamma v_i\).
@@ -635,26 +671,45 @@ At challenge \(x+y\) the two label classes both project to \(xy\), and
 their directions differ. The six pair sums give six bad challenges on
 one received line.
 
-At radius five, keep two copies of the first three labels and one of the
-fourth. Write \(x_0\) for the first label. For the last site choose label
-\(z=\gamma-x_0\), where \(\gamma\) avoids the six pair sums and \(2x_0\).
-Each original pair still covers at least three sites, as does the new
-pair \(x_0,z\), giving seven marks. For \(q\ge15\), use two copies each
-of \(0,1\) and four single labels. The pair \(0,1\) gives mark \(1\).
-If \(S\) is the set of marks already chosen, choose each new label \(z\)
-outside \(S\cup(S-1)\). Then \(z,z+1\) are new distinct marks, each
-witnessed on at least three sites. Before the last choice \(|S|=7\),
-so at most fourteen labels are excluded. This gives nine distinct marks
-on one received line. Comparing the counts with \(T\) gives the crossings.
+At five errors a witnessing line needs three sites. Write \(d\) for
+the number of distinct received points and \(u\) for those occurring
+once. Thus \(u\le d\) and \(2d-u\le8\). Lines through a repeated
+point and a second point use distinct pairs, giving at most
+\(\binom d2-\binom u2\) such lines. On a line containing only singleton
+points, each point uses at least two of the other \(u-1\) points.
+The lines through that point use disjoint pairs. Counting incidences,
+these lines number at most \(\lfloor u\lfloor(u-1)/2\rfloor/3\rfloor\)
+(zero if \(u=0\)). For \(d\le5\) even all pairs together give at most
+ten lines. For \(d=6,7,8\), the two bounds sum to at most \(10,10,8\),
+respectively.
+
+To attain ten, use two copies each of the affine functions \(1,c+\gamma\),
+with \(c\ne0,1\), and four singletons \(t_i\gamma\). The four singletons
+agree at zero. The other nine marks are \(1-c\), \(1/t_i\), and
+\(c/(t_i-1)\). When choosing \(t_i\), exclude \(0,1,(1-c)^{-1}\)
+and, for each earlier \(t\), exclude \(t,1+ct,(t-1)/c\). At most twelve
+values are forbidden. Thus all ten marks are distinct for \(q\ge13\),
+and each has three agreeing sites carrying at least two different pairs.
+Over smaller fields the four-label construction still gives seven:
+double three of its labels and take the fourth once, then use the eighth
+site for a label whose sum with the first is a new mark distinct from
+twice that first label. The six earlier marks and this one all have
+three agreeing sites.
+
+At six errors every pair of distinct points can witness a mark. Choose
+eight labels on \((x,-x^2)\) with distinct unordered pair sums. With
+\(j\le7\) labels chosen, a new label must avoid the old labels and the
+old pair sums minus each old label, at most \(j+j\binom j2\le154\)
+values. Thus all \(\binom82=28\) marks occur when \(q\ge155\), and
+\cref{thm:pair-mca} bounds every later count by \(28\).
+If \(q<155\), the 128-bit budget is zero and count zero already fails.
 \end{proof}
 
 For example, the order-eight subgroup over \(\mathbb F_{641^{14}}\)
-has budget five and crosses at \((3,4)\). Doubling the labels \(0,1,2,4\)
-gives the six bad challenges \(1,\ldots,6\) at radius four.
-The order-eight subgroup over \(\mathbb F_{17^{32}}\) has budget six and
-crosses at \((4,5)\). At radius five the labels
-\((0,0,1,1,2,4,8,16)\) witness nine distinct bad challenges
-\(\{0,1,2,3,4,5,8,9,16\}\).
+has budget five and crosses at \((3,4)\). Over \(\mathbb F_{17^{32}}\)
+the budget is six and the crossing is \((4,5)\). Taking \(c=2\)
+and \((t_i)=(2,3,4,6)\) in the five-error construction gives the marks
+\(0,1,2,3,6,9,12,13,14,16\) in the prime field.
 
 \subsection{Distance interpretation}
 
@@ -706,7 +761,7 @@ implication gives \(D_1(y_\gamma)=\deltacap\) whenever
 \Cref{thm:pair-mca} supplies a uniform quantitative bound on the
 excluded challenges.
 
-\subsection{Commit-then-challenge order}
+\subsection{Commit-then-challenge order}\label{sec:mca-challenge-order}
 
 A protocol using the MCA bound must bind the entire pair before sampling
 \(\gamma\). To see why the order matters, take \(u_i=a_i^k\) with
@@ -857,10 +912,22 @@ The dependent-syndrome lines
 contribute at most one bad challenge.
 For the error target \(2^{-b}\), use \(T=\lfloor q/2^b\rfloor\).
 
-The dimension bound is attained in \cref{thm:mca-eight-repetition}.
-At count radius four, any three bad challenges leave at most three
-additional marks on their line. The six-challenge witness leaves exactly
-three for every choice of its anchors.
+For the eight-site repetition code the maximum residual dimension is
+three at four errors, and seven at five errors when \(q\ge13\).
+On the ten-mark line in \cref{thm:mca-eight-repetition}, every choice
+of three anchors leaves seven marks.
+
+The support patches on a fixed line admit a direct computation.
+On \(S=I\setminus E\), interpolate the base and direction words and take
+their coefficients of degrees \(k,\ldots,n-1\), giving vectors \(b_E,v_E\).
+These coefficients vanish precisely for agreement on \(S\) with an RS
+word. A support with \(v_E=0\) gives no proper hit. Otherwise any nonzero
+entry \((v_E)_j\) gives the only candidate \(\gamma=-(b_E)_j/(v_E)_j\).
+Keep it if \(b_E+\gamma v_E=0\), remove the anchors and take the union
+over supports. Its cardinality is the equalizer dimension. Interpolation
+commutes with field extension, so a line defined over the base field
+keeps exactly its base-field marks over every extension. New lines in
+the extension can change the worst count.
 
 There is a polynomial certificate for this dimension. Fix a received
 line \(L\) and a set \(A\) of three bad challenges. Write \(S\) for its set of
@@ -889,13 +956,53 @@ Consequently the number of surviving fourth supports bounds the
 degree-zero dimension for the chosen anchors. A count at most \(T-3\)
 for every distinct triple of bounded supports proves \(B_{\mathcal C}(r)\le T\).
 
-This replaces systems with \(T+1\) simultaneous support conditions
-by four-support systems and counts of their unions over each anchor
-plane. Over \(\mathbb F_q\), the reduced rational charts can be
-glued as finite discrete spaces. For one support family before
-imposing the field equations, the pivot charts are principal opens
-in its closed affine hit scheme. Their intersections invert the
-nonzero factors of both pivots.
+\paragraph{An exact rank test over the challenge field.}\label{sec:mca-cover-ranks}
+Let \(V\) be the syndrome space of dimension \(R=n-k\).
+For \(|E|\le r\) and \(\gamma\in\mathbb F_q\), put
+\[
+ A_{E,\gamma}=\{(u,v)\in V^2:u+\gamma v\in U_E\},\qquad
+ D_E=\{(u,v)\in V^2:v\in U_E\}.
+\]
+For an intersection \(X\) of the \(A_{E,\gamma}\), the surviving
+challenges form a set and give the worst count by
+\[
+ \Gamma_r(X)=\{\gamma:\exists E,\ |E|\le r,\
+             X\subseteq A_{E,\gamma},\ X\nsubseteq D_E\}.
+ \qquad B_{\mathcal C}(r)=\max_X |\Gamma_r(X)|.
+\]
+Include \(V^2\) as the empty intersection. To prove the equality, choose
+one witnessing support for each bad challenge on a given line. Their
+marked subspaces intersect in an \(X\) containing the syndrome pair of
+that line, so each chosen mark survives. Conversely, choose one support
+for each survivor of \(X\). The proper subspaces \(X\cap D_E\) cannot
+cover \(X\): there are at most \(q\) such subspaces, each has at most \(|X|/q\) points,
+and all contain zero. If there are no survivors the bound is immediate.
+A point outside their union lifts to a received pair and realizes every
+surviving mark simultaneously.
+
+Each inclusion is a rank test over \(\mathbb F_q\). An intersection with
+a surviving mark is nonzero. Keeping a condition only when it strictly
+decreases dimension leaves at most \(2R-1\) conditions when \(R>0\).
+If \(R=0\) there are no marks. Comparing the maximum with the budget
+at successive counts determines the threshold for each prescribed code.
+The enumeration ranges over field elements and bounded supports and
+can be exponential in the code parameters.
+
+Two distinct marks on \(E_1,E_2\) send \((u,v)\) injectively to the two
+evaluations in \(U_{E_1}\times U_{E_2}\). Their common flat therefore has
+dimension at most \(2r\). Keeping the two conditions and each subsequent
+dimension drop until the final nonzero flat gives at most \(2r+1\)
+conditions. A single mark needs just one condition. For three distinct
+anchors \(\gamma_1,\gamma_2,\gamma_3\), their evaluations satisfy a
+linear relation with all three coefficients nonzero. After rescaling,
+the evaluation triple lies in the kernel of addition from
+\(\prod_{i=1}^3 U_{E_i}\) onto \(\sum_{i=1}^3 U_{E_i}\). Rank--nullity
+therefore bounds the number of conditions, including the three anchors, by
+\[
+       2+\sum_{i=1}^3 |E_i|-\dim(U_{E_1}+U_{E_2}+U_{E_3}).
+\]
+At four errors on a \([16,8]\) code the general limit drops from fifteen
+conditions to nine, and to six when the three anchors span the syndrome space.
 
 \paragraph{Finite charts over extensions.}
 Let a chart be defined over \(\mathbb F_q\), with reduced coordinate
@@ -1183,6 +1290,7 @@ so MCA is safe through the full grid and the list counts are \((4,5)\)
 by the capacity and next-shell theorems.
 
 \subsection{Polynomial pullback and the sixteen-site thresholds}
+\label{sec:mca-sixteen-pullback}
 
 Squaring maps the order-sixteen subgroup onto the order-eight subgroup,
 with two sites above each image point. A received word and a codeword
@@ -1253,28 +1361,8 @@ challenges bad at count four. The field budget
 counts give the crossing throughout this subgroup tower whenever the
 integer budget is five or six.
 
-For the list bound, suppose seven distinct interleaved codewords lie
-within five errors of one word. If \(a_i\) of them agree with it at site
-\(i\), then \(\sum_i a_i\ge 7\cdot11=77\). For every nonnegative integer
-\(a\), \(\binom a2\ge4a-10\), since \((a-4)(a-5)\ge0\).
-Thus \(\sum_i\binom{a_i}{2}\ge148\). Any two distinct interleaved
-codewords differ in some polynomial component of degree less than eight,
-so they agree on at most seven sites. This gives the incompatible upper
-bound \(\binom72\cdot7=147\).
-
-For six errors, let \(H=\langle9\rangle\) be the eight-site subgroup and
-take the received word \(w(t)=t^4-1/t\) on \(H\). Multiplying a five-site
-subset \(A\subset H\) by \(h\in H\)
-multiplies its product by \(h^5\), and fifth powers permute \(H\).
-Each product class therefore has \(\binom85/8=7\) subsets.
-For each \(A\) with product one, the monic polynomial \(P_A(X)=\prod_{a\in A}(X-a)\)
-has constant coefficient \(-1\), so
-\(f_A(X)=(X^5-1-P_A(X))/X\) is a polynomial of degree at most three.
-Since \(w(t)-f_A(t)=P_A(t)/t\), its agreement set is exactly \(A\).
-Squaring the sixteen sites doubles each agreement set, giving seven
-distinct codewords \(f_A(X^2)\) within six errors of \(w(X^2)\).
-Embedding this scalar example in one component gives the same lower
-bound at every positive width, exceeding the budget of six.
+The list crossing follows from the \(e=32\) row of the
+\hyperref[sec:sixteen-list-degrees]{extension-degree calculation}.
 \end{proof}
 
 For the lifted pair-MCA line, anchoring at \(0,1,2\) gives the residual polynomial
@@ -1292,3 +1380,61 @@ solution sets gives exactly the seven listed challenges.
 Equality in \cref{prop:mca-polynomial-pullback}
 applies since \(4+2\cdot2=8\). Thus the three-anchor dimension on this
 upstairs line is four, one above the budget-six limit of three.
+
+Over \(\mathbb F_{17^{34}}\) the budget is \(2011\). On \emph{any}
+sixteen distinct sites at dimension eight, the local-test bound gives at
+most \(\lfloor11440/9\rfloor=1271\) bad challenges at six errors.
+At seven errors all \(\binom{16}{9}=11440\) certificates can be realized
+on one line, since \(\binom{11440}{2}<17^{34}\).
+The pair-MCA crossing is \((6,7)\), with real safe interval \([0,7/16)\), and
+the list crossing on the same sites is \((7,8)\).
+
+\begin{theorem}[The degree-33 pair-MCA threshold]
+\label{thm:mca-sixteen-degree-thirty-three}
+On the sixteen sites \(\mathbb F_{17}^{\times}\) at dimension eight,
+every received line has at most \(96\) bad challenges at five errors
+over every odd-degree extension of \(\mathbb F_{17}\).
+Over \(\mathbb F_{17^{33}}\), one line has at least \(472\) at six errors. The \(2^{-128}\) budget is
+\(118\), so the last safe and first unsafe counts are \((5,6)\) and the
+safe relative radii form \([0,6/16)\).
+\end{theorem}
+
+\begin{proof}
+At five errors, project each column of the received pair to its syndrome.
+Dependent syndromes give at most one bad challenge. Otherwise they span
+a plane \(W\) over the challenge field. Its smallest containing subspace
+defined over \(\mathbb F_{17}\) has dimension \(d\) between two and eight.
+For \(d=2\) the line is rational and has at most eighteen projective
+marks. For \(d=3,4\), counting exact supports in the quotient by the
+rational span gives at most \(96\) in either case
+(\cref{prop:five-three-span,prop:five-four-span}). For \(d\ge5\),
+counting triples shared by five-site supports gives at most \(91\)
+(\cref{prop:five-large-span}).
+
+At six errors, group the \(\binom{16}{10}=8008\) ten-site sets by
+their sum in \(\mathbb F_{17}\). One class has at least \(472\) sets.
+Their monic locators share the coefficients in degrees ten and nine.
+Subtracting each locator from a fixed one in that class gives distinct
+polynomials of degree at most eight agreeing with the fixed locator on
+their respective ten sites. The separating-pole construction of
+\cref{sec:subfield-crossings} puts them on one received line. A pole
+outside the sites and the pairwise collision roots exists since
+\(16+8\binom{472}{2}<17^{33}\). This line has at least \(472\) bad
+challenges at six errors.
+Since \(\lfloor 17^{33}/2^{128}\rfloor=118\), monotonicity gives the crossing.
+\end{proof}
+
+Together with \cref{cor:sixteen-coset-list,cor:mca-sixteen-square}, this
+determines both thresholds on the fixed sites in every extension. Each
+entry below is the first unsafe error count when one exists. At
+\(e\le31\) the budget is zero. A list centered at a codeword and the
+diagonal pair in \eqref{eq:mca-diagonal-bad-set} already exceed it at
+zero errors. At \(e\ge35\) the budget covers all
+\(\binom{16}{9}=11440\) pair-MCA certificates, so every radius is safe.
+\[
+\begin{array}{c|ccccc}
+e & 1\le e\le31 & 32 & 33 & 34 & e\ge35\\ \hline
+\text{list}     & 0 & 6 & 7 & 8 & 9\\
+\text{pair MCA} & 0 & 4 & 6 & 7 & \text{all safe}
+\end{array}
+\]

@@ -14,8 +14,9 @@ where \(|I|=n\).  For \(1\le k\le n\), define
   \right\}.
 \]
 The rate is \(\rho=k/n\). The prescribed-domain questions considered here
-use rates \(1/2,1/4,1/8,1/16\). Our smooth examples use multiplicative
-subgroups of power-of-two order (\cref{sec:explicit-family}). The
+use rates \(1/2,1/4,1/8,1/16\). A smooth domain is a multiplicative coset
+of a subgroup of power-of-two order \cite[Definition~2.12]{arnonBonehFenzi2026}.
+Our explicit family uses the subgroup itself (\cref{sec:explicit-family}). The
 interpolation bounds in \cref{thm:capacity-grid-exact,thm:pair-mca} hold
 on any set of distinct evaluation sites.
 
@@ -38,6 +39,7 @@ relative radius. At \(\delta\in[0,1]\), a closed Hamming ball permits
 at most \(\lfloor n\delta\rfloor\) erroneous sites.
 
 \subsection{Interleaving}
+\label{sec:rs-interleaving}
 
 For a positive integer \(m\), define
 \[
@@ -91,7 +93,9 @@ normalized Hamming grid,
   \qquad
   \deltacap=\frac{n-k}{n}=1-\rho.
 \]
-For example, a rate-\(1/4\) code of length \(4096\) has
+At finite length, \cite[Section~1]{arnonBonehFenzi2026} uses the term
+capacity for the relative minimum distance \((n-k+1)/n\), one grid
+step above \(\deltacap\). For example, a rate-\(1/4\) code of length \(4096\) has
 \[
   k=1024,\qquad r_{\mathrm{cap}}=3072,\qquad
   \deltacap=\frac34.

@@ -1,0 +1,211 @@
+\section{Five-error pair MCA on the sixteen-site domain}
+\label[appendix]{app:five-error-certificate}
+
+Let \(k_0=\mathbb F_{17}\), let \(F/k_0\) be a finite extension, and take the
+sixteen sites \(a\in k_0^\times\) at code dimension eight. Write
+\(v_a=(1,a,\ldots,a^7)^{\mathsf T}\in V_0=k_0^8\). The RS parity-check
+columns are \(a v_a\), since the sum of the \(j\)-th powers of the sites
+vanishes for \(1\le j\le15\). These nonzero column factors preserve all
+support spans and rescale each nonzero error coefficient bijectively.
+Write \(U_E=\operatorname{span}_{k_0}\{v_a:a\in E\}\) and \(U_{E,F}\)
+for its extension to \(F\). Any eight columns are independent.
+
+As in \cref{sec:mca-projective-incidence}, an independent pair of
+syndromes spans a two-dimensional \(F\)-subspace \(W\subset V_0\otimes F\).
+A mark is a projective point \(p\) for which
+\(W\cap U_{E,F}=p\) for some \(|E|\le5\), identifying \(p\) with its
+one-dimensional vector space. The affine bad challenges inject into
+these marks. A dependent pair gives at most one bad challenge.
+
+For a point \(p\in\mathbb P(W)\), let \(Q(p)\subseteq V_0\) be the
+smallest \(k_0\)-subspace whose extension contains \(p\). Put
+\(h(p)=\dim_{k_0}Q(p)\). Similarly, let \(J\subseteq V_0\) be the
+smallest \(k_0\)-subspace whose extension contains \(W\), and put
+\(d=\dim_{k_0}J\). These spaces exist by intersection, or by expanding
+the vectors in a \(k_0\)-basis of \(F\) and taking the span of their
+coefficient vectors.
+
+\subsection{A fixed triple and the residual quadratic}
+\label{sec:five-anchor}
+
+Fix a triple \(T\) of sites, put \(g_T=\prod_{a\in T}(X-a)\), and set
+\(m_i(w)=\langle X^i g_T,w\rangle\) for \(0\le i\le4\), using coefficient
+pairing with polynomials of degree below eight. For two further sites
+\(a,b\), write \(q=(X-a)(X-b)=q_0+q_1X+q_2X^2\).
+The annihilator of \(U_{T\cup\{a,b\}}\) has basis \(g_Tq,Xg_Tq,X^2g_Tq\).
+Thus a syndrome lies in this support span exactly when
+\[
+ H_T(w)(q_0,q_1,q_2)^{\mathsf T}=0,\qquad
+ H_T(w)=(m_{i+j}(w))_{0\le i,j\le2}.
+\]
+The determinant has degree at most three along \(w=s+\gamma t\).
+In the five moment coordinates, a remaining site projects, up to the
+nonzero factor \(g_T(a)\), to \(v'_a=(1,a,a^2,a^3,a^4)^{\mathsf T}\).
+On the plane of three such sites \(a,b,c\), the Hankel matrix is
+\(V\operatorname{diag}(\lambda_a,\lambda_b,\lambda_c)V^{\mathsf T}\),
+where \(V\) has columns \((1,x,x^2)^{\mathsf T}\) at \(x=a,b,c\).
+Its determinant factors as
+\[
+ (a-b)^2(a-c)^2(b-c)^2\,\lambda_a\lambda_b\lambda_c .
+\]
+
+\begin{proposition}[Marks with a fixed triple]\label{prop:five-anchor}
+Five-site supports containing one fixed triple account for at most six
+distinct proper marks. Six occur already over \(\mathbb F_{17}\).
+If \(d=4\), at most fourteen triples can each account for four or more.
+\end{proposition}
+\begin{proof}
+Project modulo \(U_T\), equivalently take the five moments above. A projected
+pencil of vector dimension at most one has at most one proper mark, in the
+kernel of the projection on \(W\). Otherwise its projective line meets
+secants joining pairs of the thirteen remaining sites. Assign one pair to
+each distinct proper hit. If two assigned pairs share a site, the line lies
+in the plane of their three sites. Any five projected site columns are
+independent, so each further secant intersects that plane only on the three
+sides of its triangle. The pencil has at most three proper hits there, or
+at most the two vertices if it is a side. Otherwise the assigned pairs are
+disjoint, so there are at most \(\lfloor13/2\rfloor=6\).
+For equality take \(T=\{1,-1,2\}\). The moments \((0,1,0,\gamma,0)\)
+lift to an affine syndrome line by independence of the five moment
+functionals. Its kernel quadratic is \(X^2-\gamma\). The six pairs
+\(\{a,-a\}\), \(3\le a\le8\), give six distinct proper marks
+\(\gamma=a^2\).
+
+With at least four marks the assigned pairs are disjoint. Three of their
+secants determine the projected line over \(k_0\). Indeed, the first two
+secants span a projective three-space whose intersection with the third
+is one rational point, by five-column independence. Its two components
+in the direct sum of the first two vector spans determine the transversal.
+Consequently the projected rational span of \(W\) has dimension two, so
+\(\dim(J\cap U_T)=2\) for \(d=4\). Moreover \(J+U_T\) contains
+no further site column. Such a column would project to a site on the
+transversal, and a secant avoiding that site would put the transversal
+in a triangle plane, limiting it to three hits as above.
+If \(z\) sites lie in \(J\), all belong to \(T\). Modulo \(J\) the
+other \(3-z\) sites of \(T\) form a full nonzero proportionality class.
+Different such triples use disjoint classes, giving at most
+\(\lfloor(16-z)/(3-z)\rfloor\) triples for \(z=0,1,2\), and none for
+\(z\ge3\). The three bounds are five, seven and fourteen.
+\end{proof}
+
+\subsection{Exact supports in the quotient by the rational span}
+\label{sec:five-quotient}
+
+For each mark choose a support \(E\) and delete all sites whose coefficient
+in its syndrome is zero. Each retained coefficient is nonzero. Then
+\(Q(p)\subseteq J\cap U_E\) and \(W\not\subseteq U_{E,F}\), so
+\(\dim(J\cap U_E)<d\). If \(h(p)=d-1\), equality
+\(Q(p)=J\cap U_E\) follows. Each such rational hyperplane of \(J\)
+accounts for at most one mark, its intersection with \(W\) after scalar
+extension. The projected columns of \(E\) in \(V_0/J\) have rank
+\(|E|-(d-1)\). Each is in the span of the others because projecting the
+exact-support expression for \(p\) gives a relation with every coefficient
+nonzero over \(F\), and the rank of a base-field matrix is preserved by
+extension. We call this the no-coloop condition. A quotient subspace of
+dimension \(r\) contains at most \(d+r\) projected site labels whenever
+\(d+r<8\), by independence of the original columns. Labels count
+multiplicities and include all sites projecting to zero.
+
+When \(d=2\), \(W=J\otimes F\) has at most eighteen marks, all rational.
+When \(d>2\), it has at most one rational point since two would span \(W\).
+
+\input{sections/06d-five-error-three-dimensional}
+
+\subsection{Four-dimensional rational span}
+\begin{proposition}\label{prop:five-four-span}
+If \(d=4\), every pencil over an odd-degree extension of \(k_0\) has
+at most \(96\) marks.
+\end{proposition}
+\begin{proof}
+First count marks with \(h(p)=3\). Their exact supports have size three,
+four or five, with respective quotient ranks zero, one and two.
+Let \(z\) be the number of zero labels, and let \(m_i\) be the sizes of
+the nonzero proportionality classes in the quotient. There are
+\(I=\binom{16-z}{2}-\sum_i\binom{m_i}{2}\) independent pairs of labels.
+A quotient projective line contains at most six labels including zeros.
+Each independent pair specifies one such line.
+
+For \(z=0\), a five-set of rank two without a coloop contains at least
+six independent pairs. With two classes their sizes must be \(3,2\),
+and with at least three the minimum is seven. An independent pair
+extends to at most four such five-sets on its line. Thus these supports
+contribute at most \(2I/3\). A rank-one four-set needs a class of size
+\(m=4\) or \(5\); two such classes would exceed the six-label line limit.
+If the largest class has size \(m=3,4,5\), this gives at most
+\(\lfloor2(120-\binom m2)/3\rfloor+\binom m4\le78\) supports.
+With class sizes at most two, every five-set contains at least eight
+independent pairs, giving at most \(4I/8\le60\).
+
+For \(z=1\), a line contains at most five nonzero labels. With five
+labels the possible rank-two class sizes and the counts of five-sets
+without a coloop on that line, including the option to use the zero, are
+\[
+\begin{array}{c|rrrrrr}
+\text{sizes}&4+1&3+2&3+1+1&2+2+1&2+1+1+1&1+1+1+1+1\\ \hline
+\text{five-sets}&0&4&4&6&6&6\\
+\text{independent pairs}&4&6&7&8&9&10
+\end{array}
+\]
+These counts follow by omitting one of the six labels. With four nonzero
+labels there is at most one eligible five-set; with fewer there is none.
+Thus the total for rank two is at most \(3I/4\). A rank-one four-set
+requires a class of size \(m=3\) or \(4\), unique by the line limit.
+For \(m=3\) this gives at most \(\lfloor3(105-3)/4\rfloor+1=77\).
+For \(m=4\) every other class is a singleton. Lines through this class
+have at most one more nonzero label and contribute no five-set in the
+table. The other eleven nonzero labels give at most
+\(\lfloor3\binom{11}2/4\rfloor+\binom54=46\) supports including rank one.
+If the largest class has size two, \(I\le104\) gives at most \(78\).
+If all classes are singletons the ratio in the table is at most \(6/10\).
+
+For \(z=2\), each rank-two five-set contains at least one zero. If it
+contains both, its hyperplane contains their two-dimensional span, giving
+at most eighteen distinct hyperplanes. If it contains just one, it uses
+all four nonzero labels on the line. The no-coloop condition gives at
+least four independent pairs, so at most \(2\binom{14}2/4\), or \(45\),
+such supports occur. Rank-one four-sets add at most five. A class of
+three excludes another of size two by the line limit and contributes
+at most \(\binom54=5\). If all classes have size at most two, at most
+two classes can be doubled, since three doubles together with the two
+zeros would put eight labels in a preimage of dimension at most seven.
+
+For \(z=3\), a rank-two five-set must use two zeros, since three zeros would
+leave two independent coloops. Its hyperplane contains one of three
+fixed pairs of zero labels, giving at most \(3\cdot18\) hyperplanes.
+A rank-one four-set needs two nonzeros in the same class. There is at
+most one such pair by the line limit, giving three supports. Rank zero
+adds one. For \(z=4\), a quotient line has at most two nonzero labels
+and a class has at most one. The no-coloop condition leaves only the
+\(\binom43\) zero triples. In every case at most \(78\) marks have
+\(h(p)=3\).
+
+For the remaining marks, choose a basis
+\(s,t\) of \(W\) and set
+\[
+ U=\operatorname{span}_{k_0}\{(s_j,t_j):1\le j\le8\}\subset F^2 .
+\]
+The map \(k_0^8\to U\) with these columns has kernel the rational
+annihilator of \(J\), so \(\dim_{k_0}U=4\). For \(p=[\alpha s+\beta t]\),
+the dimension \(h(p)\) is the \(k_0\)-rank of the map
+\((u,v)\mapsto\alpha u+\beta v\) on \(U\). Indeed, its image is the
+\(k_0\)-span of the coordinates of \(\alpha s+\beta t\), of dimension
+equal to the codimension of the rational annihilator of that vector.
+
+Each direction with \(h(p)\le2\) thus gives an \(F\)-line in \(F^2\)
+meeting \(U\) in dimension at least two over \(k_0\). If there are
+three such lines, distinct lines meet only at zero, so all these
+intersections have dimension exactly two. Change coordinates over \(F\)
+to make three of the lines the two axes and the diagonal. The axes now
+give \(U=A\times B\) with \(\dim_{k_0}A=\dim_{k_0}B=2\). The diagonal
+gives \(\dim_{k_0}(A\cap B)=2\), hence \(A=B\). The nonvertical
+slopes meeting \(A\times A\) in dimension two are precisely the
+elements of \(\{c\in F:cA\subseteq A\}\). This is a field containing
+\(k_0\), since every nonzero element maps the finite space \(A\)
+bijectively onto itself. Its degree over \(k_0\) divides both
+\(\dim_{k_0}A=2\) and the odd degree \([F:k_0]\). Thus the slopes lie in \(k_0\),
+giving at most \(18\) directions including the vertical line. This
+bound also holds if there are fewer than three. The two groups of marks
+give at most \(78+18=96\).
+\end{proof}
+
+\input{sections/06b-five-error-large-span}

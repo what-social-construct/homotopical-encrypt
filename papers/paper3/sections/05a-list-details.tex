@@ -1,0 +1,98 @@
+\section{Supplementary list-size calculations}
+\label{sec:appendix-list-details}
+
+\subsection{List sizes under extension of the domain field}
+\label{sec:list-descent}
+
+Let \(D\subset K=\mathbb F_b\) be the fixed evaluation domain and let
+\(F=\mathbb F_{b^e}\). For a multiplicative coset of order \(n\), rescaling
+the sites to the subgroup preserves evaluations after a change of variable.
+In characteristic \(p\), the subgroup generates the field of degree
+\(\operatorname{ord}_n(p)\) over \(\mathbb F_p\) when \(n>1\).
+Expanding every symbol and polynomial coefficient in a \(K\)-basis of \(F\)
+identifies width \(m\) over \(F\) with width \(me\) over \(K\).
+Evaluation at the sites in \(D\) commutes with expansion, and a vector
+symbol agrees at a site exactly when all its basis coordinates agree.
+The identification therefore preserves count balls and list sizes. For
+the extension-code arrangement and its relation to list weight enumerators,
+see \cite{jurriusPellikaan2015}. When the center is defined over \(K\) and
+\(r\le n-k\), a candidate interpolates values in \(K\) at \(k\) sites, so
+its coefficients also lie in \(K\).
+
+For \(r\le R=n-k\), take the parity check over \(K\) with syndrome space
+\(V=K^R\), and write \(U_E\) for the span of the columns on support \(E\).
+Let \(W\le V\) be the span of the \(me\) syndrome columns of an expanded
+word. Its extension to \(F\) is the span of the Galois conjugates of the
+original \(m\) syndrome columns. Each conjugate is a linear combination of
+the basis coefficient vectors, and the trace-dual basis recovers each
+coefficient vector as a sum of weighted conjugates.
+
+By \eqref{eq:list-exact-support-descent}, the expanded word has list size
+\(\ell_r(W)\). Every \(K\)-subspace of dimension at most \(me\) occurs as
+such a span, since the parity check is onto. The worst list size is therefore
+the maximum of \(\ell_r(W)\) over these subspaces.
+If two distinct list entries have supports \(E,E'\), their difference is
+a nonzero codeword in at least one component, so \(|E\cup E'|\ge R+1\).
+The two column spans together have rank \(R\). Hence
+\(\dim W\le\dim(U_E\cap U_{E'})=|E|+|E'|-R\le2r-R\).
+Consequently the worst list size stabilizes once \(me\ge\max(1,2r-R)\).
+It is one at every positive width if no list has two entries. The fractional
+budget still depends on \(|F|\).
+
+Form the intersection lattice of the \(U_E\) for \(|E|\le r\), including
+the ambient syndrome space \(V\). For any \(W\), the smallest lattice
+element \(X\) containing it is the intersection of all \(U_E\) containing
+\(W\), with the empty intersection equal to \(V\). Then \(X\) and \(W\)
+lie in exactly the same support spaces, so
+\(\ell_r(X)=\ell_r(W)\) by \eqref{eq:list-exact-support-descent}.
+Let \(N(X)\) count the ordered \(me\)-tuples of syndrome columns whose
+span has smallest lattice element \(X\). Counting all tuples in \(X\)
+and subtracting those in smaller lattice elements gives
+\[
+ N(X)=b^{me\dim X}-\sum_{Y\subsetneq X}N(Y),
+\]
+with the sum over the intersection lattice. Thus the exact worst list
+size at count \(r\) is \(\max_{N(X)>0}\ell_r(X)\).
+
+\subsection{Three codewords on four fibers}
+\label{sec:appendix-list-two}
+
+For \cref{cor:list-two-half-rate}, the minimum distance is \(2t+1\),
+so count \(t\) is safe. The map \(x\mapsto x^t\) partitions the coset
+into four fibers of size \(t\), with distinct values \(b_0,b_1,b_2,b_3\).
+Choose a site \(z\) in the fiber of \(b_0\), and set
+\(g(X)=(X^t-b_0)/(X-z)\). Define
+\[
+ L_1(T)=0,\qquad L_2(T)=T-b_3,\qquad
+ L_3(T)=\frac{b_1-b_3}{b_1-b_2}(T-b_2).
+\]
+For \(i=1,2,3\), the two affine polynomials with indices other than
+\(i\) agree at \(b_i\). The polynomials \(f_i(X)=g(X)L_i(X^t)\)
+are distinct and have degree at most \(2t-1\), with distinct evaluations
+by the degree bound. Set the received value at each site of fiber \(i\)
+to the common evaluation of the other two \(f_j\) for \(i=1,2,3\),
+and set it to zero on fiber \(0\). Each \(f_i\) can disagree only
+on fiber \(i\) and at \(z\), since \(g\) vanishes at every other site
+of fiber \(0\). The ball at count \(t+1\) therefore contains all three
+words. Repeating the scalar coordinate gives three candidates at every
+positive width.
+
+For power-of-two lengths \(n\ge16\), the lower list bound also follows
+from Al Kindi's subgroup construction \cite[Theorem~1.1]{kindi2026nearCapacity}
+using a subgroup of order \(n/8\). The four-fiber construction also
+applies at lengths four and eight.
+
+\subsection{The half-rate length-128 budget}
+\label{sec:appendix-subfield-crossing}
+
+For \cref{cor:subfield-128-thresholds}, the prime \(641\) satisfies
+\(128\mid 640\), giving the smooth subgroup, and \(q=641^{26}<2^{256}\).
+The budget is \(B=\lfloor 641^{26}/2^{128}\rfloor
+=27955632488535336577577692993784094\).
+The two safe-side bounds from \cref{prop:subfield-crossings} are
+\(\lfloor\binom{128}{64}/2145\rfloor\) and
+\(\lfloor\binom{128}{65}/2145\rfloor\), both at most \(B\).
+The two prefix-class bounds \(\lceil\binom{128}{65}/641\rceil\) and
+\(\lceil\binom{128}{66}/641\rceil\) both exceed \(B\), and
+\(128+64\binom{B+1}{2}<641^{26}\). The proposition gives the count
+thresholds and the next Hamming shell gives each real endpoint.

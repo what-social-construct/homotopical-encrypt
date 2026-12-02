@@ -26,11 +26,11 @@ before the experiment, a public decoder making at most $Q$ adaptive queries
 to the byte random oracle after release recovers the message with probability
 at most $2^{-n}+(Q+2)2^{-256}$. [One-use recovery theorem](lean/Protocol/Transfer/PathSignature/NativeCommittedRandomOracle.lean)
 
-Start with [Paper 1](papers/paper1/main.pdf), which develops the HCP encryption
-mechanism and its recovery theorems, then follow the
-[core Lean construction](#reading-the-construction) below. The
+Start with the [Paper 1 manuscript](papers/paper1/main.pdf),
+[challenge statements](#paper-1-challenge-statements) or
+[core Lean construction](#reading-the-construction). The
 [shared parity register](SEMANTIC-PARITY.md) maps statements to their canonical
-proofs; the [source ledger](docs/SOURCE_LEDGER.md) indexes the literature.
+proofs, and the [source ledger](docs/SOURCE_LEDGER.md) indexes the literature.
 
 ## The construction
 
@@ -53,6 +53,35 @@ ciphertext bytes feed an executable rational algorithm, proved equal to
 parsing followed by the original harmonic-lattice decoder on every byte
 input. All layers use the same sheaf, integral structure and intrinsic
 lattice derived from $B$ in the fixed scalar Euclidean profile.
+
+## Paper 1 challenge statements
+
+The Palomar comparator checks ten main results and six supporting theorems
+across all four numbered sections. In the fresh-sign comparisons, the public
+matrix satisfies $A^{\mathsf T}A=dI$ with $d>0$, and the opening coordinate $a$
+is fixed. The recovery experiments draw the $n$-bit key and message independently
+and uniformly.
+[Lean statements](lean/Palomar/PaperOne/Mechanism/Challenge.lean) · [Section crosswalk and proofs](lean/Palomar/PaperOne/Mechanism/README.md)
+
+| Section | Main theorem | Statement |
+|---|---|---|
+| §1 | `uniqueHodgeDecomposition` | For finite real cochain spaces with $d_1d_0=0$, every cochain has a unique decomposition into pairwise orthogonal harmonic, exact and coexact components. |
+| §§2–3 | `samePublicHomotopyClass` | At fixed dimensions the coupled cochain complexes are isomorphic. They give the same public class under the tests for nonzero cohomology in each degree. |
+| §§2–3 | `publicObservationHasDistinctOperativeTargets` | Two rank-one encryptions of $+1$ and $-1$ give the same ciphertext cochain and public class. Their private Hodge projections recover different harmonic cochains. |
+| §3 | `privateProjectionRecoversMessage` | For every integral coupling $B$ and opening $(a,u)$, private Hodge projection sends $(a,z-B^{\mathsf T}u,Bz+u)$ to $(0,z,Bz)$, recovering the original coefficients $z$. |
+| §§3–4 | `key_message_ciphertext_partition` | $2^n$ keys × $2^n$ messages give $2^n$ distinct ciphertext byte strings × $2^n$ generating pairs per string, one per key. |
+| §4 | `exact_recovery_comparison` | Given the generating basis, one ideal CVP answer recovers every message bit. At the same ciphertext, a public decoder given all candidate bases’ answers has optimal recovery probability $2^{-n}$. |
+| §§3–4 | `sharp_disclosure_probability` | At a fixed ciphertext, if a deterministic key disclosure takes $M$ distinct values, the optimal probability of recovering the entire coefficient vector is exactly $M/2^n$. |
+| §4 | `squaredCost_eq_residual_add_error` | All compatible lattices have minimum squared distance $a^2+d(d+1)n$. In each lattice, the excess squared distance at coefficients $w$ is $(d+1)\sum_i(w_i-z_i^*)^2$, where $z^*$ is its minimizing coefficient vector. |
+| §4 | `subsetSum_iff_parityTarget` | The constructed graph lattice has a point within squared distance $n$ of the parity target exactly when a subset of the $n$ input weights sums to the specified value. |
+| §§3–4 | `canonical_recovery_le` | Publishing the V2 instance and ciphertext, while keeping a uniform 32-byte nonce private, gives full-message recovery probability at most $2^{-n}+(Q+2)2^{-256}$ for a decoder making at most $Q$ adaptive byte-oracle queries after release. |
+
+The comparator also checks **six supporting theorems**.
+[Comparator configuration](lean/Palomar/PaperOne/Mechanism/comparator.json) · [Main-result metadata](lean/Palomar/PaperOne/Mechanism/formalization.yaml)
+
+- `ciphertext_fiber` identifies the unique message for each key at fixed ciphertext bytes. `compatible_lattices_card` counts the $2^n$ distinct embedded harmonic lattices compatible with those bytes.
+- `one_cvp_query_recovers` reads the message signs from one CVP answer on the generating basis. `cost_gap` gives the lower bound $d+1$ on excess squared distance for any other integer coefficients. `cost_gap_attained` shows that a competitor attains this gap whenever $n>0$.
+- `shared_table_recovery_le` proves the recovery bound at a fixed ciphertext mask when the commitment and all public queries use one random-oracle table. The two extra queries hash the credential and full ciphertext.
 
 ## Completed constructions and proofs
 
@@ -152,11 +181,6 @@ Paper 3 develops the separate coding and proximity analysis.
 | Paper 1: Homotopical Encryption | [PDF](papers/paper1/main.pdf), [TeX](papers/paper1/main.tex), [guide](papers/paper1/README.md). Primitives, HCP, coupled lattice encryption, exact byte recovery, one-use random-oracle recovery and CVP comparison. |
 | Paper 2: Proof-Carrying Transactions for Homotopical Encryption | [Protocol PDF](papers/paper2/construction.pdf), [TeX](papers/paper2/construction.tex), [working inventory](papers/paper2/DRAFT.md). Payload commitments, contexts, manifests, certificates, approved execution and conditional protocol security. |
 | Paper 3: Capacity-Radius Proximity for Smooth-Domain Reed–Solomon Codes | [PDF](papers/paper3/main.pdf), [TeX](papers/paper3/main.tex), [coding](lean/Palomar/PaperThree/README.md) and [application](lean/Palomar/PaperThree/Application/README.md) verification entries. |
-
-Paper 1’s current Palomar entry follows its four numbered sections from
-Hodge decomposition and the public homotopy class through private recovery
-and the CVP comparison. Its crosswalk gives the hypotheses and the public
-view for each recovery claim. [Paper 1 mechanism entry](lean/Palomar/PaperOne/Mechanism/README.md)
 
 The earlier 36-target comparison and the focused three-theorem residual
 entry have separate configurations. [Historical Hodge/CVP entry](lean/Palomar/PaperOne/README.md)

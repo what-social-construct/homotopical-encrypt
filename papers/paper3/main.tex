@@ -17,54 +17,70 @@
 \maketitle
 
 \begin{abstract}
-Paper~1 constructs homotopical encryption using the Hodge decomposition of
-cellular sheaf cochains. In Paper~2's systematic layout, a coordinate
-projection reads two entries of a committed cochain at each evaluation
-site. The cellular coboundary reduces modulo the prime \(q\) to
-Reed--Solomon (RS) interpolation. The cochain is modularly exact
-precisely when both reduced columns \(p_0,p_1\) are codewords.
+The cellular coboundary reduces modulo a prime \(q\) to Reed--Solomon
+(RS) interpolation in a systematic layout for the sheaf cochains of
+Paper~1's homotopical encryption scheme. The coordinate projection used
+in Paper~2's transaction proofs reads two entries of a committed cochain
+at each of \(n\) sites. Reducing the resulting columns modulo \(q\)
+gives a received pair \((p_0,p_1)\). The cochain is modularly exact
+precisely when both columns are codewords over \(\F_q\).
 
-For a code of length \(n\) and dimension \(k\), a degree-\(D\) polynomial
-agreement certificate proves that every codeword pair differs from the
-received pair on at least \(n-D\) sites. If the pair is \(e\) sites from
-the code, the best certified lower bound is at least \(\min(e,n-k+1-e)\),
-with zero certified when no certificate exists. It recovers \(e\) through
-half the minimum distance. On nonzero evaluation domains some pair
-attains the guarantee at each possible error count.
+The relative distances to modular exactness in scalar coordinates
+(\(d_C\)) and whole pairs (\(d_P\)) satisfy
+\(d_C\le d_P=D_2\le2d_C\), where \(D_2\) is the distance of the
+projected pair to the RS pair code. For native ciphertext pairs with zero
+exact components on a systematic RS graph, the squared full Hodge
+residual is at most \(M^2 n D_2\) when reduction preserves error support,
+each site has squared error at most \(M^2\), and the error count is
+strictly below half the minimum distance.
 
-We study list decoding and same-set mutual correlated agreement (MCA)
-for arbitrary received words on smooth RS domains. Over a field of size
-\(q\), the largest list at count radius \(n-k\) has exactly \(\binom nk\)
-members at every interleaving width \(m\ge1\). At the next count the list
-around zero has at least \(q^m\) members. For pair MCA the verifier
-fixes \((p_0,p_1)\) before drawing a uniform challenge \(\gamma\).
-A challenge is bad at count radius \(r\) when \(p_0+\gamma p_1\) agrees
-with a codeword on a set of at least \(n-r\) sites where no codeword pair
-agrees with \((p_0,p_1)\). Each bad
-challenge can be identified by a subset of \(k+1\) sites, giving at most
-\(\binom n{k+1}\) bad challenges at any radius.
-At the \(2^{-128}\) target the allowed count in
-each problem is \(\lfloor q/2^{128}\rfloor\). A smooth rate-\(1/4\) family
-over \(\mathbb F_{3^n}\) meets this budget for lists at capacity and for
-pair MCA at every radius.
-On the half-rate, sixteen-site subgroup code over \(\F_{17^{32}}\), the
-budget allows six list members or six bad challenges. The last safe and
-first unsafe counts are \((5,6)\) for lists at every positive width and
-\((3,4)\) for pair MCA.
-For prescribed codes of length below \(2^{127}\), an exact rank test
-determines the \(2^{-128}\) list threshold at every positive width.
+For an RS code of dimension \(1\le k\le n\), a degree-\(D\)
+polynomial agreement certificate proves that at least \(n-D\) sites
+of a received pair must change to reach a codeword pair. For a committed
+cochain in the systematic layout this gives \(d_C\ge(n-D)/(2n)\).
+If the true error count is \(e\), the best certified count \(b\)
+(zero if no certificate exists) satisfies \(\min(e,n-k+1-e)\le b\le e\).
+It recovers \(e\) through half the minimum distance. On nonzero evaluation
+domains the lower bound is attained at every possible error count.
 
-For the systematic cochain projection, the scalar-coordinate, whole-pair
-and RS distances satisfy
-\(d_C\le d_P=D_2\le2d_C\). In the canonical \(q=12289\) instance, a
-payload at distance \(3/4\) in all three metrics has exactly one bad
-challenge.
-For native ciphertext pairs with zero exact components on a systematic RS
-graph, the squared full Hodge residual is at most \(M^2 n D_2\) when each
-site has squared error at most \(M^2\), reduction preserves error support,
-and the error count is below half the minimum distance.
+Below its certified count the pair's decoding list is empty. Over
+\(\mathbb F_q\), the largest list at \(R=n-k\) errors has exactly
+\(\binom nk\) members at every positive width \(m\). At \(R+1\)
+errors the list around zero contains at least \(q^m\). For \(n<2^{127}\),
+finite support ranks determine the first count exceeding the list budget
+\(\lfloor q/2^{128}\rfloor\). On multiplicative
+cosets, locator coefficients and support packing bound the largest list
+at \(R-s\) errors within a factor depending only on \(s\) and subgroup
+index for \(1\le s\le R/2\). At \(s=1\) it lies in \([A,2A)\),
+where \(A=\binom n{k+1}/n\).
+
+For same-set mutual correlated agreement (MCA), fix the pair before
+drawing a uniform scalar \(\gamma\). A challenge is bad at count \(r\)
+if a codeword agrees with \(p_0+\gamma p_1\) on at least \(n-r\) sites
+and no codeword pair agrees with \((p_0,p_1)\) on that same set.
+A witness of \(k+1\) sites determines each bad scalar, giving at most
+\(\binom n{k+1}\) at any radius. For \(k<n\), \(q\le2^{256}\) and
+\(r\ge n-k-1\), the \(2^{-128}\) target holds exactly when
+\(\binom n{k+1}\le\lfloor q/2^{128}\rfloor\). At every radius, ranks
+of marked syndrome subspaces determine the exact worst count. For the
+eight-site repetition code over fields of order at least \(155\), the
+counts are \(1,2,3,4,6,10,28\) at zero through six errors and \(28\) thereafter.
+The canonical \(4096\)-site payload over \(\F_{12289}\) has \(d_C=d_P=D_2=3/4\)
+and exactly one bad scalar, \(-1\).
+
+At the \(2^{-128}\) target, a smooth rate-\(1/4\) family over \(\F_{3^n}\)
+has largest safe list radius \(3/4\) on the Hamming grid and meets the
+pair-MCA target at every radius.
+For the half-rate code on \(\F_{17}^{\times}\) over \(\F_{17^e}\),
+the first unsafe list count is zero for \(1\le e\le31\), then six,
+seven and eight at \(e=32,33,34\), and nine for every \(e\ge35\).
+For pair MCA the first unsafe count is zero through degree \(31\), then
+four, six and seven at degrees \(32,33,34\). At five errors every line
+has at most \(96\) bad scalars over every odd-degree extension.
+Every radius is safe from degree \(35\) onward.
 \end{abstract}
 
+\clearpage
 \tableofcontents
 
 \input{sections/01-introduction}
@@ -74,7 +90,6 @@ and the error count is below half the minimum distance.
 \input{sections/05-list-decoding-target}
 \input{sections/06-mca-target}
 \input{sections/07-application-interface}
-\input{sections/07a-polynomial-agreement}
 \input{sections/09-conclusion}
 
 \clearpage
@@ -82,6 +97,13 @@ and the error count is below half the minimum distance.
 \input{sections/08-formalization-plan}
 
 \clearpage
+\input{sections/07a-polynomial-agreement}
+
+\clearpage
+\input{sections/05a-list-details}
+
+\input{sections/06a-five-error-certificate}
+
 \bibliographystyle{alpha}
 {\small\raggedright\bibliography{references}}
 

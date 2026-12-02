@@ -1,27 +1,31 @@
 \section{Introduction}
 
-In the homotopical encryption of Paper~1, a ciphertext is a cellular
-sheaf cochain with exact, harmonic and coexact components. The operative
-Hodge projector recovers its harmonic component \cite{vanDerVlugt2026hcp}.
-Paper~2's transaction protocol commits to the exact component and
-separately names the full ciphertext \cite{vanDerVlugt2026protocol}.
-Given an integer cochain payload \(c\) presented for verification, how
-far is it from a valid payload, and what can a single scalar test tell
-the verifier about that distance? In the systematic layout the coordinate
-projection \(E\) reads two entries at each of \(n\) evaluation sites.
-Reducing the two integer columns \(z_0,z_1\) modulo the prime \(q\)
-gives a pair of words over \(\F_q\),
+The cellular coboundary in the systematic sheaf extends each column from
+\(k\) information sites to all \(n\) evaluation sites using integer
+lifts of the Reed--Solomon (RS) interpolation coefficients. Reducing
+the extended column modulo the prime \(q\) gives the evaluations of the
+unique polynomial of degree less than \(k\) through its information
+symbols.
+
+A ciphertext cochain in Paper~1's homotopical encryption scheme has
+exact, harmonic and coexact components. The operative Hodge projector
+recovers the harmonic component \cite{vanDerVlugt2026hcp}. In Paper~2's
+transaction protocol, the committed payload encodes the exact component
+and the manifest separately identifies the full ciphertext
+\cite{vanDerVlugt2026protocol}. For an integer cochain payload \(c\)
+presented for verification, the coordinate projection \(E\) reads two
+entries at each site. Reducing the resulting integer columns \(z_0,z_1\)
+modulo \(q\) gives the received pair \((p_0,p_1)\) over \(\F_q\),
 \[
   c \xrightarrow{E} (z_0,z_1)
     \xrightarrow{\bmod q} (p_0,p_1)
     \xrightarrow{\gamma} y_\gamma=p_0+\gamma p_1 .
 \]
-Reed--Solomon (RS) codes enter through the cellular coboundary. In each
-column it extends the values on \(k\) information sites using integer lifts
-of the RS interpolation coefficients. After reduction modulo \(q\), the
-valid columns are exactly the evaluations of polynomials of degree less
-than \(k\). Thus a presented cochain is modularly exact if and only if its
-reduced pair belongs to the two-fold interleaving \(\Cpair\).
+The presented cochain is modularly exact if and only if \((p_0,p_1)\)
+belongs to the two-fold RS interleaving \(\Cpair\). How many sites of
+the received pair must change to reach \(\Cpair\)? For which scalars
+\(\gamma\) can \(y_\gamma\) agree with a codeword on a set of sites where
+no codeword pair agrees with \((p_0,p_1)\)?
 
 The pair itself can certify a distance before the verifier draws
 \(\gamma\). Choose polynomial multipliers \(h_0,h_1\) of degree at most
@@ -52,10 +56,14 @@ list counts codewords for one received word. The bad set counts challenge
 values for one received pair, and its size divided by the field size is
 the probability of a bad draw. Maximizing over the respective received
 words gives the worst-case list size and pair mutual correlated
-agreement (MCA) error studied in \cite{arnonBonehFenzi2026}.
+agreement (MCA) error. For a prescribed smooth RS code \(\mathcal C\),
+fixed interleaving width \(m\ge1\) and target \(0<\epsstar<1\),
+Arnon, Boneh and Fenzi ask how large the radius \(\delta\) can be while
+the worst list size satisfies \(L_m(\mathcal C,\delta)\le\epsstar|\F|\)
+\cite[Section~1]{arnonBonehFenzi2026}.
 
-At the capacity radius \((n-k)/n\), a codeword in the list agrees with the
-received word on at least \(k\) sites. Any \(k\) of those sites determine all
+At \(n-k\) errors, one site short of the minimum distance, a codeword
+in the list agrees with the received word on at least \(k\) sites. Any \(k\) of those sites determine all
 its columns by interpolation. The received word with first column \(X^k\)
 evaluated on the domain and all other columns zero realizes every
 \(k\)-subset as an agreement set. The largest possible list therefore has
@@ -69,21 +77,30 @@ any radius (\cref{thm:capacity-grid-exact,thm:pair-mca}).
 
 Let \(q\) now denote the size of any finite field. At the \(2^{-128}\)
 target, both questions have the same integer budget
-\(B=\lfloor q/2^{128}\rfloor\). A count radius \(r\) is safe for lists
-of width \(m\) if the worst list size \(L_m(\mathcal C,r/n)\) is at most
-\(B\). It is safe for pair MCA if the worst number of bad challenges,
+\(B=\lfloor q/2^{128}\rfloor\). At count radius \(r\) the list target
+is \(L_m(\mathcal C,r/n)\le B\). The pair-MCA target holds if the worst
+number of bad challenges,
 \(B_{\mathcal C}(r)=\max_p |\Bad_{\MCA}(\mathcal C,r/n,p)|\), is at most
-\(B\). For our smooth rate-\(1/4\) family over \(\F_{3^n}\), both binomial
-bounds fit the budget. This gives list safety at capacity and pair-MCA
-safety at every radius. The endpoint list grows exponentially with \(n\),
+\(B\). The largest safe list radius on the Hamming grid is \(1-k/n\)
+exactly when \(\binom nk\le B\), since the next shell already contains
+at least \(q^m>B\) codewords around zero. For pair MCA with \(k<n\)
+and \(q\le2^{256}\), every count \(r\ge n-k-1\) is safe exactly when
+\(\binom n{k+1}\le B\). If this inequality fails, a received pair with
+direction \(p_1(a)=a^k\) realizes \(B+1\) distinct challenges on
+\(B+1\) chosen sets of \(k+1\) sites
+(\hyperref[sec:mca-certificate-budget]{certificate construction}).
+For our smooth rate-\(1/4\)
+family over \(\F_{3^n}\), this gives an exact list threshold of \(3/4\)
+on the grid, and the pair-MCA bound holds at every radius.
+The endpoint list grows exponentially with \(n\),
 as the fraction-of-field budget permits. For full-length codes, where
 \(n=q\), Alrabiah, Goyal and Guruswami give super-polynomial lists just
 beyond the Johnson radius in certain low-characteristic families and
 growing polynomial lists below capacity in specified prime-field families
 \cite[Theorems~1.1, 1.2 and~1.4]{alrabiahGoyalGuruswami2026}.
 
-For three prescribed subgroup codes the table gives the last safe and
-first unsafe error counts. The list thresholds hold at every positive
+The table gives the last safe and first unsafe error counts for five
+choices of field and code parameters. The list thresholds hold at every positive
 interleaving width. A crossing \((r,r+1)\) gives the real safe interval
 \([0,(r+1)/n)\), since the permitted error count changes only at multiples
 of \(1/n\).
@@ -95,24 +112,47 @@ Field size \(q\) & Length \(n\) & Dimension \(k\) & List counts & Pair-MCA count
 \(2^{128}+192513\) & 4096 & 1024 & \((1536,1537)\) & \((0,1)\)\\
 \(641^{26}\)      &  128 &   64 & \((62,63)\)     & \((61,62)\)\\
 \(17^{32}\)       &   16 &    8 & \((5,6)\)       & \((3,4)\)\\
+\(17^{33}\)       &   16 &    8 & \((6,7)\)       & \((5,6)\)\\
+\(17^{34}\)       &   16 &    8 & \((7,8)\)       & \((6,7)\)\\
 \bottomrule
 \end{tabular}
 \end{center}
 The first field allows one list member or one bad challenge
 (\cref{cor:boundary-field-list,thm:mca-boundary-threshold}). The second
 code uses evaluation sites in the subfield \(\F_{641}\)
-(\cref{cor:subfield-128-thresholds}). On the sixteen-site code the budget
-is six. Squaring the sites lifts both a seven-word list and a line with
-seven bad challenges from an eight-site subgroup
-(\cref{cor:mca-sixteen-square}). Agreement packing also gives the list
+(\cref{cor:subfield-128-thresholds}). For the sites
+\(\F_{17}^{\times}\) at extension degree \(32\), fixing the sum and
+product of ten agreement sites gives a list of at least thirty at six
+errors. Squaring the sites lifts an eight-site line with seven bad
+challenges to a sixteen-site line at four errors
+(\cref{cor:mca-sixteen-square}). The
+\hyperref[sec:sixteen-list-degrees]{list thresholds over all extension degrees}
+hold at every positive width. At degree \(33\), a count of exact error
+supports and their intersections bounds the five-error MCA count by
+\(96\), within the budget of \(118\)
+(\cref{thm:mca-sixteen-degree-thirty-three}). At degree \(34\) both entries in the table
+hold on any sixteen distinct sites. Agreement packing also gives the list
 thresholds for four length-\(64\) codes with published MCA thresholds
 (\cref{sec:jo-paired-thresholds}). The triple-union bound gives further
 exact MCA crossings at half and eighth rate
 (\cref{cor:mca-triple-union-target}).
 \Cref{thm:list-support-ranks} determines the list threshold for each supplied
-code of length below \(2^{127}\) at the \(2^{-128}\) budget by a finite rank
-computation. General bounds that evaluate or bypass this computation in the
-Johnson-to-capacity regime, and the general MCA threshold, remain open.
+code of length below \(2^{127}\) at the \(2^{-128}\) target by a finite
+rank computation when \(q\ge2^{128}\). Smaller fields admit no safe
+radius. In the range emphasized by Arnon, Boneh and Fenzi,
+\(k\le2^{40}\) and \(q<2^{256}\) at rates \(1/2,1/4,1/8,1/16\), so
+\(n\le16k\le2^{44}\) \cite[Section~1]{arnonBonehFenzi2026}.
+The computation can be exponential. On a coset, \cref{thm:coset-shell}
+instead bounds the largest list at \(n-k-s\) errors by counting agreement
+sets with the same locator coefficients and packing error supports.
+At fixed \(s\) and bounded subgroup index the two bounds differ by a
+constant factor. They give the exact \((93,94)\) list crossing for the
+rate-\(1/4\), length-\(128\) subgroup code over \(\F_{257^{27}}\).
+For pair MCA, the \hyperref[sec:mca-cover-ranks]{marked-support rank test}
+determines the worst count on each prescribed domain over its challenge
+field. The eight-site repetition code admits an explicit count at every
+radius (\cref{thm:mca-eight-repetition}). Closed-form thresholds across
+all prescribed domains remain open.
 
 \Cref{prop:systematic-cochain-distances} gives the distance comparison
 for the cochain projection above.

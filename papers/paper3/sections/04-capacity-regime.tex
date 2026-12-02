@@ -1,65 +1,17 @@
-\subsection{An explicit smooth large-field family}
+\subsubsection{A smooth family of rate 1/4}
 \label{sec:explicit-family}
 
-For \(u\in\mathbb N\), set
-\[
-  k_u=64\cdot2^u=2^{u+6},
-  \qquad
-  n_u=4k_u=256\cdot2^u=2^{u+8},
-  \qquad
-  q_u=3^{n_u}.
-\]
-Let \(\F_u=\mathbb F_{q_u}\).  Since the multiplicative group of a finite
-field is cyclic of order \(q_u-1\), it suffices to check
-\(n_u\mid(q_u-1)\).  Euler's theorem gives this directly:
-\[
-  \varphi(n_u)=\frac{n_u}{2},
-  \qquad
-  \gcd(3,n_u)=1,
-  \qquad
-  3^{n_u/2}\equiv1\pmod{n_u}.
-\]
-Squaring yields \(3^{n_u}\equiv1\pmod{n_u}\).  Thus
-\(\F_u^\times\) contains a subgroup \(H_u\) of order \(n_u\).  We take
-\(\mathcal L_u=H_u\) and
-\[
-  \mathcal C_u=\RS[\F_u,H_u,k_u].
-\]
-The evaluation length and degree bound are powers of two, the domain is a
-multiplicative subgroup, and the rate is exactly \(1/4\).  This is the
-standard smooth-domain condition for FFT-based Reed--Solomon codes
-\cite{arnonChiesaFenziYogev2024}, and it is the explicit family used in the
-quantitative statement.
+For \(u\ge0\) an integer, set \(k_u=64\cdot 2^u\), \(n_u=4k_u\),
+\(q_u=3^{n_u}\), and \(\F_u=\mathbb F_{q_u}\). Since \(n_u\) is a
+power of two, Euler's theorem gives \(3^{n_u/2}\equiv1\pmod{n_u}\).
+Thus \(n_u\mid(q_u-1)\), and the cyclic group \(\F_u^\times\) has a
+subgroup \(H_u\) of order \(n_u\). Take
+\(\mathcal L_u=H_u\) and \(\mathcal C_u=\RS[\F_u,H_u,k_u]\). This
+code has rate \(1/4\) and a smooth evaluation domain \cite{arnonChiesaFenziYogev2024}.
 
-\subsubsection{The list and MCA budgets}
-\label{sec:field-inequality}
-
-Fix \(\epsstar=2^{-128}\).  For the family above,
-\[
-  \binom{n_u}{k_u}\le 2^{n_u}.
-\]
-Moreover \(n_u\) is even and \(n_u/2\ge128\), so
-\[
-\begin{aligned}
-  q_u=3^{n_u}
-  &=(3^2)^{n_u/2}
-    =9^{n_u/2} \\
-  &\ge8^{n_u/2}
-    =2^{3n_u/2}
-    \ge2^{n_u+128}.
-\end{aligned}
-\]
-It follows that
-\[
-  \binom{n_u}{k_u}
-  \le 2^{-128}q_u
-  =\epsstar|\F_u|.
-\]
-
-Since \(\binom{n_u}{k_u+1}\le 2^{n_u}\) as well, the same field
-also satisfies the pair-MCA inequality
-\[
-  2^{128}\binom{n_u}{k_u+1}\le q_u.
-\]
-Both estimates use the exponential growth of the field size with the
-block length.
+Both \(\binom{n_u}{k_u}\) and \(\binom{n_u}{k_u+1}\) are at most
+\(2^{n_u}\). Both are therefore within the budget \(q_u/2^{128}\), since
+\(n_u/2\ge128\) gives
+\begin{equation}\label{sec:field-inequality}
+  q_u=9^{n_u/2}\ge 8^{n_u/2}=2^{3n_u/2}\ge2^{n_u+128}.
+\end{equation}

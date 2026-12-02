@@ -429,12 +429,10 @@ By \cref{eq:mca-diagonal-bad-set}, the bad set at every tested radius is
 The configured fixed scalar \(g\) has order \(4096\), so it is good for
 this particular payload.
 
-The order of choices matters. Given any prescribed nonzero
-\(\gamma_0\), the pair \((u,-\gamma_0^{-1}u)\) has scalar-coordinate and
-pair distance \((n-k)/n\) and folds to zero at \(\gamma_0\). The MCA
-probability bound applies to a uniform draw after the pair is fixed.
-A verifier using a fixed scalar needs a proof of goodness on its
-permitted pairs.
+For any prescribed \(\gamma_0\ne0\), the pair
+\((u,-\gamma_0^{-1}u)\) has \(d_C=d_P=(n-k)/n\) and folds to zero.
+Thus using a fixed scalar requires a goodness proof for the permitted
+pairs (\cref{sec:mca-challenge-order}).
 The diagonal payload already puts the unrestricted worst-case MCA error
 over \(\F_{12289}\) above \(2^{-128}\) at count radius zero. A smaller
 image has its own worst-case error. Implementing the extension-field
