@@ -1,6 +1,6 @@
 module
 
-public import Proximity.Capacity.ListSyndrome
+public import Proximity.Capacity.SupportTupleCount
 public import Proximity.Capacity.SubspaceAvoidance
 public import Proximity.ListDecoding.PhaseSplit
 
@@ -119,6 +119,69 @@ theorem not_vectorListSizeBound_iff_supportIntersection (P : Parameters F ι)
     (quotient_zero_iff additive) (codeSubmodule additive).mkQ_surjective r B
     (fun E small => P.quotientSyndrome_injOn hk hn E (small.trans radius)) few
 
+omit [Nonempty σ] in
+/-- At any field size, an oversized list at or below capacity is detected by
+the alternating rank sum for a family of exact supports. -/
+theorem not_vectorListSizeBound_iff_positiveTupleCount (P : Parameters F ι)
+    (hk : 0 < P.degreeBound) (hn : P.degreeBound ≤ P.length) (r B : ℕ)
+    (radius : r ≤ P.length - P.degreeBound) :
+    ¬ (P.vectorBlockCode σ).ListSizeBound r B ↔
+      ∃ E : Fin (B + 1) → Finset ι, Function.Injective E ∧ (∀ a, (E a).card ≤ r) ∧
+        0 < exactSupportTupleCount (P.quotientSyndrome hk) E (Fintype.card σ) := by
+  classical
+  let additive := (P.fAdditive_of_degreeBound_pos hk).toFAdditiveCode
+  have characterization := exists_list_violation_iff_exactSupports (σ := σ)
+    P.toBlockCode (P.quotientSyndrome hk) (quotient_zero_iff additive)
+    (codeSubmodule additive).mkQ_surjective r B
+    (fun E small => P.quotientSyndrome_injOn hk hn E (small.trans radius))
+  refine characterization.trans ?_
+  constructor
+  · rintro ⟨s, E, distinct, hits⟩
+    exact ⟨E, distinct, fun a => (hits a).1,
+      (exactSupportTupleCount_pos_iff σ _ _).mpr ⟨s, fun a => (hits a).2⟩⟩
+  · rintro ⟨E, distinct, small, positive⟩
+    obtain ⟨s, hits⟩ := (exactSupportTupleCount_pos_iff σ _ _).mp positive
+    exact ⟨s, E, distinct, fun a => ⟨small a, hits a⟩⟩
+
+omit [DecidableEq ι] [Nonempty σ] in
+open CapacityList in
+private theorem listBudget128_iff (P : Parameters F ι) (positive : 0 < P.length) (r : ℕ) :
+    FractionalListSizeBoundAt (P.vectorBlockCode σ) (relativeRadius (ι := ι) r)
+        (1 / 2 ^ 128) (Fintype.card F) ↔
+      (P.vectorBlockCode σ).ListSizeBound r (Fintype.card F / 2 ^ 128) := by
+  have integerBudget (c : ℕ) :
+      (c : ℝ) ≤ (1 / 2 ^ 128) * Fintype.card F ↔ c ≤ Fintype.card F / 2 ^ 128 := by
+    rw [one_div, inv_mul_eq_div, le_div_iff₀ (by positivity : (0 : ℝ) < 2 ^ 128)]
+    rw [Nat.le_div_iff_mul_le (by decide : 0 < (2 : ℕ) ^ 128)]
+    exact_mod_cast (Iff.rfl : c * 2 ^ 128 ≤ Fintype.card F ↔ c * 2 ^ 128 ≤ Fintype.card F)
+  unfold FractionalListSizeBoundAt ListSizeBound
+  simp only [ballCardAt_relativeRadius_eq_ballCard _ positive, integerBudget]
+
+open CapacityList in
+/-- The exact 128-bit rank-sum criterion for every prescribed finite RS
+domain, at all grid radii and every positive interleaving width. -/
+theorem fractionalListSizeBoundAt_128_iff_tupleCount (P : Parameters F ι)
+    (hk : 0 < P.degreeBound) (hn : P.degreeBound ≤ P.length) (r : ℕ) :
+    FractionalListSizeBoundAt (P.vectorBlockCode σ) (relativeRadius (ι := ι) r)
+        (1 / 2 ^ 128) (Fintype.card F) ↔
+      r ≤ P.length - P.degreeBound ∧
+        ¬ ∃ E : Fin (Fintype.card F / 2 ^ 128 + 1) → Finset ι,
+          Function.Injective E ∧ (∀ a, (E a).card ≤ r) ∧
+            0 < exactSupportTupleCount (P.quotientSyndrome hk) E (Fintype.card σ) := by
+  classical
+  by_cases radius : r ≤ P.length - P.degreeBound
+  · rw [P.listBudget128_iff (hk.trans_le hn)]
+    have test := P.not_vectorListSizeBound_iff_positiveTupleCount (σ := σ) hk hn r
+      (Fintype.card F / 2 ^ 128) radius
+    simpa only [radius, true_and, not_not] using not_congr test
+  · simp only [radius, false_and, iff_false]
+    intro safe
+    apply P.not_vectorFractionalListSizeBoundAt_nextShell (σ := σ) (ε := 1 / 2 ^ 128)
+      (by norm_num) hk (hk.trans_le hn) hn
+    exact fractionalListSizeBoundAt_antitone _ _ _ (relativeRadius_mono (by
+      change ¬ r ≤ Fintype.card ι - P.degreeBound at radius
+      omega)) safe
+
 open CapacityList in
 /-- The 128-bit fractional target at every count radius, for any supplied
 RS code of length less than `2^127` and any positive interleaving width. -/
@@ -143,15 +206,7 @@ theorem fractionalListSizeBoundAt_128_iff_supportIntersection (P : Parameters F 
           ((radius.trans (Nat.sub_le _ _)).trans_lt lengthBound) (by omega)
         _ = B * 2 ^ 128 := by rw [show (2 : ℕ) ^ 128 = 2 * 2 ^ 127 by decide]; ac_rfl
         _ ≤ q := Nat.div_mul_le_self _ _
-    have integerBudget (c : ℕ) : (c : ℝ) ≤ (1 / 2 ^ 128) * q ↔ c ≤ B := by
-      rw [one_div, inv_mul_eq_div, le_div_iff₀ (by positivity : (0 : ℝ) < 2 ^ 128)]
-      rw [Nat.le_div_iff_mul_le (by decide : 0 < (2 : ℕ) ^ 128)]
-      exact_mod_cast (Iff.rfl : c * 2 ^ 128 ≤ q ↔ c * 2 ^ 128 ≤ q)
-    have floorIff : FractionalListSizeBoundAt (P.vectorBlockCode σ) (relativeRadius (ι := ι) r)
-        (1 / 2 ^ 128) q ↔ (P.vectorBlockCode σ).ListSizeBound r B := by
-      unfold FractionalListSizeBoundAt ListSizeBound
-      simp only [ballCardAt_relativeRadius_eq_ballCard _ positiveLength, integerBudget]
-    rw [floorIff]
+    rw [P.listBudget128_iff positiveLength]
     have exactTest := P.not_vectorListSizeBound_iff_supportIntersection (σ := σ) hk hn r B radius few
     simpa only [radius, true_and, not_not] using not_congr exactTest
   · simp only [radius, false_and, iff_false]

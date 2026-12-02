@@ -46,9 +46,10 @@ domains the lower bound is attained at every possible error count.
 Below its certified count the pair's decoding list is empty. Over
 \(\mathbb F_q\), the largest list at \(R=n-k\) errors has exactly
 \(\binom nk\) members at every positive width \(m\). At \(R+1\)
-errors the list around zero contains at least \(q^m\). For \(n<2^{127}\),
-finite support ranks determine the first count exceeding the list budget
-\(\lfloor q/2^{128}\rfloor\). On multiplicative
+errors the list around zero contains at least \(q^m\). For each prescribed
+domain and positive width, inclusion--exclusion on support intersections
+gives the first count exceeding \(\lfloor q/2^{128}\rfloor\).
+On multiplicative
 cosets, locator coefficients and support packing bound the largest list
 at \(R-s\) errors within a factor depending only on \(s\) and subgroup
 index for \(1\le s\le R/2\). At \(s=1\) it lies in \([A,2A)\),

@@ -410,9 +410,12 @@ Full projective reconstruction and metric & Lean-proved, auxiliary &
 \end{longtable}
 \endgroup
 
-For an arbitrary prescribed domain of length below \(2^{127}\),
-\lean{Proximity/Capacity/SupportRank} proves the finite rank criterion
-for the \(2^{-128}\) list threshold. The shorter enumeration in
+\lean{Proximity/Capacity/SupportTupleCount} counts the tuples avoiding
+a family of deletions by inclusion--exclusion.
+\lean{Proximity/Capacity/SupportRank} specializes
+\cref{prop:list-tuple-count} to the \(2^{-128}\) list threshold on
+every prescribed domain and proves the simpler deletion test for
+\(n<2^{127}\). The shorter enumeration in
 \cref{thm:list-support-ranks} and the four-fiber construction in
 \cref{sec:appendix-list-two} are manuscript arguments. For pair MCA the marked-support rank test
 is formalized at all lengths. Uniform closed-form evaluations across

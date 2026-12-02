@@ -140,9 +140,11 @@ $(5,6)$ for $[16,4]$ over $\mathbb F_{17^{32}}$ and $(6,7)$ for
 $[16,1]$ over $\mathbb F_{8737^{10}}$.
 [Residual thresholds](../../lean/Proximity/MCA/ResidualThresholds.lean)
 
-The support-rank test determines the exact 128-bit list threshold for
-each prescribed domain of length below `2^127`, at every positive width.
-Lean proves the support criterion and budget specialization. The manuscript
+An alternating sum of intersection ranks counts the width-`m` syndrome
+tuples that realize a chosen family of exact supports. Positivity detects
+lists exceeding a given budget at any finite field size. For the 128-bit
+target this determines every count on each prescribed domain. Below length
+`2^127` a simpler deletion test suffices. The manuscript
 proves a shortened rank enumeration and the half-rate subgroup crossing
 at budget two. [Support ranks](../../lean/Proximity/Capacity/SupportRank.lean)
 
@@ -292,7 +294,7 @@ the coding bound for a pair fixed before a fresh uniform challenge.
 | Close-reading question | Where to check | Evidence |
 |---|---|---|
 | What can a pair certify before sampling a challenge? | §4, polynomial agreement | The best certified count equals the true error count through half the minimum distance. The completeness and sharpness proofs are in the canonical Lean development. |
-| Which list statements hold for each prescribed code? | §5, universal capacity-grid equality and support-rank threshold test | The coding entry includes the exact list size at `n-k` errors. A separate Lean proof gives the finite rank criterion for the 128-bit threshold when `n < 2^127`. The manuscript proves the shortened enumeration. |
+| Which list statements hold for each prescribed code? | §5, universal capacity-grid equality and support-rank threshold test | The coding entry includes the exact list size at `n-k` errors. Lean proves the tuple-count criterion at any length and the shorter deletion test for `n < 2^127`. The manuscript proves the shortened enumeration. |
 | How does the cover give the worst MCA count? | §6.9, marked support intersections | Each surviving scalar occurs on a common received line. Theorem 6.10 evaluates every 128-bit budget on the eight-site repetition code. |
 | Where do the two concrete thresholds diverge? | §§5–6, sixteen-site example | On the half-rate subgroup over $\mathbb F_{17^{32}}$, the list crossing is $(5,6)$ and the pair-MCA crossing is $(3,4)$. Lean proves both. The public coding entry selects the MCA crossing. |
 | What transfers to the cochain? | §7, Proposition 7.4 and §7.5 | The application entry checks the modular distances and the 4,096-site payload. A separate Lean proof gives the full Hodge residual bound with zero exact components, preserved error support, fewer than half the minimum distance in error sites and a sitewise energy bound. |

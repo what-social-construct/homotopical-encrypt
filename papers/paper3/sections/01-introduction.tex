@@ -136,9 +136,10 @@ thresholds for four length-\(64\) codes with published MCA thresholds
 (\cref{sec:jo-paired-thresholds}). The triple-union bound gives further
 exact MCA crossings at half and eighth rate
 (\cref{cor:mca-triple-union-target}).
-\Cref{thm:list-support-ranks} determines the list threshold for each supplied
-code of length below \(2^{127}\) at the \(2^{-128}\) target by a finite
-rank computation when \(q\ge2^{128}\). Smaller fields admit no safe
+\Cref{prop:list-tuple-count} determines the list threshold on each supplied
+domain at every positive width by counting tuples of syndromes. For
+\(n<2^{127}\) and \(q\ge2^{128}\), \cref{thm:list-support-ranks} gives a
+shorter rank test at the \(2^{-128}\) target. Smaller fields admit no safe
 radius. In the range emphasized by Arnon, Boneh and Fenzi,
 \(k\le2^{40}\) and \(q<2^{256}\) at rates \(1/2,1/4,1/8,1/16\), so
 \(n\le16k\le2^{44}\) \cite[Section~1]{arnonBonehFenzi2026}.
