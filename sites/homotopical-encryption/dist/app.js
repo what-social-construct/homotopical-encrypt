@@ -24,10 +24,17 @@ function make(tag, text, className) {
   if(className)node.className=className;
   return node;
 }
-function homotopyPrimerLink(){
-  const link=make("a","Open the homotopy primer","text-link primer-link");
-  link.href="#homotopy-primer";
-  return link;
+function primerLink(term){
+  if(term==="homotopy"){
+    const link=make("a","Open the homotopy primer","text-link primer-link");
+    link.href="#homotopy-primer";
+    return link;
+  }
+  if(term==="sheaf"||term==="cochain"){
+    const link=make("a","Open the sheaf primer","text-link primer-link");
+    link.href="#background";
+    return link;
+  }
 }
 for(const [key,item] of Object.entries(terms)){
   const details=make("details");
@@ -35,7 +42,8 @@ for(const [key,item] of Object.entries(terms)){
   const plus=make("i",null,"plus");plus.setAttribute("aria-hidden","true");summary.append(plus);
   details.append(summary,make("p",item.body));
   const link=make("a","Read the source","text-link");link.href=item.source;details.append(link);
-  if(key==="homotopy")details.append(homotopyPrimerLink());
+  const related=primerLink(key);
+  if(related)details.append(related);
   byId("terms-list").append(details);
 }
 
@@ -72,7 +80,8 @@ document.querySelectorAll(".paragraph").forEach(para=>{
       close.addEventListener("click",()=>closeTerm(true));
       const link=make("a","Read the source","text-link");link.href=def.source;
       panel.replaceChildren(title,make("p",def.body),link,close);
-      if(button.dataset.term==="homotopy")panel.insertBefore(homotopyPrimerLink(),link);
+      const related=primerLink(button.dataset.term);
+      if(related)panel.insertBefore(related,link);
       button.setAttribute("aria-expanded","true");panel.hidden=false;positionTerm();
       if(button.matches(":focus-visible"))close.focus({preventScroll:true});
     });
@@ -99,20 +108,21 @@ for(const [id, module, entry] of [
 }
 function revealTarget(hash=location.hash){
   const target=byId(hash.slice(1));
-  if(target?.matches("details"))target.open=true;
-  if(target?.id==="background")target.querySelector("details").open=true;
+  if(target?.matches("details")){
+    target.open=true;
+    return target;
+  }
 }
 window.addEventListener("hashchange",()=>revealTarget());
 document.addEventListener("click",event=>{
   const link=event.target.closest('a[href^="#"]');
   if(!link||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-  const hash=link.getAttribute("href");
-  revealTarget(hash);
+  const details=revealTarget(link.hash);
   const menu=link.closest(".mobile-menu");
   if(menu)menu.open=false;
-  if(hash==="#homotopy-primer"){
+  if(details){
     closeTerm();
-    byId("homotopy-primer").querySelector("summary").focus({preventScroll:true});
+    requestAnimationFrame(()=>details.querySelector("summary").focus({preventScroll:true}));
   }
 });
 revealTarget();

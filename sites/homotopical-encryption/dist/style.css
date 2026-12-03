@@ -49,7 +49,16 @@
 .chapter-links a{color:var(--teal);text-underline-offset:3px}
 .figure-credit{display:inline-block;margin-top:.6rem;font-size:.9rem}
 .figure-ref{color:var(--teal);text-decoration-line:underline;text-decoration-thickness:1px;text-underline-offset:.19em}
-.abstract-image{margin:10px 0 21px;color:var(--ink)}
+.abstract-examples {
+  display: grid;
+  gap: .5rem;
+  margin: .8rem 0 1.75rem;
+}
+.abstract-examples > details { margin: 0; min-width: 0 }
+.abstract-examples .disclosure > summary { padding: .6rem .85rem; gap: .7rem }
+.abstract-examples .disclosure > summary strong { font-size: 1.2rem }
+.abstract-examples .disclosure > summary .small-cap { margin-bottom: 2px }
+.abstract-image{color:var(--ink)}
 .abstract-image summary{width:fit-content;color:var(--teal);font-size:1rem;font-weight:600;cursor:pointer}
 .abstract-image figure{margin:.75rem 0 0;max-width:37rem;border:1px solid var(--line);border-radius:7px;background:#fffefa;overflow:hidden}
 .abstract-image img{display:block;width:100%;height:auto;background:#f5f8f1}
