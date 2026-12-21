@@ -11,7 +11,7 @@ from dispatch import Context, Route, SIZE, check, read
 import follow
 from live import KEYS, run
 from peer import CERT, MAX_FRAME, MAX_LOG, PEERS, PHASES, QC_SIZE, endpoints, proposal_scope, u64
-from rejoin_report import analyze, ballot_hashes, expected_state, messages, record
+from rejoin_report import ACTIVE, analyze, ballot_hashes, expected_state, messages, record
 from routed_recovery import checked_pair
 from recovery import retained, stamp
 import routed

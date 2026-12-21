@@ -174,6 +174,49 @@ class StaleTest(unittest.TestCase):
         self.assertIn(b"advance retry changed candidates", bad.stderr)
         self.assertEqual(stale._files(root), before)
 
+    def test_compare_guarded_votes_with_both_archived_pairs(self):
+        # Exercise the live comparison with real signers and synthetic ledger
+        # objects. The funded run independently checks the objects in Lean.
+        with patch.dict(os.environ, VERTRA_ZK=os.getenv("VERTRA_ZK", "vertra-zk")):
+            from restart_station import compare_stores
+        with stale._workspace() as root, stale._workspace() as work:
+            first_height(root)
+            admit_second_height(root)
+            voters = stale._peers(root, PIN.hex(), 2, work)
+            for p in voters[1:]:
+                p.advance(1)
+            proof = b""
+            for phase in (0, 1):
+                for p in voters[1:]:
+                    p.cast(phase, 1, proof)
+                    voters[1].votes[phase][p.id] = p.votes[phase][p.id]
+                proof = voters[1].quorum(phase, 1)
+            prevote = voters[1].quorum(0, 1)
+            blocks = [dict(round=str(r)) for r in (6, 1)]
+            for p in voters:
+                p.finish(1, 1, prevote, proof)
+                home = root / f"v{p.id}"
+                ledger = home / "store"
+                (ledger / "objects").mkdir(parents=True)
+                (home / "receipt-2.json").write_text(json.dumps({"scope": peer.digest(p.scope).hex()}))
+                (home / "events-2.jsonl").write_bytes(p.events.read_bytes())
+                for height, row in enumerate(blocks, 1):
+                    for field in ("history", "checkpoint"):
+                        data = f"{height}-{field}".encode()
+                        row[field] = peer.digest(data).hex()
+                        (ledger / "objects" / row[field]).write_bytes(data)
+                    decision = p.node / f"decision-{height}"
+                    pv, pc = [(decision / (name + ".qc")).read_bytes() for name in peer.PHASES]
+                    pair = b"".join(bytes([1, b]) for b in pv) + b"\0" + pc
+                    (ledger / (row["history"] + ".rounds")).write_bytes(pair)
+                (ledger / "public-history").write_bytes(bytes.fromhex(blocks[1]["history"]))
+            result = compare_stores(root, PIN.hex(), *blocks)
+            self.assertEqual([row["status"]["id"] for row in result["active"]], [1, 2, 3])
+            self.assertEqual(result["active"][-1]["ballots"][0], peer.digest(prevote[-65:]).hex())
+            (root / "v3/node/lock-2-1-1.qc").write_bytes(proof)
+            with self.assertRaisesRegex(ValueError, "different retained lock"):
+                compare_stores(root, PIN.hex(), *blocks)
+
     def test_rejects_old_reports_and_rewrapped_vote_without_reservations(self):
         before = stale._files(self.root)
         with ThreadPoolExecutor(max_workers=1) as pool:
