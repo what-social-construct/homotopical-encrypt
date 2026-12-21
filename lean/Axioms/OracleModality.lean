@@ -5,6 +5,7 @@ public import Axioms.Foundation
 public import Axioms.Heyting
 public import Axioms.ZKP
 public import Axioms.SpectralBounds
+public import Axioms.SpectralV1
 public import Axioms.StageAdmissibility
 
 @[expose] public section
@@ -100,8 +101,8 @@ universe u
 -/
 inductive SpectralJudgment
   | InBounds    -- gap ∈ [1/√2, 2√2]: valid block producer
-  | Boundary    -- gap at or within ε of bound: UNDETERMINED
-  | OutOfBounds -- gap outside Tsirelson range: reject
+  | Boundary    -- outside the closed window but within ε: hold
+  | OutOfBounds -- farther outside the window: reject
   deriving DecidableEq, Repr
 
 /-- Node-side operational action induced by an oracle spectral verdict. -/
@@ -147,6 +148,7 @@ structure OracleQuery where
   spectral_gap : ℝ
   betti        : ℤ × ℤ × ℤ
   id_commit    : Fin 32 → UInt8   -- 32-byte Hodge-projected identity commitment
+  topology_hash : Fin 32 → UInt8  -- independently supplied snapshot name
 
 /--
   Answer type: what the Oracle sends back.
@@ -543,18 +545,138 @@ theorem restrictionWellFormed_all (S : FiniteSheafSetup) (u v : ℕ) :
 -- ============================================================================
 
 /--
-  The oracle predicate P induced by the Tsirelson bounds.
-  An answer is valid for a query iff:
-    1. The identity_hash is consistent with the query commitment.
-    2. The spectral_judgment correctly reflects the gap.
-    3. The betti numbers are preserved.
+Deterministic real-valued policy. The closed window takes priority.
+1) InBounds if TsirelsonPredicate holds.
+2) Boundary if near either protocol bound (within ε).
+3) OutOfBounds otherwise.
 -/
+noncomputable def decideSpectralJudgment (gap eps : ℝ) : SpectralJudgment := by
+  classical
+  by_cases hIn : TsirelsonPredicate gap
+  · exact SpectralJudgment.InBounds
+  · by_cases hBd : NearTsirelsonBoundary gap eps
+    · exact SpectralJudgment.Boundary
+    · exact SpectralJudgment.OutOfBounds
+
+theorem decideSpectralJudgment_inBounds {gap eps : ℝ}
+    (hIn : TsirelsonPredicate gap) :
+    decideSpectralJudgment gap eps = SpectralJudgment.InBounds := by
+  classical
+  unfold decideSpectralJudgment
+  simp [hIn]
+
+theorem decideSpectralJudgment_boundary {gap eps : ℝ}
+    (hIn : ¬ TsirelsonPredicate gap)
+    (hBd : NearTsirelsonBoundary gap eps) :
+    decideSpectralJudgment gap eps = SpectralJudgment.Boundary := by
+  classical
+  unfold decideSpectralJudgment
+  simp [hIn, hBd]
+
+theorem decideSpectralJudgment_outOfBounds {gap eps : ℝ}
+    (hIn : ¬ TsirelsonPredicate gap)
+    (hBd : ¬ NearTsirelsonBoundary gap eps) :
+    decideSpectralJudgment gap eps = SpectralJudgment.OutOfBounds := by
+  classical
+  unfold decideSpectralJudgment
+  simp [hIn, hBd]
+
+namespace SpectralV1
+
+/-- Exact calibration of one grid step. -/
+noncomputable def tick : ℝ := Real.sqrt 2 / 200
+
+noncomputable def gap (ticks : ℕ) : ℝ := ticks * tick
+
+noncomputable def classify (value : ℝ) : SpectralJudgment :=
+  decideSpectralJudgment value tick
+
+theorem classify_inBounds_iff (value : ℝ) :
+    classify value = .InBounds ↔ TsirelsonPredicate value := by
+  by_cases h : TsirelsonPredicate value
+  · exact iff_of_true (decideSpectralJudgment_inBounds h) h
+  · refine iff_of_false ?_ h
+    unfold classify
+    by_cases hNear : NearTsirelsonBoundary value tick
+    · rw [decideSpectralJudgment_boundary h hNear]
+      decide
+    · rw [decideSpectralJudgment_outOfBounds h hNear]
+      decide
+
+private theorem gap_le_gap (m n : ℕ) : gap m ≤ gap n ↔ m ≤ n := by
+  have h : 0 < tick := by unfold tick; positivity
+  rw [gap, gap, mul_le_mul_iff_left₀ h]
+  norm_cast
+
+private theorem near_iff (m n : ℕ) :
+    |gap m - gap n| ≤ tick ↔ n ≤ m + 1 ∧ m ≤ n + 1 := by
+  have succ (k : ℕ) : gap (k + 1) = gap k + tick := by
+    simp [gap, add_mul]
+  rw [abs_le, ← gap_le_gap n (m + 1), ← gap_le_gap m (n + 1), succ, succ]
+  constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
+
+/-- All integer inputs agree with the real oracle policy, including both
+    endpoints and both exterior tolerance thresholds. -/
+theorem judgment_eq_classify (ticks : ℕ) :
+    judgment ticks = judgmentToHeyting3 (classify (gap ticks)) := by
+  have lower : povSpectralLower = gap 100 := by
+    norm_num [povSpectralLower, gap, tick]
+    ring
+  have upper : povSpectralUpper = gap 400 := by
+    norm_num [povSpectralUpper, gap, tick]
+    ring
+  have inside : TsirelsonPredicate (gap ticks) ↔ 100 ≤ ticks ∧ ticks ≤ 400 := by
+    rw [TsirelsonPredicate, SpectralGapInPoVBounds, lower, upper, gap_le_gap, gap_le_gap]
+  unfold judgment classify
+  split
+  · rename_i h
+    rw [decideSpectralJudgment_inBounds (inside.mpr h)]
+    rfl
+  · rename_i h
+    have outside := mt inside.mp h
+    have near : NearTsirelsonBoundary (gap ticks) tick ↔ ticks = 99 ∨ ticks = 401 := by
+      rw [NearTsirelsonBoundary, NearPoVSpectralBoundary, lower, upper, near_iff, near_iff]
+      omega
+    split
+    · rename_i h'
+      rw [decideSpectralJudgment_boundary outside (near.mpr h')]
+      rfl
+    · rename_i h'
+      rw [decideSpectralJudgment_outOfBounds outside (mt near.mp h')]
+      rfl
+
+end SpectralV1
+
+/-- Agreement with the supplied vertex, topology, identity, Betti numbers
+    and the single V1 verdict. Authenticating the query and obtaining its
+    spectral gap are separate obligations at the runtime boundary. -/
 def OraclePredicate (q : OracleQuery) (a : OracleAnswer) : Prop :=
   a.vertex_id = q.vertex_id
   ∧ a.betti = q.betti
-  ∧ (∀ i, a.identity_hash i = q.id_commit i)
-  ∧ (TsirelsonPredicate q.spectral_gap ↔ a.spectral_judgment = SpectralJudgment.InBounds
-                                         ∨ a.spectral_judgment = SpectralJudgment.Boundary)
+  ∧ a.identity_hash = q.id_commit
+  ∧ a.topology_hash = q.topology_hash
+  ∧ a.spectral_judgment = SpectralV1.classify q.spectral_gap
+
+/-- The real specification has an answer for every query. -/
+noncomputable def canonicalAnswer (q : OracleQuery) : OracleAnswer where
+  vertex_id := q.vertex_id
+  betti := q.betti
+  identity_hash := q.id_commit
+  topology_hash := q.topology_hash
+  spectral_judgment := SpectralV1.classify q.spectral_gap
+
+theorem canonicalAnswer_checked (q : OracleQuery) :
+    OraclePredicate q (canonicalAnswer q) :=
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The executable verifier agrees with every checked answer at the supplied
+    tick count. The oracle answer may correctly report any of the three values. -/
+theorem OraclePredicate.verify_iff {q : OracleQuery} {a : OracleAnswer}
+    (h : OraclePredicate q a) {ticks : ℕ} (hg : q.spectral_gap = SpectralV1.gap ticks)
+    (claimed : Heyting3) :
+    SpectralV1.verify ticks claimed = true ↔
+      claimed = judgmentToHeyting3 a.spectral_judgment := by
+  rw [SpectralV1.verify_iff, SpectralV1.judgment_eq_classify, h.2.2.2.2, hg]
 
 /--
   The oracle modality: a proposition A is oracle-forced if, given any valid
@@ -580,9 +702,8 @@ theorem oracleForced_idempotent {A : Prop} :
 -- ============================================================================
 
 /--
-  η₁ (Python → Oracle): the Oracle is the first natural transformation.
-  Axiom: given a query satisfying Foundation preconditions, the Oracle
-  produces a valid answer (oracle predicate holds).
+  η₁ specifies which answers are correct for each supplied query.
+  The construction below is total and gives a unique judgment.
 -/
 structure OracleEta1 where
   /-- Oracle is total: every valid query has an answer. -/
@@ -592,15 +713,20 @@ structure OracleEta1 where
     OraclePredicate q a →
     (a.spectral_judgment = SpectralJudgment.InBounds →
       TsirelsonPredicate q.spectral_gap)
-  /-- Oracle is deterministic on judgment for InBounds. -/
+  /-- All checked answers to a query give the same judgment. -/
   JudgmentDeterminism : ∀ (q : OracleQuery) (a₁ a₂ : OracleAnswer),
     OraclePredicate q a₁ → OraclePredicate q a₂ →
-    a₁.spectral_judgment = SpectralJudgment.InBounds →
-    a₂.spectral_judgment = SpectralJudgment.InBounds
+    a₁.spectral_judgment = a₂.spectral_judgment
+
+theorem canonicalEta1 : OracleEta1 where
+  Total q := ⟨canonicalAnswer q, canonicalAnswer_checked q⟩
+  BoundConsistency q _ h hIn :=
+    (SpectralV1.classify_inBounds_iff q.spectral_gap).mp (h.2.2.2.2.symm.trans hIn)
+  JudgmentDeterminism _ _ _ h₁ h₂ := h₁.2.2.2.2.trans h₂.2.2.2.2.symm
 
 /--
-  η₂ (Oracle → Rust node): the node applies the second natural transformation.
-  Axiom: a valid oracle answer implies consensus admissibility at the node gate.
+  η₂ describes the gate on the reported verdict. A correctly reported
+  out-of-bounds value still requires rejection.
 -/
 structure OracleEta2 where
   /-- Consensus admissibility predicate at the node gate. -/
@@ -614,12 +740,11 @@ structure OracleEta2 where
   RejectsOutOfBounds : ∀ (a : OracleAnswer),
     a.spectral_judgment = SpectralJudgment.OutOfBounds →
     ¬ ConsensusAdmissible a
-  /-- Identity hash is stable: same vertex + same commitment → same hash. -/
-  IdentityHashStable : ∀ (a₁ a₂ : OracleAnswer),
-    a₁.vertex_id = a₂.vertex_id →
-    (∀ i, a₁.topology_hash i = a₂.topology_hash i) →
-    a₁.betti = a₂.betti →
-    ∀ i, a₁.identity_hash i = a₂.identity_hash i
+  /-- Stability follows from checked answers at the same commitment.
+      A topology or vertex alone does not pin an identity. -/
+  IdentityHashStable : ∀ (q₁ q₂ : OracleQuery) (a₁ a₂ : OracleAnswer),
+    OraclePredicate q₁ a₁ → OraclePredicate q₂ a₂ →
+    q₁.id_commit = q₂.id_commit → a₁.identity_hash = a₂.identity_hash
 
 -- ============================================================================
 -- LAWVERE-TIERNEY TOPOLOGY / PUBLIC HEYTING JUDGMENT
@@ -702,44 +827,7 @@ theorem classifier_gate_heyting_consistent
       ↔ judgmentToHeyting3 (classify gap) ≠ Heyting3.Invalid := by
   simpa using blockAccepted_iff_not_invalid_sheafified (classify gap)
 
-/--
-Deterministic spectral verdict procedure (constructive policy):
-1) InBounds if TsirelsonPredicate holds.
-2) Boundary if near either protocol bound (within ε).
-3) OutOfBounds otherwise.
--/
-noncomputable def decideSpectralJudgment (gap eps : ℝ) : SpectralJudgment := by
-  classical
-  by_cases hIn : TsirelsonPredicate gap
-  · exact SpectralJudgment.InBounds
-  · by_cases hBd : NearTsirelsonBoundary gap eps
-    · exact SpectralJudgment.Boundary
-    · exact SpectralJudgment.OutOfBounds
-
-theorem decideSpectralJudgment_inBounds {gap eps : ℝ}
-    (hIn : TsirelsonPredicate gap) :
-    decideSpectralJudgment gap eps = SpectralJudgment.InBounds := by
-  classical
-  unfold decideSpectralJudgment
-  simp [hIn]
-
-theorem decideSpectralJudgment_boundary {gap eps : ℝ}
-    (hIn : ¬ TsirelsonPredicate gap)
-    (hBd : NearTsirelsonBoundary gap eps) :
-    decideSpectralJudgment gap eps = SpectralJudgment.Boundary := by
-  classical
-  unfold decideSpectralJudgment
-  simp [hIn, hBd]
-
-theorem decideSpectralJudgment_outOfBounds {gap eps : ℝ}
-    (hIn : ¬ TsirelsonPredicate gap)
-    (hBd : ¬ NearTsirelsonBoundary gap eps) :
-    decideSpectralJudgment gap eps = SpectralJudgment.OutOfBounds := by
-  classical
-  unfold decideSpectralJudgment
-  simp [hIn, hBd]
-
-/-- Constructive Boolean checker for oracle answer validity. -/
+/-- Boolean specification over real queries. Use `SpectralV1.verify` for tick inputs. -/
 noncomputable def oracleAnswerWellFormed (q : OracleQuery) (a : OracleAnswer) : Bool := by
   classical
   exact if OraclePredicate q a then true else false
@@ -756,17 +844,8 @@ theorem oracleAnswerWellFormed_true_iff (q : OracleQuery) (a : OracleAnswer) :
 def CanonicalConsensusAdmissible (a : OracleAnswer) : Prop :=
   blockAccepted a.spectral_judgment = true
 
-/--
-Constructive η₂ instance from executable admissibility plus a supplied
-identity-hash stability hypothesis.
--/
-def canonicalEta2
-  (hStable :
-    ∀ (a₁ a₂ : OracleAnswer),
-      a₁.vertex_id = a₂.vertex_id →
-      (∀ i, a₁.topology_hash i = a₂.topology_hash i) →
-      a₁.betti = a₂.betti →
-      ∀ i, a₁.identity_hash i = a₂.identity_hash i) : OracleEta2 where
+/-- The node gate admits held evidence for retry. -/
+def canonicalEta2 : OracleEta2 where
   ConsensusAdmissible := CanonicalConsensusAdmissible
   AcceptsInBoundsOrBoundary := by
     intro a h
@@ -778,20 +857,57 @@ def canonicalEta2
     intro a hOut
     unfold CanonicalConsensusAdmissible
     simp [blockAccepted, hOut]
-  IdentityHashStable := hStable
+  IdentityHashStable _ _ _ _ h₁ h₂ hc :=
+    h₁.2.2.1.trans (hc.trans h₂.2.2.1.symm)
+
+/-- A pinned registry selects at most one active commitment per epoch and
+    vertex. The caller supplies the expected epoch independently of the answer. -/
+abbrev OracleRegistry := ℕ → ℕ → Option (Fin 32 → UInt8)
+
+def OracleRegistry.Checked (registry : OracleRegistry) (epoch : ℕ)
+    (q : OracleQuery) (a : OracleAnswer) : Prop :=
+  registry epoch q.vertex_id = some q.id_commit ∧ OraclePredicate q a
+
+theorem OracleRegistry.same_epoch_stable {registry : OracleRegistry} {epoch : ℕ}
+    {q₁ q₂ : OracleQuery} {a₁ a₂ : OracleAnswer}
+    (h₁ : registry.Checked epoch q₁ a₁) (h₂ : registry.Checked epoch q₂ a₂)
+    (hv : q₁.vertex_id = q₂.vertex_id) : a₁.identity_hash = a₂.identity_hash := by
+  apply canonicalEta2.IdentityHashStable q₁ q₂ a₁ a₂ h₁.2 h₂.2
+  exact Option.some.inj (h₁.1.symm.trans (hv ▸ h₂.1))
+
+/-- A newly pinned commitment invalidates a response made with the old one. -/
+theorem OracleRegistry.rotated_rejects_old {registry : OracleRegistry} {epoch : ℕ}
+    {q : OracleQuery} {a : OracleAnswer} {newKey : Fin 32 → UInt8}
+    (hp : registry epoch q.vertex_id = some newKey) (hne : newKey ≠ q.id_commit) :
+    ¬ registry.Checked epoch q a :=
+  fun h => hne (Option.some.inj (hp.symm.trans h.1))
+
+/-- Only the fields compared at this gate. The complete attestation also
+    names a vertex and topology. Equality here is not transcript privacy. -/
+structure OracleGateView where
+  identity : Fin 32 → UInt8
+  betti : ℤ × ℤ × ℤ
+  judgment : Heyting3
+
+def OracleAnswer.gateView (a : OracleAnswer) : OracleGateView :=
+  ⟨a.identity_hash, a.betti, judgmentToHeyting3 a.spectral_judgment⟩
+
+theorem checked_gateView_eq {q₁ q₂ : OracleQuery} {a₁ a₂ : OracleAnswer}
+    (h₁ : OraclePredicate q₁ a₁) (h₂ : OraclePredicate q₂ a₂)
+    (hc : q₁.id_commit = q₂.id_commit) (hg : q₁.spectral_gap = q₂.spectral_gap)
+    (hb : q₁.betti = q₂.betti) : a₁.gateView = a₂.gateView := by
+  unfold OracleAnswer.gateView
+  rw [canonicalEta2.IdentityHashStable q₁ q₂ a₁ a₂ h₁ h₂ hc,
+    h₁.2.1, hb, h₂.2.1, h₁.2.2.2.2, hg, h₂.2.2.2.2]
 
 -- ============================================================================
--- §5  PIPELINE COMPOSITION AXIOM
+-- §5  PIPELINE COMPOSITION
 -- ============================================================================
 
 /--
-  The full oracle pipeline composes:
-    Python witness (Foundation) → Oracle attestation (η₁) → Node enforcement (η₂)
-
-  Axiom: if Foundation is well-formed and the Oracle is η₁-valid and
-  the node gate is η₂-valid, then the pipeline is sound:
-  any in-bounds spectral gap flowing through the pipeline implies
-  consensus admissibility.
+  The pipeline composes a supplied query, a checked answer (η₁) and
+  gate enforcement (η₂). This is a contract for classification, not an
+  attestation that the submitted gap came from a particular geometry.
 -/
 structure OraclePipeline where
   η₁ : OracleEta1
@@ -803,13 +919,26 @@ structure OraclePipeline where
       OraclePredicate q a ∧
       a.spectral_judgment = SpectralJudgment.InBounds ∧
       blockAccepted a.spectral_judgment = true
-  /-- Exact sequence: ker(η) is private; public image is commitment only. -/
+  /-- Two queries can require distinct attestations and still agree on
+      the gate observation. The historical field name refers to this projection. -/
   PrivacyExactSequence : ∀ (q₁ q₂ : OracleQuery),
-    (∀ i, q₁.id_commit i = q₂.id_commit i) →
+    q₁.id_commit = q₂.id_commit →
     q₁.spectral_gap = q₂.spectral_gap →
     q₁.betti = q₂.betti →
-    ∃ (a : OracleAnswer),
-      OraclePredicate q₁ a ∧ OraclePredicate q₂ a
+    ∃ a₁ a₂, OraclePredicate q₁ a₁ ∧ OraclePredicate q₂ a₂ ∧ a₁.gateView = a₂.gateView
+
+/-- Inhabits all three oracle contracts without a stability assumption. -/
+def canonicalPipeline : OraclePipeline where
+  η₁ := canonicalEta1
+  η₂ := canonicalEta2
+  PipelineSoundness q h := by
+    have hv : (canonicalAnswer q).spectral_judgment = .InBounds :=
+      (SpectralV1.classify_inBounds_iff q.spectral_gap).mpr h
+    exact ⟨canonicalAnswer q, canonicalAnswer_checked q, hv, by rw [hv]; rfl⟩
+  PrivacyExactSequence q₁ q₂ hc hg hb :=
+    ⟨canonicalAnswer q₁, canonicalAnswer q₂, canonicalAnswer_checked q₁,
+      canonicalAnswer_checked q₂,
+      checked_gateView_eq (canonicalAnswer_checked q₁) (canonicalAnswer_checked q₂) hc hg hb⟩
 
 /-- A pipeline is well-formed if PipelineSoundness holds. -/
 abbrev OraclePipelineWellFormed (O : OraclePipeline) : Prop :=

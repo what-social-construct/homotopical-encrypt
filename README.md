@@ -148,11 +148,119 @@ lake build
 
 To run the local chain, use the [ledger walkthrough](lean/Protocol/Storage/PublicStack/LocalChain.md).
 The [Rust wallet](runtime/hcp-wallet/) seals a message using fresh sign bits.
-The Lean runner checks each transfer and stores its ciphertext and proof packet by SHA-256.
-The recipient can recover the message from the archived bytes after a restart.
+The Lean runner checks the same public ciphertext profile at intake and replay.
+The recipient can resolve an output to its SHA-256 address, fetch the verified
+encrypted bytes by that address and open them with the private wallet key.
+For a private read, the recipient downloads the complete pinned history and
+selects a ciphertext offline. The storage request contains only the history pin.
+The same walkthrough includes delivery through three local processes, with
+Ed25519 signatures checked at each handoff. A receiver can replay the delivered
+history into its own store and append the next transfer from the verified tip.
 From the repository root, `sh scripts/check_local_chain.sh` exercises two transfers and
 checks the Rust encoding against Lean. This local profile uses deterministic test
 authorization and proof verifiers.
+
+For the [Paper 2 validator example](runtime/vertra-validator/README.md), run
+`sh scripts/check_vertra_validator.sh` from the repository root. Four keys
+form a pinned development committee. Three signers reproduce the seven-unit
+transition, hold it at a boundary reading and certify a later valid round.
+A replica rechecks the bounded Groth16 owner proof and detached Ed25519 votes
+after [loopback delivery over two approved routes](runtime/vertra-network/README.md).
+The example uses a local setup and public test witness.
+
+Run `sh scripts/check_vertra_consensus.sh` for the [two-phase fault
+test](runtime/vertra-consensus/README.md). Alice authorizes two competing
+spends. Four equal-weight validators encounter a missing proposer, a 2–2
+partition and an interrupted precommit. Three validators eventually agree
+on Carol's spend. Lean [replays the signed votes](lean/Protocol/Consensus/RoundReplay.lean)
+and a fresh replica checks both quorums and the full ledger checkpoint.
+The test schedules delivery and timeouts at one height.
+
+Run `sh scripts/check_vertra_consensus.sh --live` for **two successive
+payments**. Four loopback peers set their own timers and vote on the
+transitions each validator checked. Alice pays Carol, then Carol spends
+the newly certified output to Bob. A missing cell holds a validator
+until another authenticated mirror supplies it. A fresh replica checks
+both heights and the wallet opens the recovered cell offline.
+[Prefix agreement](lean/Protocol/Consensus/CertifiedPrefix.lean) requires
+shared checked histories at each common height. The [implementation
+plan](docs/VERTRA_IMPLEMENTATION_PLAN.md) separates this fixed-committee
+experiment from progress guarantees, private provisioning and deployment
+on separate hosts.
+
+Run `sh scripts/check_vertra_consensus.sh --routed` to put the same
+payments through the [source, issuer, two relays and four stations](runtime/vertra-consensus/HOSTS.md).
+A separate source signs the reading for both candidates. The issuer signs
+four object references per station and disconnects. With the primary relay
+offline, the backup delivers the same submissions. A fresh reader recovers
+both payments from one remaining mirror and checks the signed readings.
+The test uses separate role directories and loopback sockets on one machine.
+Lean also proves [when a single buffered round finishes](lean/Protocol/Consensus/RoundProgress.lean).
+Under a quiet interval and retained evidence, one of three honest
+responders [can justify a proposal within four turns](lean/Protocol/Consensus/RoundOpportunity.lean).
+Even after locks change, a [fresh proposer](lean/Protocol/Consensus/RoundProposal.lean)
+can use a checked certificate at least as recent as all three locks.
+The [signer model](lean/Protocol/Consensus/RoundJournal.lean) explains which
+evidence must survive a restart for journal replay.
+The [measurement guide](runtime/vertra-consensus/HOSTS.md#compare-the-observations)
+explains how to compare the four receipts and identify incomplete timing traces.
+
+Run `sh scripts/check_vertra_consensus.sh --entry --funded` to follow one
+payment through a silent proposer, a justified change of vote and the
+late validator's return. [Lean bounds the time to decide](lean/Protocol/Consensus/RoundEntry.lean)
+when the three responders' timers and deliveries satisfy explicit limits.
+With `--catchup --funded`, two turns pass without a proposer. A lagging
+peer catches up, changes its lock and restarts after signing. The
+[decision bound](lean/Protocol/Consensus/RoundCatchup.lean) assumes
+the three reach a common turn. The restart test checks the signed
+journal separately. With `--heal --funded`, the three restart in rounds
+3, 5 and 5. [Lean derives common entry](lean/Protocol/Consensus/RoundHeal.lean)
+when two advanced peers report the same turn in time and no other report
+diverts the jump. With [`--stair --funded`](runtime/vertra-consensus/README.md#catching-up-from-three-different-rounds),
+the three reopen in rounds 3, 4 and 5. One retained signed report
+counts in two successive jumps. The change of vote still requires the
+intervening quorum certificate. With [`--shared --funded`](runtime/vertra-consensus/README.md#one-timer-policy)
+each peer has the same timeout and gather. Starting the round-5 peer
+earlier can exhaust its timer before the first proposal. A [buffered
+offer and two renewed timers](lean/Protocol/Consensus/RoundBuffered.lean)
+can still let the three decide in round 6. Each launch order uses
+its own enrolled roster and restores the payment from genesis.
+
+Run [`sh scripts/check_vertra_consensus.sh --follow`](runtime/vertra-consensus/README.md#following-a-recovered-payment)
+to spend that recovered output with the same four validators and guards.
+The reader keeps Carol's checkpoint before she prepares the payment.
+[Height isolation](lean/Protocol/Consensus/HeightIsolation.lean) explains
+why the previous height’s ballots and reports cannot supply a vote or a
+catch-up sender at the new height. With the issuer offline, the backup
+delivers to all four stations. The reader checks Bob's seven units by
+extension and by full replay after both mirrors disconnect.
+
+The [`--rejoin` exercise](runtime/vertra-consensus/README.md#restarting-before-the-first-vote)
+stops a funded station after admission and delivers the same signed payment
+again. Its guard survives. Three delayed frames on TCP and a repeated
+current report leave the signer idle. A second current sender enables
+the [first jump](lean/Protocol/Consensus/RoundRejoin.lean). The restarted
+validator and two uninterrupted peers agree on the lock and ledger tip.
+
+Run `sh scripts/check_vertra_consensus.sh --history 4 history.json` with a
+new output path to [measure full replay](runtime/vertra-consensus/README.md#full-replay-at-successive-heights)
+of each prefix of the funded sequence `0 → 2 → 3 → 6 → 7`.
+Run `sh scripts/check_vertra_consensus.sh --continuation join.json`
+to [compare two ways to recover Bob's payment](runtime/vertra-consensus/README.md#continuing-from-a-checked-prefix).
+One reader starts at genesis. The other has already checked Carol's payment
+and retains its own record of the checkpoint and voting evidence.
+Run `sh scripts/check_vertra_consensus.sh --recovery recovery.json`
+to [interrupt publication twice](runtime/vertra-consensus/README.md#recovering-an-interrupted-publication).
+The same replica finishes height 2, then confirms height 3 after a lost
+reply with the mirrors offline. Run
+`sh scripts/check_vertra_consensus.sh --pieces pieces.json` to
+[compare three readers](runtime/vertra-consensus/README.md#comparing-three-recovery-paths)
+on the same three payments, including an interrupted download and a
+direct extension from height 1 to height 3. The [routed reader](runtime/vertra-consensus/README.md#a-fixed-allowance-for-the-routed-reader)
+also checks a fixed allowance across a process exit and mirror failure.
+It compares the result with full replay after the issuer disconnects.
+A separate exit before the first download tests the exact allowance
+and refusal one byte below it.
 
 For Paper 3's independent verification entries:
 
@@ -181,13 +289,13 @@ endpoints and the remaining protocol work.
 ## Manuscripts and repository layout
 
 Paper 1 owns the encryption mechanism and its mathematical recovery results.
-Paper 2 consumes them in protocol, storage and verification constructions.
+Paper 2 follows a Vertra transfer through authorization, validator certification, replay and delivery.
 Paper 3 develops the separate coding and proximity analysis.
 
 | Manuscript | Scope and sources |
 |---|---|
 | Paper 1: Homotopical Encryption | [PDF](papers/paper1/main.pdf), [TeX](papers/paper1/main.tex), [guide](papers/paper1/README.md). Primitives, HCP, coupled lattice encryption, exact byte recovery, one-use random-oracle recovery and CVP comparison. |
-| Paper 2: Proof-Carrying Transactions for Homotopical Encryption | [Protocol PDF](papers/paper2/construction.pdf), [TeX](papers/paper2/construction.tex), [working inventory](papers/paper2/DRAFT.md). Payload commitments, contexts, manifests, certificates, approved execution and conditional protocol security. |
+| Paper 2: Proof-Carrying Transactions for Homotopical Encryption | [Protocol PDF](papers/paper2/construction.pdf), [TeX](papers/paper2/construction.tex), [section map](papers/paper2/README.md), [technical inventory](papers/paper2/DRAFT.md). Manifests, owner proofs, validator judgments, weighted consensus safety, network delivery and routing. |
 | Paper 3: Capacity-Radius Proximity for Smooth-Domain Reed–Solomon Codes | [PDF](papers/paper3/main.pdf), [TeX](papers/paper3/main.tex), [coding](lean/Palomar/PaperThree/README.md) and [application](lean/Palomar/PaperThree/Application/README.md) verification entries. |
 
 The earlier 36-target comparison and the focused three-theorem residual

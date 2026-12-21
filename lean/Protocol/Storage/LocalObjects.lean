@@ -19,6 +19,21 @@ def digestHex (digest : TCB.Hash32) : String :=
   String.ofList ((List.ofFn digest).flatMap fun byte =>
     [digits[byte.toNat / 16]!, digits[byte.toNat % 16]!])
 
+/-- Parse the canonical lowercase address printed by the store. Only the decoded
+32-byte digest reaches filesystem lookup. -/
+def parseDigestHex? (text : String) : Option TCB.Hash32 := do
+  guard (text.utf8ByteSize == 64)
+  let digit := fun (c : Char) => "0123456789abcdef".toList.idxOf? c
+  let rec pairs : List Char → Option Bytes
+    | [] => some []
+    | hi :: lo :: rest => do
+      let h ← digit hi
+      let l ← digit lo
+      return UInt8.ofNat (16 * h + l) :: (← pairs rest)
+    | [_] => none
+  let bytes : ByteArray := ⟨(← pairs text.toList).toArray⟩
+  if size : bytes.size = 32 then some (Sha256.toHash32 ⟨bytes, size⟩) else none
+
 def digestPath (directory : FilePath) (digest : TCB.Hash32) : FilePath :=
   directory / digestHex digest
 

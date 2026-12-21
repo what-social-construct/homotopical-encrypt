@@ -1,6 +1,6 @@
 # Source ledger
 
-Updated 2026-11-26. This is the single source-reading register extracted from
+Updated 2026-12-19. This is the single source-reading register extracted from
 the chain/network working review; that review retains architecture provenance.
 Use source IDs as stable lookup keys. Full citation metadata stays in the
 [Paper 1 bibliography](../papers/paper1/references.bib),
@@ -20,7 +20,7 @@ before their assumptions or guarantees enter a selected protocol.
 
 ### Bibliography correspondence
 
-All **36 ledger sources** now have a BibTeX record in the relevant paper's
+All **49 indexed sources** now have a BibTeX record in the relevant paper's
 bibliography. File membership is a retrieval aid, not adoption, proof review,
 or a claim that a source's theorem is formalized. The PDFs print sources
 actually cited in their text; candidate records are retained for later work
@@ -78,6 +78,17 @@ source even though version 2 was posted on November 5.
 | 2611.07607 | `alrabiahGoyalGuruswami2026` | P3 | Cited novelty comparison; no Lean adoption. |
 | Euclidean tensor prices 2026 | `openai2026euclideanTensorPrices` | P3 | Placed-wire prices and the direct-sum bound used for the agreement tensor. |
 | Computational Algebra 2019 | `setiabrata2019computationalAlgebra` | P3 | Elimination theorem used to identify the closure of the projected feasibility locus. |
+| MRL-0005 | `noetherEtAl2016ringCT` | P2 | Monero confidential-value, spend-linkability and range-check comparison. |
+| ePrint 2019/654 | `goodellEtAl2019clsag` | P2 | Linkable ring-signature security-model comparison; revised title/security model retained. |
+| 1805.11060 | `fantiEtAl2018dandelion` | P2 | Transaction-origin privacy and adversarial relay comparison. |
+| EUTXO 2020 | `chakravartyEtAl2020extendedUTXO` | P2 | Cardano ledger/state-machine and spending-validator comparison. |
+| Praos 2018 | `davidEtAl2018praos` | P2 | Private leadership, VRF, corruption and network assumptions; separate from our quorum kernel. |
+| 2101.04238 | `baezEtAl2021categoriesOfNets` | P2 | Net execution semantics and individual/collective resource identity. |
+| TPS-ISA 2023 workflow | `cushingEtAl2023collaborative` | P2 | On-chain/off-chain Petri workflows and evidence/incentive lifecycle. |
+| Categorical cryptoeconomics 2025 | `swan2025higherCategoricalCryptoeconomics` | P2 | Historical architectural lineage; conceptual preprint, no security theorem adopted. |
+| EUROCRYPT 2016 | `groth2016size` | P2 | Proof system used in the bounded development example. |
+| JACM 1988 | `dworkLynchStockmeyer1988partialSynchrony` | P2 | Timing model for the discussion of future liveness assumptions. |
+| UTxO algebras 2021 | `gabbay2021algebras` | P2 | Typed ledger composition and abstract chunk-system comparison. |
 
 ### Quick topic and ID index
 
@@ -93,6 +104,30 @@ Search this file for an arXiv ID or `ePrint 2026/910` when working from a URL.
 | Ordered constraints and transitions | [2007.04099](#source-2007-04099), [2605.15778](#source-2605-15778), [2605.26883](#source-2605-26883) |
 | Cryptographic games and private retrieval | [CL06](#source-cl06), [BGPR2022](#source-bgpr2022), [VCVio](#source-vcvio), [2611.05136](#source-2611-05136), [2610.37061](#source-2610-37061), [ePrint 2026/910](#source-eprint-2026-910) |
 | Encryption correctness, noisy recovery and presentation/key transport | [Regev 2009](#source-regev-2009), [Gentry 2009](#source-gentry-2009), [Boneh et al. 2014](#source-key-homomorphic-2014) |
+| Monero privacy and Cardano ledger/consensus comparisons | [RingCT](#source-ringct), [CLSAG](#source-clsag), [Dandelion++](#source-dandelion), [EUTXO](#source-eutxo), [Praos](#source-praos) |
+| Petri nets, categorical workflows and ledger composition | [Categories of Nets](#source-categories-nets), [Cushing et al.](#source-cushing-workflows), [Swan et al.](#source-swan-cryptoeconomics), [Gabbay](#source-utxo-algebras) |
+
+### Protocol comparisons and recovered net references
+
+Added 2026-12-10 for the [protocol implementation audit](PROTOCOL_IMPLEMENTATION_AUDIT.md).
+The net/workflow, Gabbay and Praos entries recover existing Paper 2 bibliography
+records and the lineage retained in the
+[archived protocol review](../archive/documentation/paper2/README.md).
+Review depths below describe this pass, not a full proof audit or adoption.
+
+| Source | Result/definition examined | Possible role and boundary |
+|---|---|---|
+| [Groth, *On the Size of Pairing-Based Non-interactive Arguments*](https://doi.org/10.1007/978-3-662-49896-5_11) | Bibliographic record checked. | [Bounded proof runner](../runtime/vertra-zk/README.md) uses Bellman's Groth16 implementation. Circuit refinement and setup approval remain separate. |
+| [Dwork, Lynch and Stockmeyer, *Consensus in the Presence of Partial Synchrony*](https://doi.org/10.1145/42282.42283) | Bibliographic record checked. | Paper 2 §5 considers eventual bounds on message delay. Vertra has no liveness proof under this assumption. |
+| <a id="source-ringct"></a>[Noether–Mackenzie–Monero Core Team, *Ring Confidential Transactions*, MRL-0005, February 2016](https://www.getmonero.org/resources/research-lab/pubs/MRL-0005.pdf) | **Primary abstract, introduction and §5 range-proof motivation checked.** Links spend ambiguity and confidential amounts to public validity and bounded values. | Compare authorization/linkability, value conservation and range proofs separately. Our current owned-transfer profile exposes signer/resource IDs and catalogue values; HCP message recovery does not establish a RingCT transaction-privacy result. |
+| <a id="source-clsag"></a>[Goodell–Noether–Blue, *Concise Linkable Ring Signatures and Forgery Against Adversarial Keys*, ePrint 2019/654](https://eprint.iacr.org/2019/654) | **Primary metadata/abstract checked; revision 2020-07-06.** Earlier drafts used the title *Compact Linkable Ring Signatures and Applications*. The revised abstract distinguishes linkable anonymity, linkability and non-slanderability. | Define the required spend-authorization and linking games before choosing a private authorization primitive. No ring-signature backend or security assumption is selected here. |
+| <a id="source-dandelion"></a>[Fanti et al., *Dandelion++*, 1805.11060v1](https://arxiv.org/html/1805.11060v1) | **Primary abstract and §5 implementation discussion checked.** Addresses transaction-source inference; stem handling and embargo state interact with propagation and adversarial behavior. | Compare the declared observer and origin-privacy target for relay dissemination. It supplies neither our per-hop encryption nor a hiding proof for the full sheaf-onion view. |
+| <a id="source-eutxo"></a>[Chakravarty et al., *The Extended UTXO Model*, 2020](https://jmchapman.io/papers/eutxo.pdf) | **Primary abstract and §3 checked.** Datum, redeemer, transaction context and validity interval support ledger state machines; the abstract reports an Agda compilation/bisimulation result. | Map our resource/candidate/intent/checker to a ledger transition. Its spending-script “validator” is distinct from a consensus voter. No Cardano consensus or privacy guarantee follows from a resource-flow analogy. |
+| <a id="source-praos"></a>[David–Gaži–Kiayias–Russell, *Ouroboros Praos*, EUROCRYPT 2018](https://www.iog.io/papers/ouroboros-praos-an-adaptively-secure-semi-synchronous-proof-of-stake-protocol) | **Primary author-page abstract and metadata checked.** States adaptive-corruption and semi-synchronous assumptions, with forward-secure signatures and a specialized VRF. Full protocol/proof review remains open. | Reference for private leadership, randomness and explicitly stated fault/delivery assumptions. Its honest-majority-stake chain model differs from our strict weighted quorum/no-double-vote kernel. PoV scores do not instantiate Praos. |
+| <a id="source-categories-nets"></a>[Baez–Genovese–Master–Shulman, *Categories of Nets*, 2101.04238v2](https://arxiv.org/html/2101.04238v2) | **Primary abstract and introduction checked.** Distinguishes collective and individual token semantics and their categorical executions. | Choose how individually named resources/commitments interact with multiplicity-valued markings. Construct an execution-preserving map from our actual transition system before importing categorical composition claims. |
+| <a id="source-cushing-workflows"></a>[Cushing et al., *Enabling Collaborative Multi-Domain Applications*, TPS-ISA 2023](https://pure.uva.nl/ws/files/195693232/Enabling_Collaborative_Multi-Domain_Applications_A_Blockchain-Based_Solution_with_Petri_Net_Workflow_Modeling_and_Incentivization.pdf) | **Primary abstract and §III three-layer architecture checked.** Petri-net workflows coordinate blockchain, network and infrastructure tasks with incentive tokens. | Model proof jobs, relay receipts, duties and acknowledgments as explicitly authorized transitions. An off-chain completion assertion needs authenticated evidence in our protocol; the workflow does not establish consensus finality or economic Sybil resistance. |
+| <a id="source-swan-cryptoeconomics"></a>[Swan–Kido–dos Santos, *Higher Categorical Cryptoeconomics*, March 2025 preprint](https://doi.org/10.13140/RG.2.2.32477.73445) | **Author-posted abstract and Cushing/workflow discussion checked.** Organizes HoTT blockchains, Petri-net computad ledgers, coregulators and cohomology ZKPs as architectural directions. | Preserve historical attribution and use it to locate concrete sources. A named categorical or cohomological architecture does not instantiate our proof backend, routing privacy, PoV admission or consensus theorem. |
+| <a id="source-utxo-algebras"></a>[Gabbay, *Algebras of UTxO Blockchains*, 2021](https://doi.org/10.1017/S0960129521000438) | **Primary abstract checked.** Relates Idealised EUTxO type equations to abstract chunk systems through an adjoint pair. | Compare composable valid transaction histories and explicit input/output identities. No adapter from our checked histories or proof of equivalence to its models has been constructed. |
 
 ### Foundations and categorical organization
 

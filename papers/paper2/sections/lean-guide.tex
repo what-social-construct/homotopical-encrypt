@@ -1,0 +1,221 @@
+\appendix
+\section{Lean results and executable checks}
+\subsection{Where to find the proofs}
+\begingroup
+\small
+\raggedright
+\setlength{\parindent}{1em}
+For the accepted update see \path{Owned.check_implies_accepted_update}
+and the value, inventory and replay laws in \path{Owned.CheckedTransfer}.
+The executable checker meets this specification by
+\path{Owned.Executable.checkedPacket_isSome_eq_check} and
+\path{Owned.Executable.successor_eq}. For recovery see
+\path{Owned.CheckedTransfer.native_history_recovery}.
+
+In \path{Ledger.OwnedFiring}, \path{of_checkedPacket} and \path{of_run}
+identify the firing, \path{run_replay_rejected} excludes a second spend
+and \path{TwoSevens.equal_value_not_interchangeable} checks both owners.
+The theorem \path{Owned.certified_of_votes} connects the computed
+successor and firing to the authenticated votes under the runtime contract.
+
+In \path{Transfer.Signing.StableValue}, \path{message_changeRound} and
+\path{message_eq_iff} characterize the V2 owner input.
+\path{ballot_ne_of_round_ne} distinguishes rounds in the vote codec.
+
+The classifier \path{Axioms.SpectralV1.judgment} is executable.
+\path{judgment_eq_classify} in \path{Axioms.OracleModality} proves
+agreement with the real-valued rule on its grid. The two tests give
+the same judgment by \path{SpectralSupport.collapse_support} in
+\path{Protocol.Oracle.SpectralSupport}.
+For authentication of the signed reading during admission and replay
+see \path{Consensus.Observation.verify} and
+\path{PublicStack.ValidatorChain}.
+
+In \path{Protocol.Consensus}, \path{ValidatorRegistry.certificate_of_checked}
+uses the support and authentication checks.
+\path{VoteJournal.Execution.same_slot_agreement} gives agreement
+within a slot. In the two-phase model, \path{RoundLock.Execution.agreement}
+and \path{RoundLock.committed_target_eq} give
+Proposition~\ref{prop:round-agreement}.
+
+For the outer vote codec and registered support see
+\path{RoundBallot.message_injective} and \path{RoundBallot.quorum_of_check}.
+\path{RoundReplay.historyOfReplay} constructs an honest history from
+checked reservations and signature provenance.
+\path{RoundReplay.checked_agreement} compares two checked precommit
+certificates in one trace. The executable checks are
+\path{RoundCertificate.verify} and \path{PublicStack.RoundChain.restore}.
+For the compact signer see \path{RoundJournal.Reachable.replay},
+\path{Reachable.retained}, \path{Reachable.switched} and
+\path{RoundJournal.trace}. The four-journal test supplies captured
+ballots to \path{runtime/vertra-consensus/Journal.lean}.
+
+For quorum intersection see \path{QuorumCertificate.certificates_intersect_nonfaulty}
+and \path{target_eq_of_nonfaulty_noDoubleVote}.
+
+For Proposition~\ref{prop:certified-prefix} see \path{CertifiedPrefix.common_prefix},
+\path{isPrefix_of_length_le} and \path{eq_of_length_eq}. The reader is
+\path{Protocol.Storage.PublicStack.ValidatorChain}. For
+Section~\ref{sec:checked-prefix}, see its \path{anchor},
+\path{openPrefix} and \path{restoreSuffix} procedures and the exact
+prefix criterion \path{HistoryIndex.continuation_eq_some_iff}.
+For Proposition~\ref{prop:favorable-round} see
+\path{RoundProgress.Run.Favorable.progress} and \path{RoundProgress.three_of_four}.
+For Proposition~\ref{prop:round-opportunity}, see \path{RoundOpportunity.backing},
+\path{prevote_unique}, \path{Window.rotation}, \path{Window.compatible} and
+\path{Window.progress}. A later certificate works by \path{Window.newer_compatible}.
+For Proposition~\ref{prop:round-proposal} see \path{RoundProposal.compatible},
+\path{Disseminated.ready}, \path{Covers.of_summaries} and \path{RoundProposal.progress}.
+For Proposition~\ref{prop:round-change} see \path{RoundChange.cut},
+\path{opportunity_spec} and \path{RoundChange.progress}.
+For Proposition~\ref{prop:round-entry}, \path{RoundEntry.reservations}
+preserves the journal choices, \path{ready_after_timeout} supplies the
+evidence and \path{progress_after_timeout} bounds the decision time.
+For Proposition~\ref{prop:catchup}, see \path{RoundCatchup.Second.honest},
+\path{Path.backing}, \path{Routes.progress} and
+\path{Routes.progress_after_outsider}.
+For Proposition~\ref{prop:heal} see \path{RoundHeal.Healing.first_pair},
+\path{overlap}, \path{active}, \path{progress} and
+\path{Silent.progress_after_outsider}. Proposition~\ref{prop:publication}
+uses \path{PublicStack.Recovery.choose}, \path{Attempts.invariant},
+\path{Attempts.at_most_once} and \path{Attempts.acknowledged}.
+For Proposition~\ref{prop:stair} see \path{RoundStair.Scenario.first_jump},
+\path{retained_required}, \path{second_jump}, \path{convergence} and
+\path{progress}. For Proposition~\ref{prop:shared} see
+\path{RoundShared.Window.convergence} and \path{Window.progress}.
+The expiry case uses \path{expired_before_offer}, \path{no_decision}
+and \path{after_timeout}. For Proposition~\ref{prop:buffered} see
+\path{RoundBuffered.Window.progress}. It uses \path{isolated},
+\path{jump}, \path{buffered} and \path{replay}.
+Proposition~\ref{prop:height-isolation} uses
+\path{HeightIsolation.check_unchanged}, \path{catchup_iff} and
+\path{buffered_successor}. The case with just one current report
+is \path{one_sender}. Proposition~\ref{prop:rejoin} uses
+\path{RoundRejoin.unchanged}, \path{first_pair}, \path{jump_one},
+\path{rejoin} and \path{same_prevote}.
+For Proposition~\ref{prop:pieces} see
+\path{PublicStack.Pieces.assemble_spec}, \path{Fetch.account} and
+\path{Fetch.remaining}. The same module contains \path{join} and
+\path{never_intermediate}. For Proposition~\ref{prop:allowance} see
+\path{PublicStack.PieceBudget.Run.account}, \path{Run.complete},
+\path{Run.insufficient} and \path{Run.can_finish}. The first lookup
+uses \path{Run.interrupted}, \path{Run.exact_after_exit},
+\path{Run.short_after_exit} and \path{Run.refuse_last}.
+The funded exercise uses \path{runtime/vertra-consensus/Journal.lean}
+to compare the four signers' choices with the actual signed votes.
+
+In \path{runtime/vertra-consensus/Audit.lean}, \path{Audit.audit_sound}
+constructs a trace for the observed ballots from the four checked journals.
+The scoring rule is \path{Consensus.ProofOfValueInput.score}.
+For certified updates and replay see \path{Ledger.CertifiedTransition.toAcceptedUpdate} and
+\path{PublicStack.ArchivedPacket.advance_sound}.
+
+In \path{CellDirectory} see \path{verify_eq_some_iff},
+\path{Verified.overlap_agrees_or_collision} and \path{Patch.resolve_glue_unique}.
+\path{CheckpointPin.ofAnchor_verify} and \path{PublicStack.Release.ofAnchor_bound}
+link the release to the accepted transition.
+
+\begin{samepage}
+For retries see \path{Routing.Submission.Trace.bounded},
+\path{Trace.ordered} and \path{Trace.same_references}.
+For signed paths see \path{Protocol.Routing.checkRoute_iff} and
+\path{adjacent_handoff}. Under unchanged forwarding,
+\path{BucketPath.Delivery.receive_eq_source} and \path{BucketPath.path_independent}
+give equal bytes and endpoint results on both approved paths.\par
+\end{samepage}
+
+The sampled-check and diagonal results use \path{SampledMCA.Pending.far_acceptance_le},
+\path{far_acceptance_le_of_mca}, and \path{capacity_acceptance_eq}.
+The V2 release uses \path{Inputs.assemble_eq_checked},
+\path{Inputs.signingInputAt_eq_checked}, \path{simulated_recovery_probability_le},
+and \path{recovery_probability_le_of_joint_prefix} in \path{NativeCommittedRelease}.
+\par
+\endgroup
+
+\subsection{Reproduction}
+\begin{samepage}
+From \path{lean/}, run a transfer and replay a fresh history.
+\small
+\begin{verbatim}
+lake build Protocol.Transfer.Owned.Demo
+lake env lean --run Protocol/Transfer/Owned/Demo.lean
+lake build Protocol.Storage.PublicStack.HistoryDemo
+demo=Protocol/Storage/PublicStack/HistoryDemo.lean
+history_dir=$(mktemp -d)
+lake env lean --run "$demo" write "$history_dir/store"
+lake env lean --run "$demo" verify "$history_dir/store"
+\end{verbatim}
+\end{samepage}
+
+\begin{samepage}
+Run the following experiments separately from the repository root.
+\small
+\begin{verbatim}
+sh scripts/check_local_chain.sh
+sh scripts/check_vertra_network.sh
+sh scripts/check_bounded_zk.sh
+sh scripts/check_vertra_validator.sh
+sh scripts/check_vertra_consensus.sh
+sh scripts/check_vertra_consensus.sh --live
+sh scripts/check_vertra_consensus.sh --routed
+sh scripts/check_vertra_consensus.sh --entry
+sh scripts/check_vertra_consensus.sh --entry --funded
+sh scripts/check_vertra_consensus.sh --catchup --funded
+sh scripts/check_vertra_consensus.sh --heal --funded
+sh scripts/check_vertra_consensus.sh --stair --funded
+sh scripts/check_vertra_consensus.sh --shared --funded
+sh scripts/check_vertra_consensus.sh --follow
+sh scripts/check_vertra_consensus.sh --rejoin
+sh scripts/check_vertra_consensus.sh --history 4 history.json
+sh scripts/check_vertra_consensus.sh --continuation join.json
+sh scripts/check_vertra_consensus.sh --recovery recovery.json
+sh scripts/check_vertra_consensus.sh --pieces pieces.json
+\end{verbatim}
+\end{samepage}
+
+\paragraph{How to interpret the runs.}
+The ledger must reject a downgrade or a second spend. Both routes must
+preserve the bucket and history digest on retry. The owner test changes
+ciphertext and recipient. A weighted hold must leave the input spendable.
+Expect Carol's output \(2\) in Table~\ref{tab:rounds}. Both \path{--live}
+and \path{--routed} should end at height two with live set \(\{3\}\)
+and spent set \(\{0,2\}\). With \path{--entry} three peers should
+choose slot two in round four. Adding \path{--funded} checks admission,
+the fourth validator's return and replay. With \path{--catchup} expect
+a jump to round five and an identical precommit on restart. With
+\path{--heal} the three reopen in rounds \(3,5,5\) before voting.
+With \path{--stair} they reopen in \(3,4,5\) and the first peer
+uses the same signed status twice. With \path{--shared}, compare
+two launch orders under the same timers. The second run has one
+prevote in round five and reaches a decision in round six.
+With \path{--funded}, verify each launch order under its own
+committee pin and compare the two restored balances.
+With \path{--follow}, the same roster spends the round-six
+output in round one of the next height. With \path{--rejoin},
+station \(3\) must repeat admission and wait for two current senders
+before it advances.
+Use new report paths for the recovery tests. The fourth \path{--history}
+restore leaves only \(7\) live. Both readers in \path{--continuation}
+must recover Bob's output \(3\) at the same checkpoint.
+With \path{--recovery} expect one publication on retry and one
+read-only confirmation at the following height. Two concurrent
+requests on a separate copy must also give just one publication.
+The \path{--pieces} run continues the two-jump payment through two
+more heights. Three readers must reproduce every checkpoint.
+All keys and witnesses are for development only.
+
+\paragraph{Recording the observations.}
+Set \path{VERTRA_OBSERVATIONS} to a different fresh directory
+for each command. For \path{--shared --funded}, use the two
+committee pins in launch order when rerunning \path{shared.py}.
+Compare \path{shared.json} with the two pairs of \path{journal.json}
+and \path{funded.json}. For \path{--routed}, check the four stations'
+receipts and the two allowances in \path{recovery-2.json}.
+For \path{--follow}, rerun \path{follow_report.py} on the directory
+with the committee pin and both checkpoint pins in order. Compare
+its output with \path{follow.json}. For \path{--rejoin}, give the
+same arguments with that run's pins to \path{rejoin_report.py}.
+Compare \path{rejoin.json} with the retry, jump and voting records.
+See \path{runtime/vertra-consensus/HOSTS.md} for delay settings and
+clock checks. Replay uses the signed evidence independently of
+these reports.

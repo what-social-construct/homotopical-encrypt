@@ -20,7 +20,7 @@ jobs:
         run: lake exe cache get
       - name: Build proofs and transition examples
         working-directory: lean
-        run: lake build && lake build Protocol.Core Protocol.Ledger.Examples Protocol.Ledger.EvidenceExamples Protocol.Storage.Core Protocol.Storage.Examples Protocol.Storage.AnchorExamples Protocol.Storage.CanonicalRS Protocol.Storage.CanonicalThreeLevel Protocol.Storage.CanonicalCalibration HCP.AxisFamily TCB.HCPAxisFamily Protocol.Ephemeral.Examples Protocol.Ephemeral.HCP Protocol.Transfer Protocol.Storage.Retrieval Palomar.PaperOne.Solution Palomar.PaperThree.Solution Palomar.PaperThree.Application.Solution
+        run: lake build && lake build Protocol.Core Protocol.Ledger.Examples Protocol.Ledger.EvidenceExamples Protocol.Storage.Core Protocol.Storage.Examples Protocol.Storage.AnchorExamples Protocol.Storage.CanonicalRS Protocol.Storage.CanonicalThreeLevel Protocol.Storage.CanonicalCalibration HCP.AxisFamily TCB.HCPAxisFamily Protocol.Ephemeral.Examples Protocol.Ephemeral.HCP Protocol.Transfer Protocol.Storage.Retrieval Protocol.Routing.Examples Protocol.Consensus.RoundLockExample Palomar.PaperOne.Solution Palomar.PaperThree.Solution Palomar.PaperThree.Application.Solution
       - name: Check Paper 1 CVP reductions and finite recovery
         working-directory: lean
         run: >
@@ -30,10 +30,25 @@ jobs:
       - name: Run native encryption and byte recovery
         working-directory: lean
         run: lake env lean --run Protocol/Storage/CoupledRecovery/Demo.lean
-      - name: Run wallet unit tests and cross-language ledger replay
+      - name: Test the wallet, relay signatures, and ledger replay
         run: |
           cargo test --locked --manifest-path runtime/hcp-wallet/Cargo.toml
+          cargo test --locked --manifest-path runtime/hcp-relay-keys/Cargo.toml
           sh scripts/check_local_chain.sh
+          sh scripts/check_vertra_network.sh
+      - name: Check the bounded proof, weighted certificate and replica recovery
+        run: |
+          cargo test --locked --release --manifest-path runtime/vertra-zk/Cargo.toml
+          setup="$RUNNER_TEMP/vertra-development-setup"
+          cargo run --locked --release --manifest-path runtime/vertra-zk/Cargo.toml -- setup "$setup"
+          sh scripts/check_bounded_zk.sh "$setup"
+          sh scripts/check_vertra_validator.sh "$setup"
+      - name: Check two-phase agreement, interrupted voting and checkpoint recovery
+        run: sh scripts/check_vertra_consensus.sh "$RUNNER_TEMP/vertra-development-setup"
+      - name: Run live Vertra peers, mirror repair and multi-height replay
+        run: sh scripts/check_vertra_consensus.sh --live "$RUNNER_TEMP/vertra-development-setup"
+      - name: Deliver signed submissions to independently provisioned Vertra validators
+        run: sh scripts/check_vertra_consensus.sh --routed "$RUNNER_TEMP/vertra-development-setup"
   manuscripts:
     runs-on: ubuntu-latest
     steps:
@@ -46,6 +61,6 @@ jobs:
       - name: Build Paper 3
         working-directory: papers/paper3
         run: latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
-      - name: Build native construction note
+      - name: Build Paper 2
         working-directory: papers/paper2
         run: latexmk -pdf -interaction=nonstopmode -halt-on-error construction.tex

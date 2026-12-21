@@ -1,0 +1,37 @@
+\section{Conclusion}
+
+Alice's authorization fixes the predecessor and ciphertext while allowing
+a new voting round. The packet checker computes a value-preserving
+successor. A single signer can later support another payment with an
+intervening prevote quorum. Two precommit quorums at that height must
+agree under the fault, replay and authentication assumptions. Applying
+this result at each shared height gives a common prefix of targets.
+When the same validators move to a new height, an earlier ballot
+adds no support there and an old report cannot advance the round.
+A restart from the same idle signer image preserves the first
+prevote reservation under the stated arrival order.
+A reader replays the spends and verifies the checkpoint independently
+of the path taken by the encrypted record.
+
+Agreement still relies on key custody and persistence. With stable
+locks, a proposer can justify a compatible offer within four turns.
+After any number of changes, a fresh proposer can also use a certificate
+at least as recent as every participant's lock. Bounds on timeouts
+and authenticated jumps give a sufficient wait for evidence when the
+three responders reach a common turn. We derive common entry for two
+restart schedules. In the second, a peer uses one retained report in
+two successive jumps. With a common timeout, the leading peer can
+lose its chance to vote before the other two meet. A lone prevote
+then renews one timer without changing the lock. We give conditions
+under which a buffered offer and two later reports suffice to decide
+in the next turn. Convergence from arbitrary restart states remains open.
+
+A replica can resume a download in bounded pieces and confirm
+a lost reply under pinned checkpoints and atomic publication.
+Its remaining allowance depends on lost copies and unused reservations
+as well as on the bytes it has retained.
+Route privacy requires a confidential transport and a specified observer.
+The raw-root reduction and the nonce-bearing bound concern different
+experiments. Extending the latter to a deployed release requires a joint
+simulation of proof bytes and oracle state. A full delivery claim must
+also account for Table~\ref{tab:views}.

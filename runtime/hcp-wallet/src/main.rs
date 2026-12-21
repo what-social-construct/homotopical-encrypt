@@ -37,7 +37,12 @@ fn push_nat(bytes: &mut Vec<u8>, mut n: usize) {
     bytes.push(0);
 }
 
-fn prefix(width: usize) -> io::Result<Vec<u8>> {
+fn header(width: usize) -> io::Result<Vec<u8>> {
+    if width == 0 {
+        return Err(invalid(
+            "the direct fresh-sign profile requires a positive width",
+        ));
+    }
     let coordinates = width
         .checked_mul(2)
         .and_then(|n| n.checked_add(1))
@@ -47,9 +52,6 @@ fn prefix(width: usize) -> io::Result<Vec<u8>> {
     for n in [width, width, coordinates, 1] {
         push_nat(&mut bytes, n);
     }
-    for _ in 0..=width {
-        bytes.extend_from_slice(&ZERO); // Exact coordinate and all information coordinates.
-    }
     Ok(bytes)
 }
 
@@ -57,36 +59,51 @@ fn encode(key: &[u8], message: &[u8]) -> io::Result<Vec<u8>> {
     if key.len() != message.len() {
         return Err(invalid("key and message widths differ"));
     }
-    let mut bytes = prefix(key.len())?;
+    let mut bytes = header(key.len())?;
+    for _ in 0..=key.len() {
+        bytes.extend_from_slice(&ZERO); // Exact coordinate and all information coordinates.
+    }
     for (k, m) in key.iter().zip(message) {
         bytes.extend_from_slice(if k == m { &POS_TWO } else { &NEG_TWO });
     }
     Ok(bytes)
 }
 
-fn recover(key: &[u8], ciphertext: &[u8]) -> io::Result<Vec<u8>> {
-    let header = prefix(key.len())?;
-    let parity = ciphertext.strip_prefix(header.as_slice()).ok_or_else(|| {
-        invalid("ciphertext does not match the canonical profile for this key width")
+fn checked_parity(width: usize, ciphertext: &[u8]) -> io::Result<std::slice::ChunksExact<'_, u8>> {
+    let header = header(width)?;
+    let body = ciphertext.strip_prefix(header.as_slice()).ok_or_else(|| {
+        invalid("ciphertext does not match the canonical profile for the expected width")
     })?;
-    let mut terms = parity.chunks_exact(4);
-    if !terms.remainder().is_empty() || terms.len() != key.len() {
-        return Err(invalid("wrong number of parity coordinates"));
+    // Each bit contributes a zero information coordinate and a signed parity.
+    // Check the length before splitting so an untrusted width cannot drive allocation.
+    let body_len = width
+        .checked_mul(ZERO.len() + POS_TWO.len())
+        .and_then(|len| len.checked_add(ZERO.len()));
+    if body_len != Some(body.len()) {
+        return Err(invalid("wrong number or size of ciphertext coordinates"));
     }
-    key.iter()
-        .zip(&mut terms)
-        .map(|(&k, term)| {
-            if term == POS_TWO {
-                Ok(k)
-            } else if term == NEG_TWO {
-                Ok(if k == b'1' { b'0' } else { b'1' })
-            } else {
-                Err(invalid(
-                    "expected a canonical parity coordinate of +2 or -2",
-                ))
-            }
-        })
-        .collect()
+    let (zeros, parity) = body.split_at((width + 1) * ZERO.len());
+    if zeros.iter().any(|&byte| byte != 0) {
+        return Err(invalid(
+            "expected canonical zero exact and information coordinates",
+        ));
+    }
+    let terms = parity.chunks_exact(POS_TWO.len());
+    if terms.clone().any(|term| term != POS_TWO && term != NEG_TWO) {
+        return Err(invalid(
+            "expected a canonical parity coordinate of +2 or -2",
+        ));
+    }
+    Ok(terms)
+}
+
+fn recover(key: &[u8], ciphertext: &[u8]) -> io::Result<Vec<u8>> {
+    let parity = checked_parity(key.len(), ciphertext)?;
+    Ok(key
+        .iter()
+        .zip(parity)
+        .map(|(&bit, term)| if term == POS_TWO { bit } else { bit ^ 1 })
+        .collect())
 }
 
 fn create_file(path: &Path, bytes: &[u8]) -> io::Result<()> {
@@ -128,6 +145,11 @@ fn run() -> io::Result<()> {
     let args: Vec<_> = env::args_os().skip(1).collect();
     match args.as_slice() {
         [cmd, message, directory] if cmd == "seal" => seal(message.as_ref(), directory.as_ref()),
+        [cmd, width, ciphertext] if cmd == "check" => {
+            let width = width.to_str().and_then(|s| s.parse::<usize>().ok())
+                .ok_or_else(|| invalid("expected a positive integer width"))?;
+            checked_parity(width, &fs::read(ciphertext)?).map(drop)
+        }
         [cmd, key, ciphertext] if cmd == "open" => {
             let bits = recover(&read_bits(key.as_ref())?, &fs::read(ciphertext)?)?;
             let mut out = io::stdout().lock();
@@ -135,7 +157,7 @@ fn run() -> io::Result<()> {
             out.write_all(b"\n")
         }
         _ => Err(invalid(
-            "usage: hcp-wallet seal BITS_FILE NEW_PRIVATE_DIR | open KEY_FILE CIPHERTEXT_FILE",
+            "usage: hcp-wallet seal BITS_FILE NEW_PRIVATE_DIR | check WIDTH CIPHERTEXT_FILE | open KEY_FILE CIPHERTEXT_FILE",
         )),
     }
 }
@@ -156,7 +178,7 @@ mod tests {
         for key in [b"00", b"01", b"10", b"11"] {
             for message in [b"00", b"01", b"10", b"11"] {
                 let bytes = encode(key, message).unwrap();
-                let terms = bytes[prefix(2).unwrap().len()..].chunks_exact(4);
+                let terms = checked_parity(2, &bytes).unwrap();
                 for ((k, m), t) in key.iter().zip(message).zip(terms) {
                     assert_eq!(t, if k == m { POS_TWO } else { NEG_TWO });
                 }
@@ -175,7 +197,7 @@ mod tests {
         for i in [
             0,
             DOMAIN.len(),
-            prefix(256).unwrap().len() - 1,
+            header(256).unwrap().len() + 2 * (256 + 1) - 1,
             bytes.len() - 1,
         ] {
             let mut changed = bytes.clone();
@@ -187,5 +209,27 @@ mod tests {
         let mut trailing = bytes;
         trailing.push(0);
         assert!(recover(&key, &trailing).is_err());
+    }
+
+    #[test]
+    fn public_check_enforces_the_unit_profile_on_canonical_cochains() {
+        // These are valid generic cochains at width one. Only the last two
+        // belong to the image of the direct fresh-sign sampler.
+        for (information, parity, accepted) in [
+            (ZERO.as_slice(), ZERO.as_slice(), false),
+            (POS_TWO.as_slice(), ZERO.as_slice(), false),
+            (ZERO.as_slice(), POS_TWO.as_slice(), true),
+            (ZERO.as_slice(), NEG_TWO.as_slice(), true),
+        ] {
+            let mut ciphertext = header(1).unwrap();
+            ciphertext.extend_from_slice(&ZERO);
+            ciphertext.extend_from_slice(information);
+            ciphertext.extend_from_slice(parity);
+            assert_eq!(checked_parity(1, &ciphertext).is_ok(), accepted);
+            assert_eq!(recover(b"0", &ciphertext).is_ok(), accepted);
+            assert!(checked_parity(2, &ciphertext).is_err());
+        }
+        assert!(checked_parity(0, &[]).is_err());
+        assert!(checked_parity(usize::MAX, &[]).is_err());
     }
 }

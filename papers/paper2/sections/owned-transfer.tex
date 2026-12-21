@@ -8,6 +8,24 @@ consumes \(i\) and creates a distinct identifier \(j\) of the same asset
 and amount. The prechecks require \(M(i)=1\), \(M(j)=0\), and both
 identifiers outside \(U\). The spend list is derived as \([i]\).
 
+\paragraph{Resource identity.}
+The spend has the same input-output discipline as the single-use
+outputs of a UTXO ledger~\cite{chakravartyEtAl2020extendedUTXO}.
+In the terminology of net semantics~\cite{baezEtAl2021categoriesOfNets},
+the marking counts copies at places indexed by resource identifiers.
+Write \(e_i\) for one token at place \(i\). Every successful run of the
+packet checker projects to an enabled firing with \(e_i\le M\),
+\(M'=(M-e_i)+e_j\) and \(U'=U\cup\{i\}\). This projection forgets the
+header, signatures and proof bytes. The converse would require
+authorization evidence.
+
+In a separate example Alice owns \(0\) and Bob owns \(2\), each worth seven
+units. Firing \(0\to1\) changes the live set from \(\{0,2\}\) to
+\(\{1,2\}\) and preserves the total of fourteen. Alice's alternative
+\(0\to3\) now fails. Substituting \(2\) as input still fails with
+Alice's owner label. Bob's label passes the resource check for \(2\to3\)
+and the verifier must then check his authorization.
+
 The verifier retains the original context and its cochain artifact. The
 configured snapshot root must match the source state, and the actual
 payload digest must match the artifact leaf. The supplied topology
@@ -26,8 +44,8 @@ digest fields.
 
 The verifier parses the packet, confirms its canonical re-encoding, and
 checks the exact expected metadata and intent. A different manifest root
-therefore fails this check even on otherwise canonical bytes. The owner
-signature is checked against the full intent and the payload proof against
+therefore fails this check even on otherwise canonical bytes. The reference profile checks
+the owner signature against the full intent and the payload proof against
 the original interpretation. A profile requiring projection certificates
 also checks the actual submitted bundle against its database, with every
 required predecessor check on the same entries.
@@ -43,8 +61,8 @@ for each asset, with
   M'(i)=0,\qquad M'(j)=1,\qquad U'=U\cup\{i\}.
 \]
 If the initial inventory contains at most one copy per identifier and no
-spent identifier is active, this invariant is preserved. The same action
-cannot be accepted from this successor, even with a new proposal.
+spent identifier is active, this invariant is preserved. No new packet
+can spend \(i\) from this successor, even with a different output or signer.
 \end{proposition}
 
 \begin{proof}
@@ -54,9 +72,9 @@ contract gives exact acceptance under the original decoder using the checked
 public-view equality. Together these facts derive candidate validity and
 the accepted update. The single-copy flow removes \(i\) and inserts \(j\);
 their matching catalogue entries give value preservation. All other
-marking entries are retained, and the spend list adds \(i\). Freshness fails
-for this same action in the resulting state, independently of the new
-proposal.
+marking entries are retained, and the spend list adds \(i\). Any further
+spend of \(i\) would require \(i\notin U'\), contradicting the spent-set
+update.
 \end{proof}
 
 \paragraph{The recipient's view.}
@@ -82,45 +100,30 @@ state agree with the specified checker and successor on this profile.
 The original canonical packet is \(3{,}524\) bytes. It moves the seven units
 to resource \(1\) and marks resource \(0\) spent. The verifier rejects a
 changed manifest root even with fixture authorization for the altered
-intent. Both the original
-packet and a freshly drafted attempt to spend \(0\) reject against the
-returned state. The fixture uses a raw ciphertext slot and fixed verifier
+intent. The verifier also rejects the original packet and a freshly
+drafted attempt to spend \(0\) against the returned state. The fixture uses a raw ciphertext slot and fixed verifier
 data. Recipient recovery on genuine native bytes follows the separate
-binding and delivery conditions above.
+binding and delivery conditions in Section~\ref{sec:recovery}.
 
-\subsection{Validator votes and ordered replay}
-\label{sec:validator-replay}
+\subsection{What the owner can authorize across rounds}
 
-An owner authorizes a transfer intent. A validator votes on a proposal
-and its judgment. The vote names the committee, epoch, height, round,
-phase, block and parent digests, the two state roots, and the snapshot,
-topology, cochain and evidence roots. An acceptance certificate requires
-the judgment \emph{Valid}. To certify a transition, the verifier must
-also have the transition evidence for that very proposal. The evidence
-establishes the accepted update and the certificate records its support.
-
-Fix one registered committee of total voting weight \(W\). A certificate
-counts each signer once and requires its support weight to exceed
-\(2W/3\). If two such certificates have signer sets \(S,T\), then
+A new proposer may need to retry the same action without contacting Alice.
+For the local V2 profile let \(\bar I\) denote the intent \(I\) with
+its round and phase replaced by zero. Define the owner message as the
+canonical encoding, in a dedicated domain, of
 \[
-  w(S\cap T)=w(S)+w(T)-w(S\cup T)>W/3.
+ (\mathrm{chain},\ d_{\mathrm{history}},\ d_b,\ \mathrm{metadata},\ \bar I).
 \]
-When the registered faulty validators have weight strictly below \(W/3\),
-the certificates therefore share an honest signer. For two certificates
-under comparison, if every shared honest signer authenticates at most one
-of their distinct targets, the targets must agree. Committee admission, the
-voting and locking rules that would enforce this premise, and progress
-under message delays remain consensus questions. The proof-of-value score
-is zero when its hard gates fail. On a pass, proximity quality and
-reliability discount the harmonic contribution. The quorum calculation
-takes the registered committee weights as input.
+Here \(d_{\mathrm{history}}\) commits to the ordered source prefix and
+\(d_b\) is the SHA-256 digest of the full ciphertext. The metadata binds
+the selected policy, including its wallet profile and width.
 
-Ordered replay checks a different fact. Given an authenticated history
-root and a trusted initial state, the reader retrieves each packet and
-checks it against the preceding computed state. In the two-transfer fixture
-the resource moves from \(0\) to \(1\) and then from \(1\) to \(2\). A
-fresh reader recovers height two, the final tip and evidence roots, and
-the spent set \(\{0,1\}\). Reversing the two packets, repeating the first,
-or appending a packet valid for a sibling predecessor all fail. The
-fixture supplies the history root and authorization verifier. Selecting a
-history root among competing proposals requires a consensus rule.
+The messages for two requests are equal exactly when all five displayed
+fields agree. Indeed, the fixed-width digests and the round-trip decoders
+for metadata and intent recover each field from the message. The converse
+follows by substitution. Thus Alice's message survives a change of round
+or phase alone. Changing the recipient, the parent or the bound ciphertext
+digest requires another message. The packet and ballot retain the actual
+round and phase. This equality concerns the signing input. The persistent
+local runner uses the message itself as test authorization, so anyone can
+construct that fixture.

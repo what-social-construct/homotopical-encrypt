@@ -9,11 +9,15 @@ canonical identifiers:
 | Standalone coding namespace and aggregate | `ProximityCoding` |
 | Lean package | `homotopical-encrypt-proofs` |
 | Repository/review name | `homotopical-encrypt` |
-| Lean protocol domain prefix | `HOMOTOPICAL_ENCRYPT` |
+| Paper 2 protocol and development implementation | Vertra |
+| Wire domains | `HOMOTOPICAL_ENCRYPT`, `HODGE` and `VERTRA` as defined by each versioned codec |
+| Paper 2 manuscript entry | [papers/paper2/construction.tex](../papers/paper2/construction.tex) |
 | Paper 3 manuscript directory | `papers/paper3/` |
 
-The active repository scope is Lean and the corresponding manuscripts.
-The historical Rust/Python workspace, prompts, examples, tests and build
+The active repository includes Lean, the manuscripts and the development
+programs under [runtime/](../runtime/). The [Vertra implementation plan](VERTRA_IMPLEMENTATION_PLAN.md)
+distinguishes the wallet, owner proof, validator and network tests from
+the formal results. The historical Rust/Python workspace, prompts, examples, tests and build
 artifacts are preserved under `archive/runtime/`, with its Cargo/Python
 manifests and legacy constants checker. That archive is not maintained as
 an active implementation and is excluded from review exports.
@@ -21,8 +25,8 @@ an active implementation and is excluded from review exports.
 Archive contents retain their identifiers and bytes as moved, including
 the existing Rust edit. The active naming convention does not rename those
 archived protocol formats or establish agreement between the prototypes
-and the Lean core. No Rust/Python build, format migration or implementation
-security result is claimed.
+and the Lean core. The current programs have separate build instructions
+and test inputs. The archive provides no implementation security result.
 
 Manuscripts, declaration crosswalks, Comparator configurations and formalization
 metadata must agree with the active source names. Regenerate manuscript PDFs,
@@ -32,9 +36,10 @@ the broad exporter copies its allowlisted sources and documentation. Neither
 includes `archive/runtime/` nor renames stale files already present in an
 earlier export.
 
-Renaming Lean protocol domains changes their specified message bytes. Earlier
-serialized records require a separately designed migration; this revision
-supplies no compatibility aliases or runtime refinement proof.
+Renaming protocol domains changes the specified message bytes. The
+[local chain](../lean/Protocol/Storage/PublicStack/LocalChain.md) checks
+its V1 and V2 records under their original rules. Other formats require
+their own explicit compatibility decisions.
 
 Historical document identifiers are normalized to the current naming. Frozen
 mechanical reports, signed artifacts and their manifests retain their original

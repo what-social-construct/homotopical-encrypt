@@ -1,0 +1,141 @@
+\section{Certificate reflection at the proof boundary}
+\label{sec:certificates}
+
+The public certificate subject retains the full proof metadata, original
+pre-proof intent, computed ciphertext digest, selected public profile bytes,
+optional rational calibration and a claim tag. Its concrete outer parser
+accepts exactly the canonical encoding; the existing packet codec serializes
+the empty-signature/empty-proof intent skeleton. No private certificate or
+opening is serialized. The enclosing gate/evidence/block root is excluded,
+so committing these bytes introduces no self-reference.
+
+A finite calibration descriptor \(c=(s_n,s_f,t_n,t_f)\in\mathbb Q^4\) passes
+its validity check exactly when
+\[
+ s_n\le s_f,\qquad t_n\le t_f,\qquad s_n\le t_n.
+\]
+Realization identifies these four exact rational casts with the actual real
+calibration \(\kappa\), thereby identifying the whole calibration. Invalid
+raw descriptors remain parsable but fail the validity check; they cannot
+establish a final statement requiring realization of its actual
+\(\kappa\). This covers rational calibration data without asserting a finite
+encoding of arbitrary real radii or a far-preservation theorem.
+
+Each evidence leaf canonically encodes its actual public subject and submitted
+proof bytes. A fixed ordered directory names all seven leaves under one
+computed root. Accepted substitution for a named leaf returns the entire
+original entry or exhibits unequal bytes with equal hashes. The root preimage
+omits its own root, the verification level and private witnesses. The same
+submitted bundle and root are retained as verification advances.
+
+The first five slots concern the stage certificate, the source and
+Pl\"ucker metrics, respect for the public shadow and semantic alignment.
+These are the hard checks. The sixth adds naturality of the projection,
+and the seventh adds the calibrated far-region claim.
+Each check compares the exact
+expected subject and claim and executes the selected backend on the actual
+leaf proof. For fixed subjects, later verification requires every earlier
+check on the same submitted bundle. The operational transfer adapter rejects
+a later check when an earlier prefix fails. Committing a slot alone does not
+certify its contents.
+
+The intended byte statement is defined by actual canonical decoding and its
+certificate relation:
+\[
+ \operatorname{Holds}(x)\quad\Longleftrightarrow\quad
+ \exists S,Q.\ \bigl(\operatorname{decode}(x)=\operatorname{some}(S)
+     \ \land\ \operatorname{Meaning}(S,Q)\bigr).
+\]
+Roundtrip decoding proves exact-intent reflection for this constructed
+statement. The native relation is the existing original-observation binding
+on the same raw seal. The projection relation retains the actual hard,
+naturality or calibrated-final record, its chosen chart and metric, and the
+original cochain/chain input equality. A profile label alone does not provide
+those semantics.
+
+\begin{proposition}[Certificate consumption and predecessor checks]
+For the selected profile, successful packet checking supplies a certificate
+for its exact expected public subject or an actual backend false acceptance.
+For a projection bundle, the false acceptance is traced to its actual
+terminal leaf proof while all preceding required Boolean checks execute.
+The final check cannot waive a failed hard or naturality prefix. Its
+mathematical and database predecessors are the retained original objects.
+\end{proposition}
+
+\begin{proof}
+Canonical subject decoding identifies the exact expected intent, metadata
+and selected public coordinates. The declared statement therefore reflects
+the actual certificate relation. A successful selected verifier either has
+that statement or is a false acceptance on the actual proof bytes. Bundle
+parsing fixes all seven entries, and a later prefix contains each preceding
+check on those same entries. The wrapper's terminal verification identifies
+the actual leaf false-acceptance alternative.
+\end{proof}
+
+The guarded transfer profile also compares the retained record's actual
+database with all seven canonical leaf digests and the computed root on that
+same decoded bundle. Successful acceptance derives the database-binding
+relation and required subject/verification checks from the actual packet.
+Its predecessor laws preserve the same database and bundle. Legacy slot-only
+evidence propositions do not substitute for these executable comparisons.
+
+The construction supplies public framing, digest preimages,
+encoding/statement reflection and verifier consumption. The selected profile
+determines its required certificate; an accepted native context need not
+carry a far-region certificate.
+
+\subsection{A sampled check on the retained pair}
+\label{sec:sampled-mca}
+
+This optional profile consumes the same-set mutual correlated
+agreement (MCA) result studied in Paper~3. For the canonical systematic
+layout, the pending verifier retains the
+original transfer configuration, intended action, structural prechecks and
+integer count radius \(r\). The intent includes the complete cochain payload
+\(c\). Its two reduced columns \(p_0,p_1\) determine the affine line
+\(L_c(\gamma)=p_0+\gamma p_1\). This fixes the line and the radius before a
+single uniform draw from \(\mathbb F_{12289}\). Here the code has length
+\(n=4096\) and degree bound \(k=1024\).
+
+A response echoes the issued challenge and supplies a packet and a polynomial
+of degree less than \(k\). The verifier evaluates that polynomial at the
+declared domain points and requires fewer than \(r\) disagreements with
+\(L_c(\gamma)\). It also runs the original packet checker. Exact intent
+matching identifies the cochain in the parsed packet with \(c\), so the
+checked scalar word comes from the retained pair. A configuration using the
+projection-bundle verifier retains all its predecessor checks. The sampled
+fold is a separate check from any fixed mix in that certificate.
+
+\begin{proposition}[Single-draw bound for a far cochain]
+\label{prop:sampled-mca}
+Let \(d_C(c)\) be the original modular cochain distance to validity for this
+layout and suppose \(d_C(c)\ge r/n\). The probability, under the uniform draw,
+that there exists an accepting response is at most
+\[
+  \frac{\bigl|\operatorname{Bad}_{\mathrm{MCA}}(r/n,L_c)\bigr|}{12289}.
+\]
+A challenge is bad if some set of at least \(n-r\) positions admits a
+codeword agreeing with the scalar fold there, but no codeword pair
+agrees with \((p_0,p_1)\) on that same set. If the code has a pair-MCA error bound
+\(\varepsilon\) at radius \(r/n\), this probability is at most
+\(\varepsilon\).
+\end{proposition}
+
+\begin{proof}
+The modular metric handoff gives pair distance at least \(r/n\).
+An accepting polynomial witnesses scalar distance strictly below \(r/n\).
+On a good challenge the same-set agreement implication would force pair
+distance no greater than that scalar distance. Thus every accepting
+response witnesses a bad challenge for the fixed line. The uniform measure
+of this bad set gives the bound, even when the response depends on the draw.
+\end{proof}
+
+For the capacity payload with both columns equal to the evaluation of
+\(X^{1024}\), only \(\gamma=-1\) can pass at any positive count radius
+\(r\le 3n/4\). At that challenge the fold is zero, so if a packet passes
+the original checker, the zero polynomial attains the
+acceptance probability \(1/12289\).
+
+The verifier reads the entire scalar word. A deployment still needs randomness
+generation, authenticated challenge delivery, session persistence and a
+response codec to enforce one draw per retained attempt.

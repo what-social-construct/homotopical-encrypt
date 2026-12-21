@@ -1,0 +1,521 @@
+\section{Network delivery, routing and recovery}
+\label{sec:routing}
+
+\subsection{Independent peers, restarts and recovery}
+\label{sec:live-peers}
+
+The test in Section~\ref{sec:round-experiment} schedules each vote.
+Here four local processes keep their own timers and exchange bounded
+signed updates over loopback TCP. Each update identifies the committee,
+roster, height, two candidate digests, sender and round. Signatures
+authenticate public traffic without hiding its contents. A peer can
+learn a decision from a later update by verifying both certificates
+against its own admitted target. The peer buffers verified records
+one round ahead. A restart loses that buffer and requires retransmission.
+For each destination a peer keeps one send in progress and at most one
+newer update. When the link becomes free it sends the latest pending
+state without waiting for the next periodic retry.
+
+The test sets the preferred proposal at each height. At height one
+it blocks links between two pairs of validators. Neither pair has three
+votes. It restarts peer \(3\) and reopens the links. The expected
+decision is slot two, Carol's resource \(2\). At height two Carol
+authorizes the next spend. Initial proposer \(0\) stays offline while
+peers \(1,2,3\) use their timeouts to move on and decide slot one,
+Bob's resource \(3\). On returning, peer \(0\) checks the decision.
+This scenario gives no general bound on the time to decide.
+
+A separate four-peer test uses two preapproved targets to isolate
+the lock rule. Peer \(0\) locks slot one in round zero. Peers \(1,2,3\)
+then supply a prevote quorum for slot two in round one. Two further
+copies of the old signed precommit leave peer \(1\)'s new lock intact.
+After catching up, peer \(0\) can precommit on the new quorum without
+having prevoted in round one. All four check the same decision with
+prevoters \(1,2,3\) and precommitters \(0,1,3\).
+
+\paragraph{Measuring a missed turn.}
+In another test with preapproved targets, peer \(0\) holds a round-zero
+lock on slot one, peer \(1\) a round-two lock on slot two, and peer
+\(2\) has no lock. Proposer \(3\) stays offline. After five seconds
+each responder times out of round three. In round four peer \(0\)
+allows \(1.5\) seconds for evidence. In one run it applied peer \(1\)'s
+certificate \(0.794\) seconds after entry and used it to propose slot
+two. All three assembled both quorums from individual votes.
+
+With an assumed clock error of one millisecond per peer, the elapsed
+time from the first entry to round three through the last decision
+lay between \(7.110\) and \(7.115\) seconds. Using observed upper
+intervals in Proposition~\ref{prop:round-entry} gave \(7.785\) seconds.
+These measurements describe one run on one machine. If a complete
+certificate arrives ahead of its shares, the peer can still decide
+but the observer may lack the individual delivery times.
+
+The funded version begins with two owner proofs and a signed reading
+for Alice's input \(0\). With the same timers and clock assumption,
+the three peers decided in \(6.93\) seconds against a bound of
+\(7.27\) seconds, both rounded to hundredths. The driver then closes
+round three at the returning signer before starting its peer in round
+four. This prevents it from proposing in the missed turn while it
+waits for a retry. It checks the relayed certificates without a new
+vote. The four stores must agree on Carol's output \(2\).
+The journal reader checks eight preparatory ballots and the six shares
+in the final decision. Substituting the final prevote quorum for the
+round-two proof fails because the change of vote required a strictly
+earlier quorum.
+
+\paragraph{A jump and an interrupted switch.}
+Keep the two preparatory locks. Peer \(0\) stops in round three.
+Peers \(1,2\) time out of rounds three and four while both scheduled
+proposers are absent. Peer \(0\) reopens round three. A status from
+peer \(1\) alone leaves it there. Once it also hears from peer \(2\),
+it enters round five. Proposer \(1\) backs slot two with the round-two
+certificate. The jump itself cannot authorize peer \(0\)'s switch.
+
+The test drops outbound traffic from peer \(0\) until it has saved
+its new precommit. It stops the process, removes the replaceable
+certificate cache and restores the links. The signer reopens its
+round-five lock from retained evidence and releases the identical
+precommit. The three now decide. Peer \(3\) checks both certificates
+on return. Seven voting events in round five account for six distinct
+ballots. Journal replay counts the repeated share once. The timing
+observer keeps each process clock separate and gives no deadline for
+this interrupted execution.
+
+\paragraph{Reopening after a partition.}
+In a separate run all three responders stop before casting a vote in
+round five. They reopen at different times in rounds \(3,5,5\).
+The test delays the two reports to peer \(0\) by \(110\) and \(120\)
+milliseconds. After the second verified report, peer \(0\) advances
+to round five. Proposer \(1\) uses the round-two certificate.
+Peer \(3\) later checks the relayed decision without voting.
+
+For one funded run on a single host, allow \(1\) millisecond of
+absolute clock error per event and \(2\) milliseconds of timer error.
+The observed delays and work give \(B\le 1.175\) seconds in
+Proposition~\ref{prop:heal}. A gather of \(2.5\) seconds and timeout of
+\(7\) seconds satisfy both inequalities. From the first reopening to
+the last of the three decisions the elapsed time lies between
+\(3.188\) and \(3.193\) seconds, within the computed bound of
+\(4.556\) seconds. These bounds use this run's own observations.
+They exclude the partition before reopening and the later relay.
+
+\paragraph{One report used twice.}
+Reopen peers \(0,1,2\) in rounds \(3,4,5\). Once \(0\) hears
+from \(2\), close that link until both jumps have finished.
+Peer \(1\)'s report for round four completes the first pair.
+When \(1\) times out, its report for round five completes the
+second pair with the original message from \(2\). At this point
+peer \(0\) still holds its round-zero lock on slot one. It has
+learned the round-two certificate for slot two. That certificate
+justifies the later change of vote.
+
+In the funded run the short and long timers were \(6\) and \(15\)
+seconds. The two proposers waited \(9\) and \(2.5\) seconds
+respectively before they could propose. With the same clock allowances
+as above, the three decisions came \(9.406\)--\(9.411\) seconds after
+the first reopening. The sampled bound in Proposition~\ref{prop:stair}
+was \(10.762\) seconds. The same four validators continued from this
+decision to certify Bob's output \(3\) and then Carol's output \(6\).
+
+\paragraph{The same timers in two launch orders.}
+The test uses preapproved targets and fresh signing keys in each run.
+Every peer has a \(9\)-second timeout and a \(3.5\)-second gather.
+Peer \(2\) starts unlocked with a verified copy of the round-two
+certificate. When \(1\) starts first, \(2\) still has at least
+\(6.261\) seconds on its original alarm as \(1\) enters round five.
+All three decide \(13.075\)--\(13.080\) seconds after \(1\) starts,
+within the \(14.135\)-second bound of Proposition~\ref{prop:shared}.
+We allow \(1\) ms of wall-clock error at each endpoint and \(2\) ms
+each for a local duration and an alarm or gather.
+
+When \(2\) starts first, its latest alarm is at \(9.002\) seconds
+and the earliest offer is at \(13.079\) seconds. Peer \(1\) alone
+prevotes in round five. To exercise the next turn we also withhold
+that late offer from \(0\). Peers \(0\) and \(1\) buffer the
+round-six proposal from \(2\). Peer \(0\) times out and supplies
+the second report that brings \(1\) to round six. Peer \(1\)'s
+single prevote in five is absent from both final certificates.
+A retry at the same reservation recovers its signed bytes. Replay
+checks that vote as well as the later quorums. From \(2\)'s entry
+into six the last active decision took \(10.285\)--\(10.290\)
+seconds. Proposition~\ref{prop:buffered} gives \(U\le 10.604\)
+seconds for the observed service bounds.
+
+\paragraph{Repeating the comparison with payments.}
+For each order the four validators enroll independently, admit
+the two competing spends and keep their signer guards in place.
+The reader restores the chosen payment from genesis under that
+run's committee and checkpoint pins. We compare the balances and
+the state root across runs. The two histories differ, since the
+voting evidence identifies different committees and turns.
+
+In the funded comparison, all three active peers decided in five
+within \(13.189\) seconds of the first entry, against a bound of
+\(14.223\) seconds. In the other order, both original alarms would
+have expired by \(0\)'s entry into six. Measured from \(2\)'s
+entry into six, the last decision took \(10.221\)--\(10.226\)
+seconds against a bound of \(10.495\). From the first entry it
+took \(19.275\)--\(19.280\) seconds against \(19.564\). The
+fourth validator verified each decision on return. Both restores
+left output \(2\) live with seven units for Carol.
+
+A separate funded run under heavier load also decided in five.
+The sufficient test for \(2\)'s original alarm fell short by
+\(65.3\) ms. That run supplies no deadline.
+
+\paragraph{Three readers of the same history.}
+One reader starts at genesis. The other two have checked height one.
+Each starts with an empty download cache. Table~\ref{tab:readers}
+counts verified payload and lists the serialized inventories separately.
+The first payment has three signatures per phase here, which accounts
+for the smaller full export than in Table~\ref{tab:prefix-size}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Bytes for the same height-three target on loopback.
+The totals exclude earlier prefix verification, failed replies,
+framing and TLS.}
+\label{tab:readers}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Reader & Payload & Inventory & Sum \\
+\midrule
+Full replay from genesis & 24,685 & 413 & 25,098 \\
+Two successive extensions & 18,563 & 764 & 19,327 \\
+One interrupted extension & 17,320 & 1,935 & 19,255 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The third reader exits after four pieces. Its first mirror stops.
+The surviving mirror lacks a \(1{,}024\)-byte piece still in the
+cache. Another cached piece is damaged. The new process keeps the
+first and downloads the damaged \(106\) bytes again. Thus the payload
+is \(17{,}214+106\) bytes by Proposition~\ref{prop:pieces}. Including
+the inventories leaves a saving of just \(72\) bytes over two
+successive extensions in this example.
+
+Both mirrors stop before replay. The third reader exits again after
+staging both new checkpoints. Its active history still ends at height
+one. On retry it publishes height three directly. All three readers
+agree on every history root, checkpoint and detached certificate pair.
+
+\paragraph{Repairing a missing cell.}
+Two storage providers serve the public cell and owner proofs over
+mutually authenticated TLS. Each request names an expected 32-byte
+SHA-256 digest. Before the second payment, the test corrupts one copy
+of the cell and removes the other. Validator \(0\) must hold without
+advancing its signer. Once a good copy is available, validators can
+fetch it from the second provider. A repair client checks the complete
+response against the original digest before replacing the first copy
+and reading it back.
+
+\paragraph{Restart and rollback.}
+The multi-height signer records its next signed state in a separate
+guard directory, installs the state in the node directory, then
+confirms the matching signature in the guard. It synchronizes these
+writes before releasing a vote. With the guard intact, restoring an
+older node snapshot alone causes a mismatch. Coordinated rollback
+of both directories remains outside the guarantee.
+
+\paragraph{One current reporter after restart.}
+A separate TCP test uses preapproved targets. Peer \(3\) restarts at
+height two in round zero. Peer \(0\) reports round four. We deliver
+both old round-five reports and the old vote frame, repeat the current
+report, then confirm receipt of a current heartbeat. The guard remains
+unchanged. Only when peer \(1\) reports round two does the receiver
+jump to two. A further restart reopens that round with no vote cast.
+
+\subsection{Submitting a payment over either of two routes}
+\label{sec:routed-intake}
+
+Can the issuer disconnect before a validator has the payment data?
+In a second two-height test, a source signs the observation in
+Section~\ref{sec:validators} and the issuer checks it before dispatch.
+The issuer signs one submission per station. Its Ed25519 signature
+binds the operation, epoch, committee, height, parent checkpoint,
+recipient, issue and expiry times and four SHA-256 digests for the
+encrypted cell, signed observation and two owner proofs. It also
+binds the issuer's TLS identity, an ordered pair of relays, the
+destination station and the retry limit. Each relay and station is
+specified by a TLS fingerprint, IPv4 address and port.
+
+Both relays receive the same signed bytes over mutually authenticated
+TLS. Each checks and stores the submission before acknowledging it.
+
+\paragraph{What survives a retry.}
+Fix the issuer, committee, epoch, height, parent, two routes and
+recipient. Assume authenticated envelopes and intact, serialized local
+writes. A relay reserves an attempt before connecting, provided it has
+used fewer than four. Induction gives at most eight reservations across
+both paths, including failures. Renewal changes neither counter.
+
+The station checks the validity window on arrival. It accepts a first
+submission, an exact retry or a renewal with the same four digests
+issued at or after the previous expiry. Since each accepted interval
+is nonempty, this order is transitive. Comparing only with the last
+entry therefore preserves the first four digests and excludes a return
+to an older window, even after a route change. An accepted submission
+alone grants no spending or voting authority.
+
+\paragraph{Faults during submission.}
+After both queues agree, the issuer disconnects. The backup repeats a
+delivery with the primary offline. At height one station \(0\) waits
+for the missing cell without advancing its signer. Once the cell
+returns, a \(2\)--\(2\) split still prevents agreement until reconnection.
+At height two stations \(1,2,3\) decide before proposer \(0\) receives
+its submission. Station \(0\) verifies the relayed decision. A fresh
+reader replays both payments from one mirror and an independent pin.
+
+\paragraph{A reader with an allowance.}
+After the stations, source, issuer and relays disconnect, one reader
+checks the first payment from the mirrors. For the second payment it
+allows \(11{,}264\) bytes under Proposition~\ref{prop:allowance}.
+The downloader exits after four of eleven pieces and its first
+mirror stops. The surviving mirror lacks one of the retained pieces.
+Another cached piece has been damaged. A new process rejects a
+one-byte increase to the limit, reuses the intact copy and replaces
+the damaged \(100\) bytes. The extension costs \(9{,}051+100\) bytes
+of payload and \(1{,}287\) bytes of inventory, leaving \(826\) bytes.
+
+A reader with the first checkpoint thus needs \(10{,}438\) bytes.
+A reader at genesis can instead fetch the complete history for
+\(16{,}587+333=16{,}920\) bytes. Obtaining the first checkpoint
+separately costs \(8{,}879+253=9{,}132\) bytes, bringing the two
+downloads to \(19{,}570\) bytes. The starting checkpoint determines
+which comparison applies. Both readers verify the same two certificate
+pairs and open the same encrypted cell after the last mirror stops.
+
+\paragraph{One byte short.}
+After restoring the missing copy to the surviving mirror, we stop
+two fresh readers after their first reservation, before either sends
+a request. Each has spent \(1{,}287+1{,}024\) bytes with an empty
+cache. A limit of \(11{,}362\) leaves exactly \(9{,}051\) bytes
+for eleven pieces. A limit of \(11{,}361\) leaves only \(648\)
+bytes before the last lookup. The detached certificates cost \(649\).
+The reader refuses before requesting them. A retry contacts no
+provider and changes neither the budget nor the checked prefix.
+The exact-limit reader finishes with zero remaining. Its files
+match the repaired extension byte for byte. We use this copy in
+the offline ledger check.
+
+\paragraph{Spending the recovered output.}
+We repeat the routed test with the launch order that leaves a single
+prevote in round five. The three active peers decide in six within
+\(10.342\) seconds of peer \(2\)'s entry into that round. The bound
+from Proposition~\ref{prop:buffered} is \(10.673\) seconds for this
+run. A reader verifies and retains the first checkpoint before
+Carol prepares to spend output \(2\). All four stations keep their
+enrolled keys and guard directories.
+
+At height two the backup delivers to all four stations with the
+issuer offline. Once they admit the new targets, we pass the two
+old round-five reports and the frame carrying the lone prevote
+directly to a copy of peer \(0\)'s receive logic with those targets.
+The frame digests match the original sends. All three fail the scope
+check of Proposition~\ref{prop:height-isolation}. Signing a fresh
+envelope around the old vote still leaves the ballot invalid for
+the new target. Two current heartbeats pass. The peer stays in
+round zero. This check runs with no socket or timer.
+
+We then start the live peers at stations \(1,2,3\). They decide
+in round one before station \(0\) starts its peer. It verifies their
+relayed decision. With both mirrors offline, extension from the
+retained checkpoint and full replay agree on the two certificate
+pairs, the wallet cell and Bob's sole live output \(3\).
+
+\paragraph{Restart during the second payment.}
+To test Proposition~\ref{prop:rejoin}, we stop station \(3\) after
+admission and before it starts its voting peer. The backup sends
+the identical signed submission to the replacement process. This
+consumes its second attempt for that recipient. The inbox, parent
+history, signer state and guard stay in place. Both owner proofs and
+the observation pass again.
+
+Peer \(2\) reports round one over TCP. We deliver the three old
+frames to the restarted peer. Its log records their digests at
+rejection. A repeated report from \(2\) and a heartbeat from \(1\)
+in zero still leave the signer idle. Only the round-one report
+from \(1\) completes the pair. The jump occurs \(11.93\) seconds
+after entry, before the \(25\)-second alarm. We match each of the
+six ballots from \(1,2,3\) to a share in the two certificates.
+The restarted signer and both uninterrupted signers finish with
+the same round-one lock on slot one. All four stations publish
+the same checkpoint.
+
+\paragraph{What the timing records show.}
+Four processes run on one host. Before each height the operator checks
+identities, committee, signer state and guard placement. Each peer
+times its own work. An observer delays links independently and matches
+attempts to accepted frames by link and digest, allowing for declared
+clock error. Signatures authenticate frames. Timing comes from local
+logs. A certificate can arrive before its individual votes. If arrivals
+are missing or too late to explain a step, the observer leaves the round
+budget unset. One execution cannot establish the timing hypotheses of
+Proposition~\ref{prop:favorable-round} or guarantee a favorable turn.
+
+\subsection{Two independent pins}
+
+Bob requests the public history by digest and selects resources offline.
+The bucket contains the ordered history index and each archive's manifest,
+directory, public artifacts and referenced ciphertext cells. The request
+names no resource. Reading one cell directly would reveal its digest
+to the store.
+
+On \(A\to B\to C\), the route pin names the approved sequence of signed
+advertisements and the history pin names the expected archive index.
+An approved sender could deliver an older history. An unapproved relay
+could copy the correct bucket. The recipient therefore checks the
+handoff and independently pins the history.
+
+\subsection{Agreement at adjacent relays}
+
+The client supplies a path of at least two issuer identifiers, a session,
+an epoch and a key registry. Each issuer signs its identifier, session,
+epoch and two optional ports. A present port names a peer and carries
+opaque capability bytes. The verifier checks the ordered issuer list,
+all signatures, the common session and epoch, and the absence of an
+incoming port at the start and an outgoing port at the end.
+
+\begin{samepage}
+\begin{proposition}[Directed handoff on a supplied path]
+For every consecutive pair of advertisements \(a_i,a_{i+1}\) on an
+accepted route, the session and epoch agree and there is one byte string
+\(c_i\) such that
+\[
+ \mathrm{out}(a_i)=(\mathrm{issuer}(a_{i+1}),c_i),\qquad
+ \mathrm{in}(a_{i+1})=(\mathrm{issuer}(a_i),c_i).
+\]
+\end{proposition}
+\begin{proof}
+Each advertisement passes the issuer check with the supplied session
+and epoch. The route checker tests every adjacent pair. Its pair test
+requires both ports to be present, checks both peer identifiers and
+compares the two capability strings byte for byte. The outgoing string
+gives \(c_i\).
+\end{proof}
+\end{samepage}
+
+Replacing \(B\) by \(D\) requires new matching ports signed by \(D\)
+and both endpoints. The capability comparison checks the bytes.
+Policies for delegation and expiration still have to interpret them.
+
+\subsection{Forwarding and retry}
+
+For an approved route with digest \(\rho\), edge index \(i\) and bucket
+\(X\), the local sender signs a domain-separated encoding of
+\((\rho,i,\operatorname{SHA256}(X))\) with its Ed25519 key. The middle
+process verifies its predecessor's signature and replaces it with its
+own for the next edge. The last process receives evidence of the last
+handoff. A claim about all earlier participants would require additional
+receipts. Each process in this example has the entire route file.
+
+\paragraph{When the delivered bytes are independent of the route.}
+Fix the sender, recipient, session, epoch and a nonempty bucket \(X\).
+Suppose each of two approved paths carries a matching 64-byte signature
+for each edge. On each path let every sender frame the payload it
+received unchanged, and let its neighbor receive that exact frame.
+The incoming port names the signer by the handoff result. Unpacking and
+checking one frame therefore returns the previous payload. Induction on
+the edges gives \(X\) at the recipient on either path, even for paths of
+different lengths. The same deterministic endpoint check with the same
+independent history pin gives the same result. The forwarding hypothesis
+is essential. Signed advertisements alone cannot make a relay deliver.
+
+A repeated packet can pass this same edge check again. The ledger
+handles repetition at a different level. The receiving replica checks its
+current history pin and requires the target history to extend the entire
+current prefix, allowing equality. It rechecks the bucket objects and
+replays the transfers before activating the target. Reimporting the
+same history at its current pin leaves the same tip. Attempting to append
+the original spend again fails by Proposition~\ref{prop:checked-owned-update}.
+
+\paragraph{Loopback network experiment.}
+A separate transport carries these signed handoffs over two mutually
+authenticated TLS connections on the loopback interface. The capability
+on each edge binds the receiver's listening address and port and the
+ordered fingerprints of both TLS certificates. The receiver checks a
+four-byte length before allocating the frame, with a one MiB limit
+including the signed envelope. An acknowledgment names the received
+packet and follows the downstream acknowledgment or the recipient's
+successful replica check. A disconnect before acknowledgment can
+therefore leave the sender uncertain even after the recipient has
+activated the history.
+
+\paragraph{Delivering a certified history.}
+The standalone test uses a fixture history. For the seven-unit transfer
+of Section~\ref{sec:weighted-transfer}, the recipient also verifies the detached
+certificate against the reconstructed target and pinned committee.
+Both tests preauthorize \(A\to B\to C\) and \(A\to D\to C\). After
+\(A\) disconnects on the first path, \(D\) rejects the old envelope
+even over the authenticated connection from \(A\). A fresh handoff
+under the second route digest carries the identical bucket. The test
+compares the received bytes and checks that neither this delivery nor
+a further retry via \(B\) republishes the active history pointer.
+Network discovery and wide-area operation remain open.
+
+\paragraph{Observation boundary.}
+The full-bucket strategy hides the local selection from this particular
+request. A route observer may still link traffic by the session, endpoints,
+size or timing. For comparison, Dandelion++ studies whether an
+observer can link a broadcast transaction to its network
+origin~\cite{fantiEtAl2018dandelion}. Here an observer of both ends
+could also try to associate a sender with a recipient.
+Table~\ref{tab:views} lists the inputs that a privacy
+experiment for this example would have to include. A confidential onion
+transport would additionally require authenticated per-hop keys,
+a packet format that limits the route information each peer learns,
+and a specified model of colluding observers.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{What each participant can observe in the development examples.}
+\label{tab:views}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Participant & Information available \\
+\midrule
+Ledger reader & Public signer and resource identifiers, links between
+inputs and outputs, catalogue values when supplied, packet and proof
+bytes, public cochain and manifest names. \\
+Validator & The public packet, verifier configuration, predecessor state,
+fetched evidence and ciphertext, local failures and signed vote target. \\
+Storage peer & History pin or requested digest, object bytes, request
+sizes, failures, timing and retries. \\
+Relay & For submission, the signed references, recipient and validity
+window. For history delivery, the route, session, epoch, capabilities,
+bucket and signatures. Both reveal sizes and timing. \\
+Recipient & Delivered bucket and independent pins, locally selected
+resource, recovery material supplied separately and recovered message. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Scoped token delivery and recipient recovery}
+\label{sec:recovery}
+
+One material-indexed scoped-delivery receipt supports both the earlier
+isometric rotation and the native derived token. The native adapter derives
+its scope from the actual source and target storage contexts, including
+all six fields of each context key, and binds the envelope relation to the
+canonical token bytes. Migration consumes the held token. Retained-base
+recovery also uses the private source presentation \(B\); context labels do
+not regenerate private matrices.
+
+Canonical token, scope, hash and ciphertext checks precede rational
+execution. On original generated samples, migration produces the target's
+original bytes and retained-base recovery returns the same \(z\). The
+concrete hash-addressed adapter retains the original bound HCP observations.
+With the canonical issued token and manifest naming and availability
+hypotheses, target-byte lookup recovers the original coefficients or an
+accepted ciphertext substitution exhibits a byte-hash collision. Accepted
+token substitution has a separate original-operator-or-collision theorem.
+The full-ciphertext digest remains separate from the
+exact artifact digest in the context key.
+
+This scope is reusable for the selected contexts and profile. Label checks
+neither authenticate the caller nor confine copied matrix data. Authorization
+and confidential delivery remain explicit application relations. Hashing
+supplies object naming and binding; private material supplies recovery.

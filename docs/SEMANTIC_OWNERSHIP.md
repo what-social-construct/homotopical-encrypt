@@ -12,7 +12,212 @@ of its earlier six-group, 36-declaration selection.
 Paper 2 owns exact-payload commitments, opening quotients, modular source and
 layout data, released-view and snapshot binding, scoped delivery, storage,
 evidence, certificates, approved verification and conditional transaction
-security. It consumes the same mathematical objects and results from Paper 1.
+security. [Paper 2 §§5–7](../papers/paper2/README.md) also own validator
+judgments, weighted quorum safety, replica replay and authorized delivery.
+The [signer model](../lean/Protocol/Consensus/RoundJournal.lean)
+constructs a replay journal from reachable reservations, timeouts, releases
+and saved evidence. The [two-phase replay theorem](../lean/Protocol/Consensus/RoundReplay.lean)
+uses checked histories and honest signature origins to establish the lock
+rules. [CertifiedPrefix](../lean/Protocol/Consensus/CertifiedPrefix.lean)
+uses one common trace at each shared height to compare the original targets.
+
+The [one-round bound](../lean/Protocol/Consensus/RoundProgress.lean) begins
+when the first responder enters a suitable round. A highest lock holder can
+justify a proposal during a [quiet rotation](../lean/Protocol/Consensus/RoundOpportunity.lean).
+A bounded number of intervening precommit rounds also yields a
+[checked starting prefix](../lean/Protocol/Consensus/RoundChange.lean).
+At an actual fresh round, the [current proposer](../lean/Protocol/Consensus/RoundProposal.lean)
+can instead use the newest eligible certificate it received, provided
+its evidence covers the responders' locks. This last result places no
+bound on earlier changes.
+
+[RoundEntry](../lean/Protocol/Consensus/RoundEntry.lean) accounts for one
+preceding timeout. Three fresh responders close a silent turn without
+voting or skipping ahead. The next proposer gathers each responder’s
+newest eligible certificate, when present. Under the stated entry,
+summary and delivery bounds, Lean derives coverage of all current locks.
+The checked decision also requires a common clock, retained observations,
+authenticated voting, bounded processing and a sufficiently late expiry.
+
+[RoundCatchup](../lean/Protocol/Consensus/RoundCatchup.lean) allows each
+responder to take a different finite path of timeouts and jumps. A jump
+requires reports from two distinct registered peers. At least one honest
+sender had reached the jump round or a later one when it sent its report.
+The signer may change its lock before advancing. Its older reservations and
+their evidence survive. If the three paths reach a common turn, their
+lengths and local timing bounds give the entry spread needed for gathering.
+The result assumes authenticated reports and does not force convergence.
+
+[RoundHeal](../lean/Protocol/Consensus/RoundHeal.lean) derives common
+entry for one restart pattern. Two responders reopen at the same fresh
+turn and a third reopens behind them. The reports must be authenticated
+and timely. Through the specified cutoffs, no report can carry a higher
+round and the lagging responder sees no intervening future round. The
+first pair of distinct future senders then takes it directly to the
+shared turn. Progress there still depends on the proposer, retained
+evidence, service and clock bounds.
+
+[RoundStair](../lean/Protocol/Consensus/RoundStair.lean) treats three
+different restart rounds. The lagging responder first hears the highest
+round and then the middle round. It advances to the middle round and
+retains the higher report. After the middle responder times out, its new
+report completes the second pair before the lagging responder can propose.
+The proof bounds both jumps under the specified report order, interference
+and timer restrictions. The leading responder keeps its original timer.
+Checked progress still requires reachable fresh signers, retained evidence,
+timely summaries and authenticated voting within the service bounds.
+
+[RoundShared](../lean/Protocol/Consensus/RoundShared.lean) gives a second
+schedule for those same two jumps. All responders configure the same
+timeout and gather duration. When the middle responder opens first,
+lower bounds on the other entries can leave enough time on the leading
+responder's original alarm. In a separate failure case that responder
+expires by the offer and cannot prevote. With only the three modeled
+emitters and no imported certificate, two remaining votes cannot decide
+that round. Failure of a sufficient timing inequality alone does not
+establish this obstruction.
+
+[RoundBuffered](../lean/Protocol/Consensus/RoundBuffered.lean) adds
+conditions for the next round. Validator 2 has timed out and validator 0
+misses the offer for five. Validator 1's lone prevote renews its timer
+without changing its lock. Both lower responders buffer validator 2's
+proposal and prevote for six. After 0 times out, its report together with
+2's earlier report lets 1 advance. Checked progress requires the retained
+round-two certificate, fresh matching signer histories, authenticated
+messages, the specified missing delivery, no interfering advance and
+enough time after each reset.
+
+[HeightIsolation](../lean/Protocol/Consensus/HeightIsolation.lean) follows
+that payment into the next height under the same roster. An observation
+of the old signed message cannot add voting support at a different height.
+The explicit height in the peer scope also excludes a delayed report
+before the receiver updates its catch-up state. These results require
+the receiver to know the current height. They leave signature verification,
+the parent link and the new payment's validity to their respective checks.
+
+[RoundRejoin](../lean/Protocol/Consensus/RoundRejoin.lean) treats the
+restart of station 3 before its first vote at height two. No prefix of
+old frames, heartbeats at zero or reports from 2 supplies two advanced
+senders. After a current report from 2 at or above one, a verified report
+from 1 at one before the alarm fixes the first jump at one. For the same
+committed image and guard, the replay journal after a common first
+prevote reservation agrees with the uninterrupted path. This assumes
+authenticated decoding and a receive interval free of competing local
+actions. Pending writes and joint rollback are outside the proof.
+
+The [consensus examples](../runtime/vertra-consensus/README.md) separate
+the scheduled 17-share audit from a [14-ballot journal check](../runtime/vertra-consensus/Journal.lean)
+and two successive payments with independent timers. The
+[routed check](../runtime/vertra-consensus/routed.py) exercises source-signed
+observations, two approved submission queues and recovery from one mirror.
+By default the [replica](../lean/Protocol/Storage/PublicStack/ValidatorChain.lean)
+recomputes each successor from genesis. In the signed profile it also
+verifies the archived reading against the chosen proof and cell. The
+[continuation exercise](../runtime/vertra-consensus/continuation.py)
+reuses a fully checked local prefix only with its prior checkpoint pin
+and a separately retained token covering the detached certificate pairs.
+The [publication model](../lean/Protocol/Storage/PublicStack/Recovery.lean)
+counts tip changes separately from replies. The
+[recovery exercise](../runtime/vertra-consensus/recovery.py) uses the
+same replica for two successive extensions. It interrupts a reader
+before the first activation and after the second, then starts a new
+reader under the same pins to resolve each outcome.
+The [piece model](../lean/Protocol/Storage/PublicStack/Pieces.lean)
+counts only verified payload entering the cache. It also relates the
+ordered roots of successive extensions to those of a single extension.
+The [comparison](../runtime/vertra-consensus/piece_run.py) uses one
+committee for a funded decision under the three-round restart schedule
+at height one and two further payments in round zero. It compares full
+height-three replay, successive extensions and one interrupted, resumed
+transfer of both new heights over mutual TLS. The reader retains its own
+prefix token and verifies the new blocks and both quorums at each height.
+
+[PieceBudget](../lean/Protocol/Storage/PublicStack/PieceBudget.lean) fixes
+one inventory and allowance across restarts. A verified cache miss costs
+one reservation before the first mirror lookup. The cost survives a
+failure or an interruption before installation. The [routed reader](../runtime/vertra-consensus/routed_recovery.py)
+uses this policy when resuming the second payment from a verified first
+checkpoint. It compares the result with a full replay after taking the
+mirrors offline. The theorem assumes an initially empty cache and intact
+accounting. It bounds application charges only.
+For a separate comparison the reader stops after its first reservation,
+before opening a connection. Two isolated caches use the same approved
+target and prior checkpoint. At the exact limit one surviving mirror can
+supply the entire suffix. One byte less rules out the last missing piece.
+The reader must retain its original balance on retry, leave the checked
+prefix untouched and publish no partial download.
+
+The [timing observer](../runtime/vertra-consensus/measure.py) compares
+unsigned operator reports from separate processes. The
+[three-peer comparison](../runtime/vertra-consensus/entry.py) follows the
+timeout and next proposal on preapproved targets or on two admitted
+spends. The [funded run](../runtime/vertra-consensus/funded_entry.py)
+checks its own 14 observed ballots against the pinned committee,
+replays the four journals and checks the restored checkpoint. The
+[catch-up exercise](../runtime/vertra-consensus/test_cluster.py) interrupts
+a precommit after two missed turns. Its [observer](../runtime/vertra-consensus/catchup.py)
+checks local event order, matching frames and the repeated ballot digest.
+These crash observations do not establish a common-clock decision bound.
+The [restart observer](../runtime/vertra-consensus/heal.py) for `--heal`
+starts its comparison at the first fresh entry after restart and ends
+at the third local vote decision. Its margins depend on stated wall-clock
+errors, duration errors and timer drift. The later relay to the fourth
+peer is checked separately. Adding `--funded` uses admitted spends and
+the same four-journal audit.
+The [three-round observer](../runtime/vertra-consensus/stair.py) compares
+two intervals ending at the third vote decision. One starts at the first
+responsive restart and the other at proposer 1's entry into round five.
+The [shared-timer observer](../runtime/vertra-consensus/shared.py) compares
+two launch orders. The quick check uses preapproved targets. The funded
+variant enrolls each case independently, admits both owner proofs and
+replays the result under that case's committee pin. [Journal replay](../runtime/vertra-consensus/Journal.lean)
+checks 14 distinct ballots on the feasible schedule and 15 on the expiry
+schedule, including the lone round-five prevote. Compare the resulting
+payment state across the two histories. Their committee, history and
+checkpoint digests are distinct.
+
+The [two-payment exercise](../runtime/vertra-consensus/follow.py) keeps
+one enrollment and the same guarded signers for both routed payments.
+After the first payment recovers in round six, the
+[delayed-message probe](../runtime/vertra-consensus/stale.py) authenticates
+two earlier round-five reports and the frame carrying the lone prevote.
+Before height-two voting starts, an idle peer must reject those frames
+and a newly signed envelope carrying the old vote. Current heartbeats
+from the same senders must pass. This probe invokes the receive method
+directly while the station peers are stopped.
+The backup relay delivers the successor with the issuer offline. Three
+validators must decide at height two in round one before validator 0
+joins its peers.
+The [reader](../runtime/vertra-consensus/routed_recovery.py) retains its
+checked prefix before the second payment and compares the extension with
+full replay after both mirrors stop.
+
+The [restart exercise](../runtime/vertra-consensus/rejoin.py) adds a
+station restart after admission. Delayed frames travel over local TCP
+while 3 has one advanced sender. The [trace checker](../runtime/vertra-consensus/rejoin_trace.py)
+requires 2's report at one, 1's heartbeat at zero and 1's report at one
+in that order. It checks the two distinct jump witnesses and the later
+vote decisions from local logs. The theorem ends at the first reservation.
+
+Run the [consensus checker](../scripts/check_vertra_consensus.sh) from
+the repository root, using a new report path for the transfer comparison.
+
+```text
+sh scripts/check_vertra_consensus.sh --stair [--funded [SETUP]]
+sh scripts/check_vertra_consensus.sh --shared [--funded [SETUP]]
+sh scripts/check_vertra_consensus.sh --follow
+sh scripts/check_vertra_consensus.sh --rejoin
+sh scripts/check_vertra_consensus.sh --pieces REPORT.json [SETUP]
+sh scripts/check_vertra_consensus.sh --routed
+```
+
+The separate [history benchmark](../runtime/vertra-consensus/history.py) checks complete
+exports at successive heights on a fixed signing schedule without peers
+or network transport. The tests use one machine. Independent failure
+domains, general progress, membership changes
+and association privacy remain open. Paper 2 consumes the same mathematical
+objects and results from Paper 1.
+
 Paper 3 owns coding, projective reconstruction, metrics/calibration and
 proximity. Physical Lean module paths do not determine manuscript ownership.
 
@@ -37,6 +242,12 @@ mathematical object.
 
 | Canonical term | Status | Meaning | Must not be conflated with |
 |---|---|---|---|
+| Role provisioning | Paper 2 [local provisioning](../runtime/vertra-consensus/provision.py) and [source key generation](../runtime/vertra-consensus/observation.py). | Each role generates its private keys locally. Installation checks the independently approved public exchange. The signed series profile incorporates the observation key into the committee pin before validator enrollment. Removing the key changes the pin. | Authentication of the exchange itself, independent guard custody or a membership-change protocol. |
+| Signed spectral observation | Paper 2 [Observation.verify](../lean/Protocol/Consensus/Observation.lean) and [SpectralV1.judgment](../lean/Axioms/SpectralV1.lean). | A separate Ed25519 source signs exact ticks, calibration version, committee, epoch, height, parent checkpoint, cell digest and both proof digests. Admission checks each proof against the record. The archived record authenticates the selected slot on replay, leaving the discarded proof's digest signed. | A physical measurement guarantee, an owner authorization, a validator vote or an operator timing report. |
+| Payment submission | Paper 2 [issuer and relay](../runtime/vertra-consensus/dispatch.py) and [validator station](../runtime/vertra-consensus/station.py). | The issuer binds the operation, recipient, committee, height, epoch, parent, path, time window and four object addresses. V2 attempts both approved queues with the same envelope per recipient. The signature fixes the ordered relay identities and endpoints, destination and forwarding limit. | An owner proof, an acceptance vote, a decision certificate or evidence of delivery beyond the acknowledging hop. |
+| Station inbox and renewal | Paper 2 [submission trace](../lean/Protocol/Routing/Submission.lean). | At one authenticated scope, intact per-relay counters bound attempts and the station preserves all four references across a route change. `Trace.ordered` derives the order of all renewals from the latest-entry check. The model assumes the authenticated scope, decoded fields and reliable local writes. |
+| Forwarding attempts | Paper 2 [submission hop](../runtime/vertra-network/submission.py) and [retry checks](../runtime/vertra-consensus/test_dispatch.py). | Each V2 relay records a reservation before connecting. Four attempts per recipient and payment survive restart and renewal for unchanged references. Both approved relays feed one station queue. An acknowledgement covers durable local intake. | A global rate limit, guaranteed receipt or a bound that survives cloning or rollback of attempt records. |
+| Admission and restart | Paper 2 [validator reader](../lean/Protocol/Storage/PublicStack/ValidatorChain.lean). | The V2 publisher checks the reading before queueing. A new reading can reuse the owner proofs before the first submission. Lean independently evaluates both candidates. Missing data or an Undetermined reading holds admission. An Invalid reading rejects it. Only Valid proceeds to the signer after `admit-at` checks the height and time window. `resume` returns `pending` or replays a published successor against its parent and saved decision. | Expiry of a committed payment, authority to spend twice, general trade resumption or a proof of filesystem durability. |
 | Public history graph | Working Paper 2 architecture role; no generic Lean graph type yet. | Directed block/event history whose entries authenticate snapshot/context and retained artifact-manifest references. `TransitionAnchor`/`ProjectionAnchor` supply the bounded semantic join under explicit profiles. A block-history cellular complex would be separate. | The application HCP base complex, physical peer graph, a concrete wire/hash implementation or global finality. |
 | Ciphertext content ID and public audit links | [EncryptedCell](../lean/Protocol/Storage/EncryptedCell.lean) implements direct SHA-256 reads. `Storage.Retrieval.ContentAddress` checks downloaded records against a directory. The native codec and original-observation binding are in `Storage.CoupledCiphertext`. Whole-stack public history remains a protocol profile. | Hash of the complete selected encrypted bytes for fetching and tracing. Explicit public records may link that ID to contexts, evidence and successor actions. Those links can trace a record without serializing private witness fields. Repeated IDs, direct requests and action links are observable. | A homotopy classifier, a decryption key, an identity-anonymity guarantee, or a hash of every private witness field. Exact artifact, ciphertext, snapshot, evidence and block preimages remain distinct. |
 | Auditable actions with private identity | Intended Paper 2 privacy profile; concrete credential/proof and metadata-security construction remains open. | Public action/ciphertext IDs and policy evidence allow action tracing without decrypting the identity witness. Identity and authorization secrets remain outside the selected public encoding. PIR/OMR address retrieval/recipient metadata separately. | The bounded owned-transfer release, which publishes owner/signer IDs; efficient PIR; automatic legal compliance; or an identity-opening mechanism selected by default. |
@@ -125,7 +336,29 @@ The current protocol/calibration object families additionally include:
 |---|---|---|
 | `OpenManifest`, `SealedManifest`, `PersistenceReceipt`, `Checkpoint`, `SealedProjection` | Paper 2 constructed/conditional records in `Protocol/Storage/{Checkpoint,Projection}`. | Exact context/list/root and predecessor identities; local consumption needs the matching receipt, not a global erasure or durability theorem. |
 | `ValueModel`, `ResourceFlow`, `State`, `Action`, `Candidate`, `Policy`, `Execution` | Paper 2 ledger construction in `Protocol/Ledger/`. | Computed resource transition and conditional conservation/replay laws; catalogue value is not a cochain coordinate. |
-| `Committee`, `VoteTarget`, `AuthenticatedVote`, `QuorumCertificate` | Paper 2 committee/quorum construction in `Protocol/Consensus/`. | Registered positive weights and one complete proposal; conditional intersection/safety is not rounds, locking or finality. |
+| `Committee`, `VoteTarget`, `AuthenticatedVote`, `QuorumCertificate` | Paper 2 committee and quorum construction in `Protocol/Consensus/`. | Registered positive weights and one complete proposal. The outer ballot adds the consensus round and phase while preserving the original target. |
+| `RoundJournal.Reachable` and `RoundJournal.trace` | Paper 2 [compact signer model](../lean/Protocol/Consensus/RoundJournal.lean). | Staging alone cannot lock a target. `Reachable.replay` derives checked histories, `lock_eq` matches the current lock on fresh slots, and `retained` and `switched` recover the supporting certificates. Authenticated release origins and the fault bound are additional premises for a common trace. The [runtime comparison](../runtime/vertra-consensus/test_journal.py) samples one execution. |
+| `RoundReplay.Trace` and `CertifiedPrefix.Certified` | Paper 2 safety results in [RoundReplay](../lean/Protocol/Consensus/RoundReplay.lean) and [CertifiedPrefix](../lean/Protocol/Consensus/CertifiedPrefix.lean). | A common replay trace and verified observations under the strict fault bound yield agreement across rounds at a height. Applying this at each shared height yields a prefix of targets. Checking a bundle alone does not establish the honest journals. |
+| `RoundProgress.Run.Favorable` | Paper 2 [conditional schedule](../lean/Protocol/Consensus/RoundProgress.lean). | A responsive quorum including the proposer enters by `S` with fresh slots and a common acceptable proposal. Given valid emitted signatures, buffered delivery within `D`, work within `P` per stage and expiry strictly after `S + 4P + 3D`, each participant checks both certificates and decides by that bound. The proof does not show how peers reach the required round. |
+| `RoundOpportunity.Window.progress` | Paper 2 [rotating proposer](../lean/Protocol/Consensus/RoundOpportunity.lean). | Among three honest responders a highest lock holder has a turn within three advances. Its own checked prevote evidence suffices for the other locks under the stated retention and quiet-interval conditions. Timing starts at the selected turn. |
+| `RoundChange.opportunity_spec` and `progress` | Paper 2 [bounded changes](../lean/Protocol/Consensus/RoundChange.lean). | Assume room for the wire rounds and at most `B` distinct responder precommit rounds in `[b,b+3B+3)`. Scanning triples produces a compatible turn by `b+3B+3`. A new run can start from its checked prefix under the service and retention premises. The cut is a proof construction. Live signers cannot erase reservations. |
+| `RoundProposal.Covers` and `progress` | Paper 2 [current proposer](../lean/Protocol/Consensus/RoundProposal.lean). | In the actual full journals, each current lock has a checked earlier prevote certificate at least as recent in the proposer's inbox. A certificate of maximum round covers them all. A tie gives the same target by quorum intersection. `Disseminated.ready` derives coverage and freshness from matching reachable states, fresh cursors and delivery of active backing certificates. `one_of_two` guarantees proposer membership only. |
+| `RoundEntry.timeout_skew` and `ready_after_timeout` | Paper 2 [entry and summary delivery](../lean/Protocol/Consensus/RoundEntry.lean). | When the fourth proposer is silent, initial skew `S` and advance overrun `R` bound the next skew by `J = S + R`. Each nonempty local pool contributes one newest checked earlier certificate. If preparation plus processing takes at most `A`, transmission at most `D` and the proposer gathers for `G ≥ J + A + D`, these summaries cover the locks. Early arrivals are buffered and ties at the cutoff are processed before selection. |
+| `RoundEntry.progress_after_timeout` | Paper 2 [checked decision](../lean/Protocol/Consensus/RoundEntry.lean) and [operator comparison](../runtime/vertra-consensus/entry.py). | Allow `W` for the missed turn, `P` per local voting stage and `T > J + G + 4P + 3D` from each responder’s successor entry. With the remaining service assumptions, all three check both quorums and decide by `W + J + G + 4P + 3D` from first entry to the missed turn. The local comparison uses `W = T`. Incomplete evidence cannot establish a deadline. |
+| `RoundCatchup.Second.unique`, `Exit.witness` and `Path.backing` | Paper 2 [authenticated jumps and signer extensions](../lean/Protocol/Consensus/RoundCatchup.lean). | The second-highest report across distinct senders fixes one destination. A report can justify advancing the cursor, never a change of vote. In the four-key profile an honest responder has reached at least the destination. Earlier lock evidence remains in the final files and replay journal even after replacement of the active lock. The [funded capture](../runtime/vertra-consensus/entry_journal.py) and [journal reader](../runtime/vertra-consensus/Journal.lean) test a single history. |
+| `RoundCatchup.Routes.interval`, `ready`, `progress` and `progress_after_outsider` | Paper 2 [finite paths to a common turn](../lean/Protocol/Consensus/RoundCatchup.lean). | For initial entries by `S`, between `m` and `n` timeouts and up to `k` jumps, the common turn starts in `[L,U]` with `L=mW` and `U=S+n(W+R)+k(min(W,F+D)+R)`. Both jump reports are sent by local entry plus `F`, reach verified receipt within `D` and trigger the jump by local timeout. Use `J=U−L` for gathering and voting. A final silent outsider adds `W` to `L` and `R` to `J`. Checked progress still requires service at the selected turn. |
+| `RoundHeal.Healing.overlap`, `reservations`, `ready` and `progress` | Paper 2 [staggered restart](../lean/Protocol/Consensus/RoundHeal.lean). | Let `B = S + F + Dc + R` cover reopening, waiting to emit after both endpoints reopen, verified report delivery and local advance. With the stated report restrictions and `B + E < W`, entry precedes the initial alarms. Closing skipped turns preserves the earlier choices. For timer error `E`, require `B + A + D + E ≤ G` and `B + G + E + 4P + 3D + E < T`. The decision bound under the remaining journal, delivery and service premises is `B + G + E + 4P + 3D`. |
+| `RoundStair.Scenario.convergence` and `progress` (H190) | Paper 2 [two successive jumps](../lean/Protocol/Consensus/RoundStair.lean). | The lagging responder needs a retained earlier report for the second threshold crossing. A delayed copy from the middle round cannot substitute for a new future report. With `J = F + Dc + R` and `U = S + W + E + R`, the stated alarm, journal, gathering and service conditions give a deadline of `U + J + G + E + 4P + 3D` from the first reopen. The clock and authenticated reports are inputs. |
+| `RoundShared.Window.convergence`, `Window.progress`, `expired_before_offer` and `no_decision` (H192) | Paper 2 [shared timer settings](../lean/Protocol/Consensus/RoundShared.lean). | On the feasible schedule the middle responder reopens at zero and reaches the final round by `U = W + E + R`. Under the report, journal, service and residual-time conditions all three decide by `U + J + G + E + 4P + 3D`. In the separate three-emitter failure case, equality at expiry loses the leading responder’s vote. A later round is outside that conclusion. |
+| `RoundBuffered.Window.progress` (H194) | Paper 2 [recovery with a buffered offer](../lean/Protocol/Consensus/RoundBuffered.lean) and [funded checks](../runtime/vertra-consensus/funded_entry.py). | The isolated prevote at five survives advancement. With the round-six proposal and vote already buffered, the third entry occurs by `J` and the remaining two voting exchanges and local checks finish by `U = J + 3P + 2D` from validator 2's entry into six. The bound from its entry into five is `W + E + R + U`. This schedule requires the stated clock, report, service and timer-reset bounds. |
+| `HeightIsolation.check_unchanged`, `recheck_required`, `catchup_iff` and `buffered_successor` (H196) | Paper 2 [separation across heights](../lean/Protocol/Consensus/HeightIsolation.lean) and [peer scope](../runtime/vertra-consensus/peer.py). | A reused share in a successful check needs verification on the current message. A prior frame fails the fixed-width height check even if all digests coincide. Under H194, certification of the two-target list still requires a new height-two certificate. |
+| `RoundRejoin.unchanged`, `jump_one`, `rejoin` and `same_prevote` (H197) | Paper 2 [restart before voting](../lean/Protocol/Consensus/RoundRejoin.lean) and [committed guard](../runtime/hcp-relay-keys/src/round/series.rs). | Repeating a report cannot supply the second sender. The first qualifying pair closes only round zero. Reopening the same idle signer preserves the first reservation under the stated assumptions. |
+| Successive full restores | Paper 2 [history benchmark](../runtime/vertra-consensus/history.py) and [series reader](../lean/Protocol/Storage/PublicStack/ValidatorChain.lean). | Four guarded signers provide both round-zero certificates at each height. A single warm reader restores each prefix into a different genesis store after all writers exit. The report measures exported bytes and the restore command, including verification and publication. It supplies no network throughput or consensus timing claim. |
+| Series `anchor`, `export-suffix` and `restore-suffix` | Paper 2 [series reader](../lean/Protocol/Storage/PublicStack/ValidatorChain.lean) and [mirror inventory](../runtime/vertra-consensus/bundle.py). | The 32-byte token binds committee, exact checkpoint and every ordered certificate pair after full local replay. The reader checks the prior pin, local objects and token, verifies a strict ordered extension under the target pin and replays every new transition and both certificates. The mirror inventory selected by `--after-height` carries no token. Keeping the token independently is an operator obligation. |
+| `Recovery.choose`, `Attempts.at_most_once` and `Attempts.acknowledged` | Paper 2 [publication and confirmation](../lean/Protocol/Storage/PublicStack/Recovery.lean) and [`recover-suffix`](../lean/Protocol/Storage/PublicStack/ValidatorChain.lean). | One fixed request can change the pointer at most once. A reply implies one activation at the target. This assumes atomic replacement, intact objects and no intervening tip change. Under the writer lock the reader verifies the extension at the predecessor or replays the active target locally, checking the old token and exact predecessor. Equal roots and unrelated tips fail. The `--recovery NEW_REPORT.json` process exits give no power-loss guarantee. |
+| `Pieces.Fetch.complete`, `remaining`, `join` and `never_intermediate` (H191) | Paper 2 [bounded recovery](../lean/Protocol/Storage/PublicStack/Pieces.lean) and [mirror client](../runtime/vertra-consensus/pieces.py). | From an empty cache the verified payload equals the size of the distinct required pieces plus discarded bytes at completion. With no further losses, each surviving piece saves its length. Reassembly preserves repeated occurrences. Two strict extensions compose in order. For a fixed atomic publication request an intermediate root distinct from both endpoints cannot become active. Metadata, failed frames, digest binding, storage durability and availability fall outside the payload theorem. |
+| `PieceBudget.Run.account`, `complete`, `can_finish` and `insufficient` (H193) | Paper 2 [fixed allowance](../lean/Protocol/Storage/PublicStack/PieceBudget.lean) and [reader counter](../runtime/vertra-consensus/budget.py). | Charges equal the inventory length plus distinct surviving bytes, lost verified bytes and forfeited reservations. Assuming bounded nonempty pieces, an ideal continuation with no further loss or failure exists exactly when the remaining budget covers all missing distinct bytes. Later losses and failures cannot repair a shortfall. Availability, physical network costs and coordinated counter rollback are outside the model. |
+| `PieceBudget.Run.interrupted`, `exact_after_exit`, `short_after_exit` and `refuse_last` (H195) | Paper 2 [forfeiture and last reservation](../lean/Protocol/Storage/PublicStack/PieceBudget.lean) and [routed test](../runtime/vertra-consensus/routed_recovery.py). | One lost reservation from an empty cache raises the ideal completion cost by its length. The exact allowance permits a zero-balance finish. One byte below that amount, a cache holding every distinct piece except the last cannot afford the remaining lookup. The fixture checks the refusal again in another process under the original pins and token. |
 | Projection certificate and evidence database | Paper 2 retains `Proximity/Concrete/{Gates,GateEvidence}` and adds `Transfer/Certificates/{Evidence,Bundle,Projection}`; Paper 3 owns the mathematical comparisons. | The mathematical predecessor certificate is retained exactly, including chosen chart/metric functions. The legacy `SlotBinds : EvidenceSlot → Prop` remains slot-only; the separate finite database guard derives actual byte/digest/root equations on that same database from operational acceptance. The bundle check also establishes every required prior Boolean verification; declared-statement truth still requires exclusion of backend false acceptance. |
 | Proof/SNARK/compression/observation/verifier/runtime envelopes | Paper 2 contracts in `TCB/` and `Axioms/ZKP`. | Legacy well-formedness includes truth; concrete byte verification and numerical security require the actual primitive profiles. |
 | `SourceValidityModel`, `SourceToSourceCalibration`, `SourceToCodeCalibration`, `EvaluationProjection` | Paper 3 mathematical interfaces in `Proximity/Application/`. | Original source/validity/metric and exact extraction with explicit direction/scale; Paper 2 supplies its construction/profile and consumes these laws. |

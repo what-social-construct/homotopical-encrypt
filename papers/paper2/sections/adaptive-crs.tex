@@ -1,0 +1,87 @@
+\section{A bounded adaptive CRS reference construction}
+
+This section uses the original raw-operator-root native relation.
+
+The proof primitive supplies actual functions for setup, proving,
+verification, simulated setup, simulation and extraction. We compose these
+functions as a signature-of-knowledge reference construction, following the
+game organization of Chase--Lysyanskaya
+\cite[Section 2.2]{chaseLysyanskaya2006signaturesKnowledge}. The selected proof
+input is the injectively framed pair
+\[
+ \operatorname{input}(x,\mu)=\operatorname{frame}(\operatorname{enc}(x),\mu).
+\]
+The message \(\mu\) is the existing domain-separated encoding of the complete
+metadata and original intent. The native geometric relation ignores \(\mu\):
+the same private witness is valid for every message under its credential.
+Message binding must therefore be a property of the selected proof primitive
+on this complete input. Tagged signatures of knowledge provide a relevant
+comparison \cite[Section 5.2]{bagheryEtAl2022signaturesKnowledge}; passing an
+input to an arbitrary verifier does not establish that property.
+
+An adaptive interpreter permits at most \(q\) signing queries. Each next
+query or final output depends on the actual prior query/answer list. The real
+oracle proves with the sampled private witness and real setup; the simulated
+oracle uses the simulated setup's trapdoor. Both executions use the same
+adversary and sampled maps for the credential, auxiliary input, setup seed,
+proof randomness and adversary randomness. One shared PMF supplies these
+values with arbitrary dependence. The companion paper's bounded integer-box
+sampler is one choice for the witness marginal. Freshness is tested against
+the generated signing log on the complete credential/message input.
+
+The full-ciphertext reference experiment explicitly supplies the canonical full
+target ciphertext bytes as the first component of the adversary's auxiliary
+input. It preserves the remaining auxiliary data and all sampled execution
+maps. Thus its view contains the salted credential, target snapshot hash,
+ciphertext digest and actual full cochain, together with the selected setup
+and declared auxiliary information.
+
+\begin{samepage}
+The extractor's output must pass the same relation and private decoder.
+Recovery returns its coefficients; the original \(z\) defines success.
+The target hashes yield original coefficients or unequal snapshot or
+ciphertext bytes with equal hashes.\par
+\end{samepage}
+
+\begin{samepage}
+\begin{theorem}[Conditional native forgery reduction]
+For the bounded adaptive experiment above, let \(D\) be its Boolean test for
+a verified fresh forgery. Assume the event-specific hybrid inequality
+\[
+ \Pr[D(T_{\mathrm{real}})=1]
+ \le \Pr[D(T_{\mathrm{sim}})=1]+\delta_{\mathrm{hyb}}.
+\]
+With all events evaluated on the stated sampled execution,
+\begin{align*}
+ \Pr[\mathrm{Forge}_{\mathrm{real}}]
+ &\le \delta_{\mathrm{hyb}}+\Pr[\mathrm{ExtractFail}]
+       +\Pr[\mathrm{RecoverOriginal}]\\
+ &\qquad+\Pr[\mathrm{SnapshotCollision}]
+       +\Pr[\mathrm{CiphertextCollision}].
+\end{align*}
+The same bound holds for the constructed full-ciphertext view.
+\end{theorem}
+\end{samepage}
+
+\begin{proof}
+The hybrid premise bounds the real win probability by the simulated win
+probability plus \(\delta_{\mathrm{hyb}}\). A simulated fresh win either
+fails validated extraction or yields a witness accepted by the same native
+relation. Canonical decoding and the two hash equations give the original
+target coefficients or one of the two byte-collision events. Applying the
+union bound proves the statement without independence assumptions.
+\end{proof}
+
+The hybrid premise concerns this actual Boolean forgery test. It requires no
+statistical bound for every set of transcripts; such a stronger all-events
+bound is only a sufficient corollary. A computational instantiation must
+still justify the test's efficiency and the selected primitive's hybrid bound.
+
+The \(\mathrm{RecoverOriginal}\) term is measured on the raw-root signing
+transcript above. A secure CRS implementation must establish simulation,
+extraction and message binding on the complete input. The tagged Boolean
+construction of Baghery et al.~\cite[Sections 5--6]{bagheryEtAl2022signaturesKnowledge}
+is a candidate for comparison. An instantiation would need to encode the
+native witness relation, meet the stated group assumptions and bind the
+complete subject tag. The reduction here takes a direct trapdoor
+extractor as an input.

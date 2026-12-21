@@ -6,11 +6,18 @@ public import HCP.CoupledLattice
 public import Protocol.Evidence
 public import Protocol.Ephemeral
 public import Protocol.Oracle
+public import Protocol.Oracle.SpectralSupport
+public import Protocol.Routing.Handoff
+public import Protocol.Routing.BucketPath
+public import Protocol.Routing.Submission
 public import Protocol.Consensus
 public import Protocol.Coregulator
 public import Protocol.Ledger
+public import Protocol.Ledger.OwnedFiring
 public import Protocol.Storage
 public import Protocol.Transfer
+public import Protocol.Transfer.Owned.CertifiedVotes
+public import Protocol.Transfer.PathSignature.NativeIntentBinding
 
 @[expose] public section
 
@@ -35,8 +42,13 @@ public import Protocol.Transfer
   transport/recovery through hash lookup. Owned-resource subjects sign the
   canonical two-slot exact-artifact/ciphertext root. Raw seals admit arbitrary
   bytes; separate original-observation certificates associate native meaning
-  with that same context and history under explicit bindings. Oracle/coregulator surfaces
-  remain attachment points. The finite native CRS reference construction uses
+  with that same context and history under explicit bindings. The calibrated
+  oracle and journal derive a public judgment and same-slot agreement.
+  Replay of two-phase ballots gives agreement across rounds at one height
+  under explicit provenance and fault assumptions. The compact signer
+  model supplies the replay witness. A bound on rounds with precommit
+  reservations supplies a compatible turn in a checked prefix. The coregulator
+  remains an attachment point. The finite native CRS reference construction uses
   canonical witness/program/byte-owner packet codecs, a bounded uniform seed
   law and authenticated exact-program selection on the original context. Its
   adaptive full-ciphertext forgery bound retains explicit hybrid, extraction,
@@ -45,8 +57,13 @@ public import Protocol.Transfer
   setup joins also connect fresh checked completions of the generated target
   to that same experiment's five-term bound. Arbitrary packet-adversary
   translation and general integrity retain their own obligations.
-  Generic codec/lift instantiation,
-  round/lock/finality and Rust refinement remain separate completion tasks.
+  Certified lists agree through the shorter prefix under common traces
+  at the shared heights. A responsive quorum decides in a buffered round
+  with a compatible offer and the stated bounds on service and delivery.
+  In a quiet four-turn window a highest lock holder's own evidence gives
+  an offer compatible with all three checked honest journals.
+  Generic codec/lift instantiation, unconditional
+  progress and Rust refinement remain separate tasks.
   The optional HCP sampling and fixed-key span modules provide finite
   semantic checks and conditional leakage boundaries, not an asymptotic
   confidentiality theorem. The native reference sampler also has a concrete

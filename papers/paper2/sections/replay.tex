@@ -1,0 +1,322 @@
+\section{Replaying a pinned history}
+\label{sec:validator-replay}
+
+\subsection{Content-addressed encrypted cells}
+
+The storage reference treats a complete encrypted byte record \(\beta\)
+as one cell value and indexes it by \(d=\operatorname{SHA256}(\beta)\).
+A direct read asks the index for \(d\), then hashes the entire returned
+value before returning it. Lean proves that a successful insertion
+can be read back under that address. At the address of a trusted original,
+acceptance gives its complete bytes or two distinct byte strings with the
+same digest.
+
+The directory codec binds the full context key and the ordered cell IDs
+and ciphertext digests under a trusted SHA-256 directory root. The verifier
+checks the complete directory once and rejects duplicate cell IDs. Verified
+fragments of that directory agree on common cells and give a unique merged
+lookup. For independently verified directories at the same context and
+root, differing digests for a common cell exhibit a collision on canonical
+directory bytes. Resolving a cell through a checked fragment supplies \(d\)
+for the whole-record check.
+
+A checkpoint pin pairs the context key with the directory root. An accepted
+transition anchor supplies it when the seal root equals the canonical cell
+directory's SHA-256 digest. The local store checks every immutable object
+named by the directory before publishing the checkpoint atomically. After
+a process restart, the reader uses an independent pin to check the checkpoint
+and directory, then verifies the full ciphertext before recovery. Power-loss
+durability requires filesystem synchronization.
+
+\subsection{Ordered replay from genesis}
+
+A public stack manifest binds the directory to the snapshot descriptor,
+original cochain, proposal and verdict. The authority supplies the
+domain-separated stack root independently. A replica checks the manifest,
+directory and all referenced objects before activation. It fetches missing
+or corrupt objects by digest and can reuse verified bytes on retry.
+
+The history index orders the archive roots. In the proof-packet profile
+each archive includes the checked packet and ciphertext cell ID. Starting
+from a trusted state and fixed verifier configuration, a reader reconstructs
+the signed manifest from the restored ciphertext, rechecks the packet and
+compares the recomputed vote target. Each successor supplies the state,
+tip and evidence root required by the next packet. The replica atomically
+activates the history only after the last successful step.
+
+After checking the active history, an issuer can publish a ledger checkpoint
+under a separate SHA-256 digest. Its canonical bytes bind the history root,
+context, and complete successor, including the marking and spent set.
+A fresh reader obtains the checkpoint digest independently and uses the
+verified object to reopen the state directly.
+
+The two-phase certificates travel separately, so the signing subset
+does not affect the history digest. Given independent committee and
+checkpoint pins, the replica reconstructs the target from the archived
+proof and cell, checks both quorums for it in one outer round and
+compares the full checkpoint with the computed one.
+
+The two-phase \path{RoundChain} accepts exactly one stack from genesis.
+In the generic proof-packet profile, \path{continueHistory} verifies both
+indices and checks that the earlier list is an exact prefix, even if
+its archives are absent. It replays the suffix from the checkpoint
+state and stores the new successor.
+
+\paragraph{Checking the entire certified history.}
+By default the multi-height reader \path{ValidatorChain} replays from
+the funded genesis even when reopening a checkpoint. For each archive it reconstructs
+the owner input from the preceding index and checked state, verifies the
+proof and ciphertext, and compares the packet and archive root. It checks
+both certificates at the expected height and the link to the preceding
+block. Restore requires the local history as an exact prefix and compares
+the entire resulting checkpoint with the independently pinned record
+before publishing the new tip.
+In Section~\ref{sec:routed-intake}, Carol uses this check on the first
+checkpoint before authorizing the second payment.
+
+\paragraph{The cost of replaying each prefix.}
+Starting at Alice's funded resource, let the owners alternate payments
+to Carol and Bob. The successive live identifiers are
+\(0\to2\to3\to6\to7\). Each height uses two fresh owner proofs and
+one signed reading of \(100\). To isolate the cost of replay, all four
+signers vote in round zero and contribute to both certificates. The
+test compares the four stores and exports each agreed prefix.
+
+After the writers stop, a single reader restores each prefix into a
+different empty store initialized at genesis. It checks the full
+checkpoint and the published history pointer against the originals.
+The measured interval covers verification and publication. It excludes
+proof generation, process startup, store initialization and network
+transfer. An export contains the history bucket, one checkpoint and
+a detached certificate pair for every height.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Export size in bytes and full restore time for each prefix.
+Each time is a single measurement on one machine under local load.}
+\label{tab:prefix-size}
+\begin{tabular}{@{}crrrrrr@{}}
+\toprule
+Height & Live ID & Bucket & Checkpoint & Certificates & Total & Restore (s) \\
+\midrule
+1 & 2 & 7,112 & 1,118 & 844 & 9,074 & 35.56 \\
+2 & 3 & 14,165 & 1,124 & 1,688 & 16,977 & 59.36 \\
+3 & 6 & 21,218 & 1,130 & 2,532 & 24,880 & 90.57 \\
+4 & 7 & 28,271 & 1,136 & 3,376 & 32,783 & 129.90 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In Table~\ref{tab:prefix-size} each additional height costs \(7{,}903\)
+bytes, of which \(844\) are the new certificate pair. This increment
+depends on the encoding, the payment sizes and the four signing shares
+per phase in this run. The times include concurrent local work and
+give no general bound on recovery time.
+
+\paragraph{Example.}
+Given the fixture's history root and authorization verifier, a fresh
+reader replays \(0\to1\to2\) to height two, recovering the final tip,
+evidence root and spent set \(\{0,1\}\). Reversing the packets, repeating
+the first or appending a packet for a sibling predecessor all fail.
+Committee authentication requires the certificate checks in
+Section~\ref{sec:validators}. In Section~\ref{sec:round-experiment} the
+two spends compete at one height, so only one enters the history.
+
+For new local V2 transfers, admission and replay check the same direct
+wallet format. The width must be positive, the layout square, the exact
+and information coordinates zero and each parity entry \(+2\) or \(-2\).
+A history may retain a prefix of V1 records checked under their earlier
+rules. Once a V2 record appears, replay rejects a return to V1.
+
+\subsection{Continuing from a checked prefix}
+\label{sec:checked-prefix}
+
+Suppose Carol has already checked the first payment. Can she verify
+the second without downloading the first archive again? The history
+pin fixes the ordered archives. It leaves open which signatures
+certified them. For this reason an optional continuation procedure
+uses an additional value retained by the reader after full replay.
+
+Let \(C\) be the committee digest, \(K_h\) the checkpoint bytes at
+height \(h\), and \(Q_j\) the canonical detached certificate pair at
+height \(j\). With \(H=\operatorname{SHA256}\), the reader keeps
+\[
+ H\bigl(\texttt{VERTRA\_CHECKED\_PREFIX\_V1}\mathbin\Vert C
+ \mathbin\Vert H(K_h)\mathbin\Vert H(Q_1)\mathbin\Vert\cdots
+ \mathbin\Vert H(Q_h)\bigr).
+\]
+The fields following the domain are fixed-width digests. The reader
+must retain this value and the checkpoint pin independently of the
+store and the sender. A digest supplied with the new payment would
+give no evidence that the earlier replay ever took place.
+
+The sender supplies the new checkpoint, the complete ordered index,
+a bucket of new archives and the new certificate pairs. The reader
+checks its active prefix, the local objects and the retained value.
+It checks the new index under the independently obtained target pin
+and requires the old index to be a proper prefix. Starting from the
+saved marking and spent set, it reconstructs each new signing input,
+checks the reading, owner proof, parent and both quorums, and compares
+the computed checkpoint before changing the active pointer. A fresh
+reader can still check the joined history from genesis. Losing the
+independent record requires a return to full replay.
+
+\paragraph{Carol's payment to Bob.}
+In a separate two-height run the full export contained \(16{,}977\)
+bytes. After a successful probe the first mirror went offline. Over
+mutually authenticated TLS on the same host, the second mirror supplied
+a \(7{,}116\)-byte bucket, a \(162\)-byte index, the \(1{,}124\)-byte
+checkpoint and \(844\) bytes of voting evidence. These \(9{,}246\)
+bytes exclude transport overhead. With both mirrors offline the reader
+recovered Bob's seven units at output \(3\), with \(0\) and \(2\) spent.
+The reader retained the first archive and its certificates throughout.
+
+\subsection{Which checkpoint survived an interrupted publication?}
+\label{sec:publication}
+
+Suppose the reader has downloaded Bob's payment but receives no
+reply from the local checker. The new index, checkpoint and voting
+evidence may already be on disk. None of those files alone says
+which payment is active. Under the writer lock, the checker reads
+the active history pointer and compares it with the distinct history
+roots named by the two independently pinned checkpoints.
+
+\begin{itemize}
+\item At the predecessor, check its retained evidence and the
+downloaded strict extension as in Section~\ref{sec:checked-prefix}.
+Stage every required object before changing the pointer.
+\item At the target, verify the old token and replay the active history
+from genesis. Require the old index to be a proper prefix and the
+reconstructed checkpoint at that height to match the old pin.
+Confirmation needs no download and leaves the pointer unchanged.
+\item Refuse equal roots, an unrelated tip or failed verification.
+A verification error cannot authorize a change of branch.
+\end{itemize}
+
+\begin{proposition}[One publication for a fixed request]
+\label{prop:publication}
+Start at the checked predecessor. Suppose the pointer replacement is
+atomic, retained evidence survives and no other request moves the
+pointer during retries. Then the request changes the pointer at most
+once. If a successful reply is issued, exactly one such change has
+occurred and the target is active.
+\end{proposition}
+\begin{proof}
+Count pointer replacements and successful replies separately. At the
+predecessor both counts are zero. A failed check or an interruption
+before replacement leaves both counts unchanged. Only the predecessor
+branch can replace the pointer. It sets the target and increments the
+first count, even if the reply is lost. Every subsequent successful
+attempt can only confirm the target. Induction gives the claim.
+\end{proof}
+
+The local experiment uses the first three payments of
+Table~\ref{tab:prefix-size}. The first mirror stops after a probe.
+The second serves both extensions over mutually authenticated TLS.
+Withholding the last pair of certificates interrupts the second
+download. On retry the reader rechecks the cached checkpoint after
+its remote copy disappears and replaces a damaged index.
+Both mirrors are offline during publication. On a copy of the first
+checkpoint, two independent checkers request the same extension
+together. One publishes it. The other confirms it by replay.
+
+The experiment stops one process immediately before
+the switch to height two. After recovery the operator checks the new
+prefix and retains its new token. A second process stops immediately
+after the switch to height three. The next checker must confirm
+Carol's output \(6\) with the download unavailable. These exits test
+process interruption. Surviving a power loss additionally requires
+durable ordering of the writes and the directory updates.
+
+\subsection{Resuming a transfer across several heights}
+\label{sec:pieces}
+
+Between Carol's first receipt and her next one Bob may already have
+spent his output. A reader at height one can request the extension to
+height three in a single operation. The reader still verifies Bob's
+intermediate checkpoint. It need never make that checkpoint active.
+
+Split each file of Section~\ref{sec:checked-prefix} into consecutive
+pieces of at most \(c\) bytes. An inventory gives each file's length,
+digest and ordered piece digests. A fresh process checks the inventory
+against the requested heights and target pin. It verifies each local
+piece again before using it, fetches the missing pieces and checks
+each reassembled file. A piece may occur in several positions. Its
+bytes are stored once and read in the prescribed order. The inventory
+supplies no authority to accept the resulting history.
+
+\begin{proposition}[Payload required after a restart]
+\label{prop:pieces}
+Fix the exact requested pieces and start with an empty cache. Let
+\(N\) be their set of distinct byte strings and
+\(s(K)=\sum_{p\in K}|p|\). Count successful verified installations
+from the network. If the surviving verified cache is \(K\subseteq N\),
+and no further copies are lost, completion needs exactly
+\(s(N)-s(K)\) additional payload bytes.
+\end{proposition}
+\begin{proof}
+Let \(L\) count the bytes lost from the cache, counting each loss
+separately. At every step the cumulative received payload is
+\(s(K)+L\). Installing a missing piece increases both sides by its
+length. Losing a piece moves the same amount from \(s(K)\) to \(L\).
+Rechecking a retained copy changes neither. Reassembly succeeds
+precisely when every requested piece is present, by induction on the
+ordered list. At completion \(K=N\). Subtraction gives the claim.
+\end{proof}
+
+The count excludes inventories, framing and failed replies. It assumes
+exact verified contents. The executable separately authenticates the
+history. Write juxtaposition for concatenation of ordered lists.
+If the two extensions give \(L_1=L_0P\) and \(L_2=L_1Q\), then
+\(L_2=L_0(PQ)\). Under Proposition~\ref{prop:publication} a
+single request exposes only the old or final pointer, even after the
+intermediate records have been staged.
+
+\subsection{Can the reader finish within a fixed allowance?}
+\label{sec:allowance}
+
+The reader records the exact inventory and a byte limit \(B\) before
+its first lookup. Let \(M\) be the inventory's encoded length. On a
+cache miss it reserves the expected length once before trying the
+pinned mirrors in order. The first verified copy ends that lookup.
+If all mirrors fail or the reader exits before installing the copy,
+the reservation remains spent. Let \(F\) sum these unused reservations.
+
+\begin{proposition}[Cost of finishing after interruption]
+\label{prop:allowance}
+Use the empty initial cache and notation of Proposition~\ref{prop:pieces}.
+Assume serialized reservations and intact local records on restart.
+A continuation with successful lookups and no further losses fits
+the original allowance exactly when
+\[
+                  M+s(N)+L+F \le B .
+\]
+\end{proposition}
+\begin{proof}
+At each recovery boundary the charge is \(M+s(K)+L+F\).
+The inventory is charged once. A successful lookup increases
+\(s(K)\), a failed reservation increases \(F\), and losing a cached
+copy moves its length from \(s(K)\) to \(L\). Restart preserves
+the charge. Every reservation checks the limit first. If the
+inequality holds, fetching the missing pieces in order fits at each
+step, since the verified set remains a subset of \(N\). Conversely,
+completion requires \(K=N\), and neither loss counter can decrease.
+\end{proof}
+
+\paragraph{An exit before the first byte.}
+Suppose the first lookup costs \(p>0\) bytes. The process exits
+after reserving \(p\) but before installing any copy. On restart
+\(K=\varnothing\), \(L=0\) and \(F=p\). At \(B=M+s(N)+p\)
+the remaining allowance is exactly \(s(N)\). A loss-free download
+spends the last byte. Reducing \(B\) by one still permits the first
+reservation, since \(s(N)\ge p\). With one piece of length \(x\)
+left and no other loss, the reader now has only \(x-1\) bytes.
+It must refuse before contacting a mirror. The last piece can differ
+from the interrupted one.
+
+This limit covers application reservations. It excludes framing,
+rejected responses and TLS. It gives no assurance that a mirror
+still holds the missing bytes. The allowance authorizes retrieval
+only. The independent pins and the local prefix check still govern
+publication.

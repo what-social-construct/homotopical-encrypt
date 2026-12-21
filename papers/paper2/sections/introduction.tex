@@ -1,0 +1,71 @@
+\section{One transfer, three kinds of evidence}
+
+Alice owns resource \(0\), worth seven units. She authorizes a transfer
+to a fresh resource \(1\) assigned to Bob. Suppose the first proposer
+fails and Bob later retrieves the encrypted record along a different path.
+Which parts of Alice's instruction remain usable? What must the next
+validator verify, and what can Bob conclude from a relay's signature?
+
+Homotopical encryption supplies a cochain whose recovery geometry is
+private~\cite{vanderVlugt2026hcp}. Its exact component can remain fixed
+while the harmonic message or coexact opening changes. The protocol
+therefore needs an unambiguous name for the complete encrypted object.
+The same name must survive three distinct checks.
+
+\begin{enumerate}
+\item \emph{Authorization.} The owner names the spend, its predecessor
+and a manifest. A verifier checks the submitted packet against that
+intent, the chosen proof profile and the resource catalogue
+(Sections~\ref{sec:manifest}--\ref{sec:certificates}).
+\item \emph{Validation.} A validator recomputes the proposed state and
+votes on the result and its judgment. When Alice also authorizes a
+payment to Carol from the same input, can both payments receive
+precommit quorums? A replica with a trusted starting state and
+history digest can replay the transfers in order
+(Sections~\ref{sec:validators}--\ref{sec:validator-replay}).
+\item \emph{Delivery.} Relays attest to individual handoffs. Bob checks
+the archive against a history digest obtained independently of the
+sender and uses his own recovery material
+(Section~\ref{sec:routing}).
+\end{enumerate}
+
+Sections~\ref{sec:credentials}--\ref{sec:approved} give the security
+assumptions for two owner credential profiles. A common example makes
+the checks comparable, but each execution has its own trust assumptions
+(Table~\ref{tab:profiles}). The appendix identifies the corresponding
+Lean results and reproduction commands.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Which question each development profile answers.}
+\label{tab:profiles}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Profile & Check & Independent input or assumption \\
+\midrule
+Owned transfer & Can the packet move seven units exactly once from
+this state? & Trusted catalogue, initial state and configured verifier
+contracts.\\
+Bounded proof & Does the owner proof verify for this spend and
+ciphertext? & Public test witnesses, local setup, trusted verifier key
+and funded registry.\\
+Weighted certificate & Do distinct registered keys support this
+proposal and judgment? & Pinned committee and parent, selected verifier
+and supplied spectral observation.\\
+Two-phase voting & Can a restarted signer vote for the other payment?
+& Four unit weights, two verified proposals, an intact lock record and
+any required prior quorum.\\
+Certified prefix & Can a second owner extend the chosen history?
+& Fixed committee, prior history and state, owner credentials and
+verified votes at each height.\\
+Persistent history & Can a fresh process replay the packets to the
+expected tip? & Independently supplied history digest, test owner and
+payload verifiers.\\
+Routed delivery & Can the recipient verify the history after a
+retry? & Preconfigured peers and route, an independent history digest
+and the selected replay profile.\\
+\bottomrule
+\end{tabularx}
+\end{table}

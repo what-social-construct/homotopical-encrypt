@@ -5,6 +5,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{microtype}
+\usepackage{booktabs,tabularx}
 \usepackage{hyperref}
 
 \newtheorem{theorem}{Theorem}
@@ -23,11 +24,49 @@
   urlcolor=blue
 }
 
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+
 \begin{document}
 \maketitle
+\begin{abstract}
+We follow a seven-unit Vertra payment and its encrypted cochain from
+owner authorization to a recipient's verified read. The manifest names
+the artifact and ciphertext separately. Under the verifier contracts,
+acceptance preserves value and excludes a second spend of the same input.
+Validators check a signed proposal and a three-valued judgment. With
+bounded faulty weight and persistent voting histories, checked precommit
+quorums agree across rounds. We show when a proposer can satisfy changing
+locks and when three responders can meet after a partition, even from
+three different rounds. With common timers we derive conditions for
+early expiry and recovery in the next turn after a lone prevote.
+We bound the cost of resuming a download and resolve a lost reply
+under atomic publication. Local experiments follow a signed observation through
+two alternative relays, voting and replay. Adjacent advertisements agree
+on the signed handoffs. The recipient checks the history independently.
+Operational finality and route privacy remain open. We state the
+assumptions needed to extend the companion paper's recovery bound
+to a proof-carrying release.
+\end{abstract}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+\clearpage
+
+\input{sections/introduction.tex}
+\clearpage
 \input{sections/coupled-construction.tex}
-\begin{samepage}
+\input{sections/owned-transfer.tex}
+\input{sections/certificates.tex}
+\input{sections/validators.tex}
+\input{sections/replay.tex}
+\input{sections/routing.tex}
+\input{sections/credentials.tex}
+\input{sections/adaptive-crs.tex}
+\input{sections/approved-execution.tex}
+\input{sections/conclusion.tex}
+\input{sections/lean-guide.tex}
 \bibliographystyle{alpha}
 \bibliography{references}
-\end{samepage}
 \end{document}

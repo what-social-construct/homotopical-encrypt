@@ -1,0 +1,960 @@
+\section{Validators, quorum certificates and consensus}
+\label{sec:validators}
+
+\subsection{What a validator signs}
+
+Fix an authenticated parent state, a verifier profile and a committee for
+one epoch. A validator reconstructs the expected intent from that state,
+checks the packet and computes the proposed successor. Let \(P\) be the
+resulting proposal and \(J\) the public judgment. Each vote authenticates
+the canonical encoding of \(T=(P,J)\), where
+\[
+\begin{aligned}
+ P=(&d_{\mathrm{committee}},\ \mathrm{epoch},\ \mathrm{height},\
+       \mathrm{round},\ \mathrm{phase},\ d_{\mathrm{block}},\
+       d_{\mathrm{parent}},\\
+    &r_{\mathrm{before}},\ r_{\mathrm{after}},\ r_{\mathrm{snapshot}},\
+       r_{\mathrm{topology}},\ r_{\mathrm{cochain}},\
+       r_{\mathrm{evidence}}).
+\end{aligned}
+\]
+The state roots in this transfer profile name state content. The draft
+omits the new tip and evidence digest because both depend on the packet.
+The prior tip and evidence digest are already available when the owner
+authorizes the action. Once the packet is complete, the new tip and
+evidence digest together with the successor content determine the full
+successor state.
+
+The public judgment belongs to
+\(\{\mathsf{Invalid},\mathsf{Undetermined},\mathsf{Valid}\}\).
+Only \(\mathsf{Valid}\) can support acceptance. In particular, even
+unanimous support for \(\mathsf{Undetermined}\) leaves the verifier without
+an acceptance certificate. The computed result remains tentative
+until the certificate check succeeds in this profile. If a later
+observation resolves a hold, the verifier needs votes on the new
+target. Changing the judgment, evidence
+root or round changes the canonical vote bytes.
+
+For the owned transfer, suppose the executable checker returns a packet
+and the semantic runtime satisfies its well-formedness contract. Suppose
+also that the supplied observation yields \(\mathsf{Valid}\), that the
+support check below passes for the proposal reconstructed from this
+packet and that every listed signature verifies on the encoded target.
+Then the certified transition has this very packet's computed successor,
+the firing in Section~\ref{sec:checked-owned-transfer} and exactly the
+submitted signer set. Indeed, canonical decoding identifies the packet
+used to construct the candidate. The quorum attaches to that candidate
+because its signed proposal is the one just recomputed.
+
+\subsection{A reproducible three-valued observation}
+
+The first spectral profile takes a nonnegative integer \(t\) representing
+a supplied gap of \(t\sqrt{2}/200\). It uses the closed window
+\([\sqrt{2}/2,2\sqrt{2}]\) and holds the first tick outside either end.
+The verifier recomputes
+\[
+ J(t)=\begin{cases}
+ \mathsf{Valid} & 100\le t\le 400,\\
+ \mathsf{Undetermined} & t\in\{99,401\},\\
+ \mathsf{Invalid} & \text{otherwise}.
+ \end{cases}
+\]
+On this grid the integer comparison agrees with comparing the real gap
+to the window and an exterior tolerance of \(\sqrt{2}/200\). The
+endpoints are inside the window. Thus a report of \(\mathsf{Invalid}\)
+at \(402\) verifies as a correct report and still precludes acceptance.
+
+\paragraph{From two tests to one judgment.}
+Let \(A\) ask whether \(100\le t\le400\) and \(R\) whether
+\(99\le t\le401\). These tests represent admission and eligibility
+for review. Passing \(A\) implies passing \(R\), so the set \(U_t\)
+of tests passed is open in the two-point space with opens
+\(\varnothing,\{R\},\{A,R\}\). Evidence on an open \(U\) means
+\(U\subseteq U_t\). It restricts by forgetting tests, and evidence on two
+opens for this same reading gives evidence on their union.
+
+Map these three opens in increasing order to \(\mathsf{Invalid}\),
+\(\mathsf{Undetermined}\) and \(\mathsf{Valid}\). This order isomorphism
+preserves both bounds, intersection, union and Heyting implication,
+since \(U\Rightarrow V\) is the largest open \(W\) with
+\(W\cap U\subseteq V\). The image of \(U_t\) is exactly \(J(t)\).
+
+\paragraph{Who supplied the reading?}
+In the routed experiment the committee description fixes a separate
+observation key before the validators enroll. The source signs the
+spectral profile, epoch, height, committee, preceding checkpoint
+(zero at genesis), the digest of the encrypted cell, the two candidate
+proof digests in slot order and \(t\). A valid source signature can
+still describe a reading outside the window. The validator verifies
+the signed record against both candidates and computes \(J(t)\) itself.
+In direct admission checks \(99\) holds and \(98\) rejects. Neither
+consumes the input or reserves a vote. The issuer screens readings
+before queueing \(100\) with the same proofs. Queued digests are fixed.
+
+The certified packet retains the complete signed record. A reader
+checks it against the winning slot, its proof, the cell and the previous
+checkpoint. The other digest remains signed, so the losing proof need
+not be fetched. This identifies the source of the reading. Accuracy
+of the measurement and observations off the grid remain open.
+
+A checked oracle answer matches the query's vertex, topology, identity
+commitment and Betti numbers as well as the specified classification.
+A registry fixing one identity commitment per vertex and epoch makes
+the reported commitment stable in that epoch. Two queries with different
+vertices can have the same commitment, Betti numbers and gap. Their
+answers then agree on the projection to commitment, Betti numbers and
+judgment, even though their full attestations identify different vertices.
+
+\subsection{What two quorums imply}
+
+Write \(C\) for the nonempty set of registered validators, \(w(v)>0\)
+for each validator's integer weight and \(W=\sum_{v\in C}w(v)\).
+For \(S\subseteq C\) write \(w(S)=\sum_{v\in S}w(v)\).
+A certificate requires a verified signature by every member of \(S\)
+on the same \(T\), a match to the committee digest and epoch, and
+\(3w(S)>2W\). Each validator contributes once. With weights
+\((2,2,1,1)\), the two heaviest validators supply \(4/6\), exactly the
+excluded boundary. Adding either remaining validator gives \(5/6\).
+
+The development registry orders the active keys and identifies each
+validator by its position. Its snapshot digest commits to the epoch,
+profile and list of key-weight pairs. The verifier needs this digest
+from an independent source. Checking the registry requires distinct
+32-byte keys, positive weights and a nonempty list. A separate
+proof-of-possession message names the index and entire snapshot.
+The support check rejects a repeated signer even when the remaining
+votes would reach the threshold. Given successful authentication of
+each listed signature on the encoded target, the checked list supplies
+a quorum certificate with exactly that target and signer set.
+
+\begin{proposition}[Conditional agreement of vote targets]
+\label{prop:quorum-agreement}
+Let two certificates use the same committee and authentication relation.
+Suppose registered faulty validators have weight strictly below \(W/3\).
+The certificates share an honest signer. If no such signer authenticates
+distinct targets in the comparison at hand, the targets agree.
+\end{proposition}
+
+\begin{proof}
+For the two supporter sets \(S_1,S_2\), inclusion--exclusion gives
+\[
+ w(S_1\cap S_2)=w(S_1)+w(S_2)-w(S_1\cup S_2)
+                 > 4W/3-W=W/3 .
+\]
+Some common signer lies outside the faulty set. Both authenticated votes
+of this signer are for the respective complete targets. The final
+hypothesis identifies the targets.
+\end{proof}
+
+\subsection{A weighted certificate for the seven-unit transfer}
+\label{sec:weighted-transfer}
+
+For the fixed wallet spend, the committee profile binds the funded
+genesis, owner credential, selected ciphertext, spending policy,
+verification key digest and spectral profile. Each validator checks the
+owner proof of Section~\ref{sec:bounded-owner} on the round-independent
+message framed with the public instance. The proof packet also carries
+the public zero opening, the spectral profile identifier and the
+observed tick count. The evidence
+digest thus commits to the reading even when two readings have the same
+judgment. Each validator signs the complete recomputed target with its
+own Ed25519 key.
+
+A verifier starting from the same pins reconstructs the target before
+checking the votes. Each submitted share consists of a one-byte signer
+index and a 64-byte signature. Indices must be strictly increasing.
+If the required ciphertext is missing, the validator waits without
+issuing a vote. With the ciphertext present, a quorum of weight five
+at \(t=99\) certifies a hold. At \(t=98\) it certifies a rejection.
+Both leave resource \(0\) spendable. A later round at \(t=100\) can use
+the same owner proof at that parent, but needs new signatures for
+acceptance. Even replacing \(100\) with \(101\) changes the evidence
+while preserving the judgment.
+
+\subsection{Agreement within a voting slot}
+
+The slot comprises the committee digest, epoch, height, round and phase.
+Before signing, each honest validator reserves the canonical vote bytes
+for its key and slot. An identical retry leaves the journal unchanged.
+A conflicting reservation fails. The model allows a restart with the
+same persistent journal.
+
+\begin{proposition}[Agreement from persistent reservations]
+Under the committee and fault assumptions of
+Proposition~\ref{prop:quorum-agreement}, two authenticated certificates
+for the same slot have identical targets if the honest signatures in
+both come from reservations in one execution of this journal.
+\end{proposition}
+
+\begin{proof}
+The certificates share an honest signer. A successful reservation
+persists through later reservations and restarts. At a point after both
+reservations, the same journal entry therefore contains both encodings.
+Injectivity of the vote encoding identifies the targets.
+\end{proof}
+
+The execution premise excludes rollback or duplication of an honest
+key's journal. It also requires that each observed honest signature
+was produced through the reservation rule.
+
+\subsection{Agreement across rounds under a locking rule}
+\label{sec:round-lock}
+
+Alice's instruction can survive a change of round even though the
+validator target changes. To compare decisions in different rounds,
+fix a committee and a height. Take as a block \(x\) a complete target
+\((P,\mathsf{Valid})\) bound to that committee, epoch and height.
+An \emph{outer} vote names \(x\), a consensus round \(r\) and a phase,
+either prevote or precommit. A later round can propose the very same
+\(x\), including the original round and phase inside \(P\).
+
+One history accounts for each honest signer's votes across restarts.
+The signer starts unlocked and reserves votes in strictly increasing
+order of round and phase,
+prevote before precommit if both occur. A precommit for \(x\) in round
+\(i\) requires a prevote quorum for \(x\) in \(i\) and sets the lock
+to \((i,x)\), even if the precommit never reaches its peers. Abstaining
+preserves the lock. A signer locked at \((\ell,x)\) may prevote
+\(y\ne x\) in round \(j\) only with a prevote quorum for \(y\) in
+some round \(k\) satisfying \(\ell<k<j\).
+
+\begin{proposition}[Conditional agreement across rounds]
+\label{prop:round-agreement}
+Under this discipline and the weights and fault bound of
+Proposition~\ref{prop:quorum-agreement}, any two precommit quorums
+at the fixed height in one execution agree on the complete target.
+\end{proposition}
+
+\begin{proof}
+Two prevote quorums in one round share an honest signer and therefore
+agree. Each precommit quorum contains an honest signer, so it has a
+matching prevote quorum in its round. This proves the same-round case.
+
+Now let a precommit quorum for \(x\) occur in round \(i\). Suppose
+\(j>i\) is the first later round with a prevote quorum for some
+\(y\ne x\). Choose an honest signer common to these two quorums.
+It locked on \(x\) in \(i\). Every intervening precommit by this
+signer required a prevote quorum, hence could only renew its lock
+on \(x\) by minimality of \(j\). Its lock before \(j\) is therefore
+\((\ell,x)\) with \(\ell\ge i\). Its prevote for \(y\) requires
+a quorum for \(y\) strictly between \(\ell\) and \(j\), contradicting
+the choice of \(j\). Every later precommit quorum must thus also
+be for \(x\).
+\end{proof}
+
+\paragraph{From checked ballots to the locking rule.}
+An outer Ed25519 signature on target \(x\) covers the byte string
+\[
+  \texttt{VERTRA\_ROUND\_V1}\ \Vert\
+  \operatorname{BE}_8(r)\ \Vert\ p\ \Vert\ \operatorname{encodeVoteTarget}(x).
+\]
+Here \(\operatorname{BE}_8\) encodes an unsigned eight-byte big-endian
+integer, and the phase byte \(p\) is \(0\) for prevote or \(1\) for
+precommit. The checker rejects rounds outside \([0,2^{64})\).
+Successful encodings determine all three fields, since the first two
+have fixed widths and the target codec is injective.
+Each certificate must supply strictly increasing registered signer
+indices, 64-byte signatures on these bytes and a strict quorum for a
+\(\mathsf{Valid}\) target at the fixed height.
+
+Consider a single table of verified signer, message and signature
+triples, including the votes used to justify local decisions. For each
+honest key, suppose one ordered journal accounts for every observed
+signature of that key. Each row represents one round and can reserve
+one vote per phase, including a reservation whose signature never
+reached a peer. Replay
+reconstructs the last precommit lock before each row and checks the
+prevote certificates required for a new precommit or a change of target.
+If all honest journals pass, injectivity identifies the recorded vote
+for every observed signature. Replay then supplies the two lock
+conditions in Proposition~\ref{prop:round-agreement}. Thus two checked
+precommit certificates in this execution agree on the complete target,
+even with different rounds and signer sets.
+
+\paragraph{How the compact signer supplies a journal.}
+Consider a signer that keeps a phase cursor and its last lock. Before
+reserving a conflicting prevote it saves the intervening quorum. Before
+reserving a precommit it saves that round's backing quorum. The latter
+step can follow receipt of a quorum even if the signer did not prevote.
+Each file is indexed by the reservation it justifies. Replacing the
+cache of recent certificates leaves those files intact.
+
+Record each reservation in a proof history, including any made just
+before a crash. Staging a file leaves the history unchanged. A reservation
+fills a fresh phase in increasing order, closing skipped slots. A release
+or exact retry uses the current reservation. Induction over these steps
+gives a replayable journal with the signer's lock and a row for each
+released ballot. This derives the replay premise for the model when
+observed honest signatures come from one such execution per key. Key
+custody and recovery of intact durable state remain assumptions.
+
+\paragraph{Where the weights come from.}
+Both proofs take committee membership and weights as inputs. With four
+unit weights a quorum needs three signers and one fault is tolerable.
+With weights \((2,2,1,1)\) a fault of weight two already reaches the
+excluded boundary. The separate
+Proof of Value score is zero if any hard gate fails. Otherwise it is the
+product of harmonic contribution, proximity quality and reliability,
+each in \([0,1]\). The last two factors can only discount the first.
+Turning such scores into voting authority would require authenticated
+duty records, a reproducible scoring rule and an admission policy.
+
+\subsection{Two competing payments at height one}
+\label{sec:round-experiment}
+
+Alice prepares two V2 owner proofs for input \(0\) at the same funded
+genesis. She offers seven units to Bob at output \(1\) or to Carol at
+output \(2\), then goes offline. The wallet ciphertext and credential
+are identical. The signing inputs differ in the output and successor
+state. During setup the verifier rejected each proof against the other
+payment's expected input. A new committee pin binds four
+distinct unit-weight keys, their epoch and the catalogue for all three
+resources. Each key proves possession over its index and this snapshot.
+
+Each node checks both payments at inner round and phase zero with
+\(t=100\). The Rust signer stores the two fixed \(\mathsf{Valid}\)
+targets, roster, last voting step and lock in a signed snapshot. Under
+exclusive access it checks the evidence, replaces the snapshot and
+synchronizes the file and directory before releasing its share. A
+timeout closes the round but preserves the lock. A separate proposal
+signature binds the leader, outer round and digests of the candidate
+and any supporting certificate.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{A local schedule with proposer \(r\bmod 4\) and a quorum of three.}
+\label{tab:rounds}
+\begin{tabularx}{\linewidth}{@{}cc>{\raggedright\arraybackslash}X@{}}
+\toprule
+Round & Proposer & Messages and decisions \\
+\midrule
+0 & 0 & No proposal arrives. The round times out.\\
+1 & 1 & The proposer equivocates. Signers \(0,1\) prevote for Bob
+and \(2,3\) for Carol. Neither pair reaches quorum.\\
+2 & 2 & Signers \(0,1,2\) prevote for Bob. Only \(0\) receives the
+certificate. Publication fails after it saves its lock. A fresh process
+retries and keeps the precommit for audit.\\
+3 & 3 & After restart, signer \(0\) refuses to prevote for Carol without
+justification. Signers \(1,2,3\) form a prevote quorum for Carol.\\
+4 & 0 & The round-three certificate lets signer \(0\) join \(2,3\) in
+prevoting for Carol. Their new prevote quorum backs their precommits.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{samepage}
+The decisive distinction in Table~\ref{tab:rounds} is between a single
+precommit and a precommit quorum. Signer \(0\)'s lock survives the
+restart, but the round-three quorum satisfies \(2<3<4\). A round-two
+precommit quorum for Bob would have ruled out that later quorum for
+Carol. A fresh verifier checks the chosen transfer, both round-four
+certificates and the full checkpoint. At height one only resource
+\(2\) is live and the spent set is \(\{0\}\).
+
+\paragraph{Scope of the experiment.}
+A local driver schedules proposals, delivery and timeouts. A separate
+audit checks all 17 signed shares, including the undelivered precommit,
+and reconstructs a consistent journal for each signer. It cannot exclude
+unreported signatures, rollback to an older signed snapshot or use of
+a copied key. Correct signature verification and persistence before
+release remain runtime assumptions. Section~\ref{sec:favorable-round}
+considers what a timely round can accomplish.\par
+\end{samepage}
+
+\subsection{Changing owners and agreement on a prefix}
+\label{sec:certified-prefix}
+
+Suppose Carol receives resource \(2\). What must she authorize to pay
+Bob from it? A separate development profile keeps four unit-weight
+validators for several heights. The committee pin now binds the funded
+genesis, verifier, three owner credentials and a rule for choosing fresh
+outputs. At height \(h\ge1\) the only input is the previous live resource,
+initially Alice's \(0\). Slot one creates \(2h-1\) for Bob and slot two
+creates \(2h\) for Carol. Each carries seven units. An unused slot
+expires at that height. The three credentials have different salts.
+All witnesses are public teaching data, so this experiment tests
+credential selection without establishing exclusive control by an owner.
+
+For the sequence \(0\to2\to3\), Alice signs against the empty history
+and Carol signs against the digest of the index containing the first
+archive. Each proof binds the actual input, output, parent and state
+roots. To admit candidates at the next height the signer first checks
+both quorums for the chosen parent. The new height, parent digest and
+initial state root must follow that target.
+
+\begin{proposition}[Agreement on the shared heights]
+\label{prop:certified-prefix}
+Let \(X,Y\) be lists of complete targets for one committee, starting
+after the same height \(b\). At index \(i\), counting from zero, require
+a checked precommit certificate at height \(b+1+i\). At each shared
+height suppose one observation table and one replay trace under the
+fault and provenance assumptions of Section~\ref{sec:round-lock}
+account for both certificates. Then the shorter list is a prefix of
+the longer, and lists of the same length are equal.
+\end{proposition}
+\begin{proof}
+For each \(i<\min(|X|,|Y|)\), apply the checked agreement result at
+\(b+1+i\). It gives \(X_i=Y_i\) even if the certificates come from
+different rounds or signer sets. The two lists therefore agree through
+the last position of the shorter list.
+\end{proof}
+
+The conclusion concerns targets. Their digests alone do not establish
+the bytes of the archives or the validity of the links between them.
+Section~\ref{sec:validator-replay} describes those checks.
+
+\subsection{How long does one favorable round take?}
+\label{sec:favorable-round}
+
+Agreement leaves open whether any participant decides. Consider one
+round \(r<2^{64}\). A responsive set of registered validators includes
+the proposer \(r\bmod 4\) and carries strictly more than two thirds of
+the weight. In the four-member unit committee any three distinct
+members suffice. All start with a fresh journal slot. They authenticate
+and accept the same proposal, whose justification passes the prevote
+rule for every saved lock. Each emitted vote has a 64-byte signature
+that verifies for its signer, round, phase and complete target.
+
+\begin{proposition}[One favorable round]
+\label{prop:favorable-round}
+Measure ticks from the first entry. Suppose all participants enter by
+\(S\), each local stage takes at most \(P\) and each directed delivery
+takes at most \(D\). Buffer early arrivals. If every local expiry is
+strictly later than \(T=S+4P+3D\), each participant checks both
+quorums and decides the proposed target by \(T\).
+\end{proposition}
+\begin{proof}
+The proposer sends by \(S+P\). Each peer waits for its own entry and
+the offer, so it prevotes by \(S+2P+D\). All those shares arrive by
+\(S+2P+2D\). In increasing signer order they pass the registered
+weight, target and signature checks. Each peer can therefore precommit
+by \(S+3P+2D\). The same delivery and checking argument for precommits
+gives \(T\). Taking the later of local readiness and the last required
+arrival at each step allows the two phases to arrive out of order.
+\end{proof}
+
+The bound includes validation, queueing and durable writes in \(P\).
+Which proposer can supply a justification that all three accept?
+
+\begin{proposition}[A compatible proposal in the rotation]
+\label{prop:round-opportunity}
+Fix three honest participants in the four-member unit committee and
+a common checked trace as in Section~\ref{sec:round-lock}. Start at
+round \(b\) with \(b+3<2^{64}\). Choose a participant with a latest
+saved lock, or any of the three if none is locked. Its next turn \(r\)
+satisfies \(b\le r\le b+3\). Suppose none of the three reserves a
+precommit in \([b,r)\), their slots at \(r\) are fresh and earlier
+verified signatures remain verifiable. Then the proposer can satisfy
+all three lock checks using its own journal.
+\end{proposition}
+\begin{proof}
+Rotation visits each identifier once in four turns. The intervening
+rounds preserve all three locks, even if someone prevotes. If no lock
+exists, any commonly accepted candidate passes. Otherwise let the
+proposer's lock be \((k,x)\). Replay of that reservation supplies a
+checked prevote certificate for \(x\) at \(k\), even if the proposer
+never published the precommit. It proposes \(x\) with this certificate.
+A lock at \(\ell<k\) may switch because \(\ell<k<r\). A lock at \(k\)
+has its own backing quorum. The two quorums share an honest prevoter,
+so their targets coincide. An unlocked participant can accept directly.
+\end{proof}
+
+Only the proof compares the journals. If \(k\) is the latest lock
+round, a checked prevote certificate for \(y\) at round \(j\) with
+\(k<j<r\) lets all three switch to \(y\). Before precommitting, the local peer
+stores the backing certificate separately. On restart it rechecks the
+record for the signer's current lock and can still use newer evidence.
+
+Subject to proposal validation and the remaining hypotheses of
+Proposition~\ref{prop:favorable-round}, all three decide within \(T\)
+ticks of the first entry to \(r\). The rotation counts turns. It gives
+no elapsed-time bound for reaching \(r\) after an unknown stabilization
+time~\cite{dworkLynchStockmeyer1988partialSynchrony}.
+
+\subsection{When locks change}
+\label{sec:changing-locks}
+
+A participant who holds the latest lock need not be the one who
+proposes. The following test concerns the evidence available at the
+actual turn. Keep the three honest participants and common checked
+trace of Proposition~\ref{prop:round-opportunity}.
+
+\begin{proposition}[A proposer with recent evidence]
+\label{prop:round-proposal}
+Suppose the proposer belongs to the three and their slots at \(r\)
+are fresh. Keep only checked prevote certificates from rounds before
+\(r\) in the proposer's inbox. For each current lock, suppose this
+inbox contains a certificate at least as recent as that lock. A newest
+such certificate justifies its target to all three. If the inbox is
+empty, any commonly accepted candidate works.
+\end{proposition}
+\begin{proof}
+An empty inbox implies that none is locked. Otherwise let \(j\)
+be the newest certificate round. A participant locked before \(j\)
+can switch. A participant locked at \(j\) has a backing quorum there,
+so quorum intersection and the honest prevote rule force the same
+target. The coverage assumption excludes any later lock.
+\end{proof}
+
+Suppose each locked peer keeps its backing certificate. Sending just
+each peer's newest checked earlier certificate suffices if it arrives
+before the choice, since taking that maximum preserves coverage. One of
+two successive proposers belongs to the three. Rotation alone gives
+no delivery guarantee.
+
+\begin{proposition}[A compatible extension of a checked prefix]
+\label{prop:round-change}
+Let \(b+3B+3<2^{64}\). Suppose the three reserve precommits in at
+most \(B\) distinct rounds in \([b,b+3B+3)\). There is a turn
+\(r\in[b,b+3B+3]\) at which the checked prefix strictly before \(r\)
+admits a compatible proposal from the proposer's own journal.
+\end{proposition}
+\begin{proof}
+Partition the interval into \(B+1\) consecutive triples. Charge each
+occupied round once, including reservations for an unchanged target
+or a signature never delivered. One triple is clear. Recompute the
+latest lock holder at its start. Its turn comes at most three rounds
+later, so no reservation intervenes. Restrict both the journals and
+the observed signatures to rounds before that turn. Every retained
+reservation still has its justification and every retained honest
+signature still has its row. Apply Proposition~\ref{prop:round-opportunity}
+to this prefix.
+\end{proof}
+
+The prefix describes a possible continuation. It does not authorize
+rewinding a signer. In either result the bound \(T\) applies from
+entry to the selected round only if the evidence remains verifiable
+and the service assumptions of Proposition~\ref{prop:favorable-round}
+hold there.
+
+\subsection{After a silent proposer}
+\label{sec:round-entry}
+
+How long should the next proposer wait for evidence? A peer can enter
+late and hold the only copy of a certificate needed to change the
+proposer's lock. Starting the vote immediately can miss that certificate.
+Waiting consumes part of the same time available for voting.
+
+\begin{proposition}[A decision after one missed turn]
+\label{prop:round-entry}
+Take three honest responders with reachable signer states in one
+checked trace. They enter round \(r-1\) with fresh slots during
+\([0,S]\), where \(r+3<2^{64}\). Its proposer is the fourth member
+and remains silent. Each responder closes the round without voting
+or jumping ahead and enters \(r\) between \(W\) and \(W+R\) ticks
+after its own entry to \(r-1\). Put \(J=S+R\).
+
+Each responder retains the backing for its lock and sends the newest
+checked earlier prevote certificate it holds, if any, to the new
+proposer. Allow \(A\) ticks in total for preparing and processing each
+summary and \(D\) for delivery. Buffer early arrivals. The proposer
+gathers for \(G\) ticks from entry, processing ties before selection.
+Assume retained signatures remain verifiable and keep the acceptance,
+authentication and service hypotheses of
+Proposition~\ref{prop:favorable-round}, with stage bound \(P\) and
+delivery bound \(D\). Let \(T\) denote the local timeout interval
+from entry to \(r\). If
+\[
+  G\ge J+A+D,\qquad T>J+G+4P+3D,
+\]
+all three check both quorums and decide the same target by
+\(W+J+G+4P+3D\) on the common clock.
+\end{proposition}
+\begin{proof}
+Closing an unused slot advances the cursor and preserves every
+reservation. The next slots are fresh and rotation gives the turn to
+one of the three. Their entries now lie in \([W,W+J]\). Write \(e\)
+for the proposer's entry and \(e_i\) for a sender's. With preparation
+\(a_i\), transit \(d_i\) and processing \(b_i\), its summary is usable by
+\[
+ \max(e,e_i+a_i+d_i)+b_i\le e+J+A+D\le e+G .
+\]
+The local maxima thus cover every lock. Apply
+Proposition~\ref{prop:round-proposal}. Proposal work starts by
+\(W+J+G\), and the four stages and three deliveries finish strictly
+before the earliest possible expiry \(W+T\).
+\end{proof}
+
+This calculation includes the missed turn. It leaves open when a
+network will first supply such an interval. Section~\ref{sec:live-peers}
+compares the calculation with one observed schedule.
+
+\subsection{Catching up after several failed turns}
+\label{sec:catchup}
+
+A lagging peer can hear from the same advanced signer many times.
+It keeps one highest authenticated round per sender for the current
+committee, height and candidate pair. If two different senders report
+later rounds, it advances to the second highest of their retained
+rounds. With reports of \(8\) and \(5\) it can enter \(5\). A second
+copy of the report of \(8\) cannot carry it farther. These reports
+identify a round to enter. A change of vote still needs the prevote
+evidence of Section~\ref{sec:round-lock}.
+
+\begin{proposition}[Different paths to a common turn]
+\label{prop:catchup}
+Take three honest responders in the four-member unit committee.
+They start in fresh slots by tick \(S\) and follow finite paths to
+one common turn \(r\), with \(r+3<2^{64}\). Suppose their final
+journals belong to one checked trace. In the intervening turns permit
+legal signer operations, including new locks. Each advance closes all
+rounds through the predecessor of the round entered.
+
+Each responder takes between \(m\) and \(n\) timeouts of duration
+\(W\) to \(W+R\), and at most \(k\) jumps. For each jump, assume
+the two triggering reports were sent by \(F\) ticks after local entry,
+arrived authenticated within \(D_c\) ticks of emission and were
+available by the local timeout. Allow \(R\) more ticks to advance
+once both are available and the peer has entered. Put
+\[
+ L=mW,\qquad U=S+n(W+R)+k\bigl(\min(W,F+D_c)+R\bigr),\qquad J=U-L .
+\]
+Every jump has an honest sender who had reached at least the jump
+round at emission. The three enter \(r\) in fresh slots in \([L,U]\).
+If one of them proposes, the evidence and service conditions of
+Proposition~\ref{prop:round-entry} with this \(J\) suffice for all
+three to decide by \(U+G+4P+3D\).
+\end{proposition}
+\begin{proof}
+At most one of the two distinct senders can be outside the three.
+The honest sender's round is at least the smaller report. Its
+authenticated status is assumed accurate at emission. Closing a
+turn preserves all reservations and backing files. Legal operations
+in a later turn can change the active lock while retaining earlier
+rows and evidence. Induction along each path therefore gives a
+reachable signer with a fresh final slot. A jump takes at most
+\(\min(W,F+D_c)+R\) ticks. Summing the two kinds of advance gives
+the stated interval. Apply the gathering argument to the current
+locks and then the four voting stages.
+\end{proof}
+
+If the common proposer is the silent fourth member, a further unused
+turn with timeout \(W\) and overrun at most \(R\) gives the interval
+\([L+W,U+W+R]\). Use \(J+R\) for the new skew. Neither case forces
+the paths to meet. An execution with a restart during the final vote
+requires separate checks, as in Section~\ref{sec:live-peers}.
+
+\subsection{When two responders reopen ahead of the third}
+\label{sec:heal}
+
+Proposition~\ref{prop:catchup} takes a common destination as a
+hypothesis. We now derive it for one pattern of restarts. The gap in
+round numbers may be large. The distinction that matters is whether
+one or two independent senders can report the advanced turn.
+
+\begin{proposition}[Common entry after a partition]
+\label{prop:heal}
+In the same committee let two honest responders reopen in fresh turn
+\(r\) and the third in fresh turn \(b<r\), with \(r+3<2^{64}\).
+Take the first of these reopenings as time zero. Assume all three
+reopen by \(S\), with checked journals on one trace and no intervening
+reservations before catch-up. Each advanced responder sends its
+status for \(r\) to the third within \(F\) ticks of both ends reopening.
+This allowance includes any remaining wait for the link to recover.
+Allow \(D_c\) through verified receipt and \(R\) for the local advance.
+Put
+\[
+ C=S+F+D_c,\qquad B=C+R.
+\]
+No responder accepts a status above \(r\) through \(B\). The third
+accepts none strictly between \(b\) and \(r\) through \(C\). Assume
+each initial timer and the timer restarted on the jump last at least
+\(W-E\) ticks, with \(B+E<W\).
+
+The first two distinct future senders at the third responder select
+\(r\). All three have entered \(r\) by \(B\), before expiry. Suppose
+one of them proposes. Use the evidence and service assumptions of
+Proposition~\ref{prop:round-entry}, with actual gather duration \(g\)
+within \(E\) ticks of \(G\), and voting timers lasting at least
+\(T-E\) from entry. If
+\[
+ G\ge B+A+D+E,\qquad T>B+G+4P+3D+2E,
+\]
+all three check both quorums and decide by \(B+G+E+4P+3D\).
+\end{proposition}
+
+\begin{proof}
+By \(C\) the third responder has both reports. Consider the first tick
+at which any two distinct future senders are present. Every eligible
+report then names \(r\), even at a tie. Repeated messages from a single
+key cannot enable the rule. The advance finishes by \(B\). Through
+that tick no initial alarm has fired and no two reports can justify
+a jump above \(r\). Closing through \(r-1\) preserves the earlier
+reservations, locks and their evidence. The three entry times thus
+lie in \([0,B]\) with fresh slots. Since \(g\ge G-E\ge B+A+D\),
+the proposer gathers enough evidence. The four stages take at most
+\(4P+3D\) after gathering, even if \(g=G+E\). The last check finishes
+strictly before \(T-E\).
+\end{proof}
+
+If the common proposer is the silent fourth key and the turn passes
+unused, allow \(W\pm E\) for expiry and at most \(R\) for closing.
+The successor entries lie in \([W-E,B+W+E+R]\). Use skew
+\(B+2E+R\) in the same argument. With only one advanced responder,
+or with delayed reports from intermediate turns, the first pair
+argument need not apply.
+
+\subsection{Two jumps from three different turns}
+\label{sec:stair}
+
+Suppose three responders \(X,Y,Z\) reopen in fresh turns \(b,m,r\),
+where \(b<m\) and \(r=m+1\). The scheduled proposer changes from
+another peer in \(b\) to \(X\) in \(m\) and \(Y\) in \(r\).
+What should \(X\) do if the
+report for \(r\) arrives first? It can retain that report across a
+jump to \(m\). The next report from \(Y\) can then suffice to enter
+\(r\) even if the link from \(Z\) has closed again.
+
+\begin{proposition}[A retained report across two jumps]
+\label{prop:stair}
+Use the committee, checked journals and report rule of
+Section~\ref{sec:catchup}. Start at the first reopening. Allow \(S\)
+for all three to reopen, \(F\) from both endpoints being ready to
+transmission, \(D_c\) for verified receipt, \(R\) for each advance,
+and \(E\) for each timer error. Let \(Y\)'s timeout be \(W\), the
+others' \(V\), and \(X\)'s wait before proposing in \(m\) be \(H\).
+Put
+\[
+ J=F+D_c+R,\qquad I=S+J,\qquad U=S+W+E+R.
+\]
+Assume \(I+E<W\), \(U+J+E<H\le V\), and \(U+W+E<V\).
+
+At \(X\) the reports above \(b\) arrive from \(Z\) at \(r\),
+then \(Y\) at \(m\), then \(Y\) at \(r\). Copies of the first two
+reports may recur up to the next distinct report in this sequence.
+Only \(Z\) can report a later turn to \(Y\) before its timeout.
+Upon entering \(r\), \(Y\) reports it to \(X\). No responder
+accepts a report above \(r\) through \(U+J\). Assume no intervening
+reservations.
+
+Peer \(X\) enters \(m\) by \(I\) and \(r\) before it can propose in
+\(m\). All three have fresh slots in \(r\) by \(U+J\). Under the
+evidence and service assumptions of Proposition~\ref{prop:round-entry},
+if the gather \(G\) in \(r\) and the short timeout satisfy
+\[
+ G\ge J+A+D+E,\qquad W>J+G+4P+3D+2E,
+\]
+all three decide by \(U+J+G+E+4P+3D\).
+\end{proposition}
+
+\begin{proof}
+At the first pair the lower report selects \(m\). Its processing ends
+before the earliest timeout of \(Y\). A single sender cannot advance
+\(Y\), so it times out and enters \(r\) at some \(u\le U\).
+At \(X\), a repeated report for \(m\) is no longer ahead. The saved
+report from \(Z\) and the new one from \(Y\) select \(r\) by
+\(u+J<H-E\), before the intermediate proposal. Closing the skipped
+turns preserves the locks, their backing and the earlier reservations.
+
+Now measure from \(u\). Peer \(Z\) is already present. Its original
+timer has at least \(W-E\) ticks left because \(U+W+E<V\).
+Peer \(Y\) has just reset its timer and \(X\) enters within \(J\)
+ticks with a fresh timer. The gathering and voting argument of
+Proposition~\ref{prop:heal} applies with this skew. Add \(u\le U\)
+to its relative bound.
+\end{proof}
+
+\subsection{One timer policy for all three responders}
+\label{sec:shared}
+
+In Section~\ref{sec:stair} a longer timeout protects \(Z\) while
+\(Y\) catches up. With the same timeout \(W\) and gather \(G\) at
+every peer, the order of reopening matters. An early start can leave
+\(Z\) too little time to vote.
+
+\begin{proposition}[Time left on the original alarm]
+\label{prop:shared}
+Keep the report order, fresh slots, proposer assignments and service
+assumptions of Proposition~\ref{prop:stair}. Measure from \(Y\)'s
+reopening, now the first. Let \(c\) be a lower bound on the time
+\(Z\) reopens and \(M\) a lower bound on the time \(X\) enters \(m\).
+Use \(S,J,I,E\) as before and put
+\[
+ U_0=W+E+R,\qquad Q=J+G+E+4P+3D .
+\]
+Exclude reports above \(r\) through \(U_0+J\). If
+\[
+ \begin{aligned}
+ I+E &< W, & U_0+J+E &< M+G,\\
+ J+A+D+E &\le G, & Q+E &< W,\\
+ && U_0+Q+E &< c+W,
+ \end{aligned}
+\]
+then all three decide by \(U_0+Q\) with \(Z\)'s original alarm.
+\end{proposition}
+\begin{proof}
+The first pair advances \(X\) before \(Y\)'s timeout. Peer \(Y\)
+enters \(r\) at some \(u\le U_0\). The retained report and the
+new report from \(Y\) bring \(X\) to \(r\) by \(u+J\), before its
+earliest proposal time \(M+G-E\) in \(m\). Both advances preserve
+the earlier locks and evidence. From \(u\), gathering and the two
+voting phases take at most \(Q\) by Proposition~\ref{prop:round-entry}.
+The fresh timers last strictly beyond \(u+Q\). The original alarm at
+\(Z\) is no earlier than \(c+W-E>U_0+Q\).
+\end{proof}
+
+\paragraph{When the turn must fail.}
+Let \(t_Y,t_Z\) denote the actual reopening times in either order.
+Suppose only these three responders can contribute fresh votes and
+no earlier certificate or proposal is available for \(r\). If
+\[
+             t_Z+W+E \le t_Y+W-E+G-E ,
+\]
+even \(Z\)'s latest alarm precedes or coincides with the earliest
+offer by \(Y\). A prevote requires a strictly open slot. At most two
+unit votes remain, so no three-vote certificate or decision can form
+in \(r\). Closing the turn preserves \(Z\)'s lock. Any fresh vote by
+\(Z\) must then come later. Between these two sufficient tests, the
+outcome depends on actual service and delivery times.
+
+\subsection{Recovery after a lone prevote}
+\label{sec:buffered}
+
+A failed turn can still change the time available in the next one.
+In the second launch order, \(Z\) has already left round five.
+Suppose \(X\) misses \(Y\)'s late offer. Only \(Y\) prevotes.
+Its vote renews a timer but leaves its round-two lock intact.
+Meanwhile \(Z\) proposes in six and renews its own timer by prevoting.
+Can \(X\) and \(Y\) use that proposal when they eventually enter six?
+
+\begin{proposition}[A buffered proposal and two renewed timers]
+\label{prop:buffered}
+Use the three responders \(X,Y,Z\) in that order, with the fourth
+absent. Start the clock at \(Z\)'s entry into six. Let \(X,Y\)
+enter five at times in \([a_-,a_+]\), \([b_-,b_+]\) respectively.
+Their locks are on different targets from rounds zero and two.
+Peer \(Z\) is unlocked. Both proposers use the second target and
+the checked round-two prevote certificate retained by \(Y\).
+Assume replayable journals with fresh voting slots, authenticated
+offers and votes, and preservation of buffered evidence on entry.
+Only \(Y\) acts on its offer in five. Until \(X\)'s alarm, only
+\(Z\) can report a higher round to \(X\). Peer \(Y\) retains
+\(Z\)'s report of six by the time its proposal arrives. The first
+other sender above five at \(Y\) is \(X\), which reports six
+within \(F\) of entry, with verified delivery within \(D_c\).
+No report above six intervenes through \(U\).
+
+Use \(W,G,E,F,D_c,R\) as in the preceding two propositions.
+Allow \(P\) for each local stage and \(D\) for each delivery,
+including verification. In this turn put
+\[
+\begin{aligned}
+ L &= a_-+W-E, & H &= a_++W+E+R,\\
+ J &= H+F+D_c+R, & K &= G+E+2P,\\
+ U &= J+3P+2D .
+\end{aligned}
+\]
+If
+\[
+\begin{aligned}
+ \max(a_+,b_+)+E &<G, & K+E &< W,\\
+ K+D &<L, & b_++K &< L,\\
+ J+2E &< b_-+G+W, & U+2E &< G+W,\\
+ U+E &< L+W ,
+\end{aligned}
+\]
+all three decide the second target in six by \(U\), or by
+\(W+E+R+U\) from \(Z\)'s entry into five.
+\end{proposition}
+
+\begin{proof}
+The first line puts both receivers in five before \(Z\) can propose
+and lets each proposer prevote before its initial alarm. Peer \(X\)
+times out and enters six between \(L\) and \(H\). By then the offer
+from \(Z\) has reached both receivers and \(Y\) has cast the sole
+prevote in five. No precommit follows that vote. Closing five retains
+its reservation. The round-two evidence still justifies switching
+\(X\)'s older lock and agrees with \(Y\)'s lock.
+
+The report from \(X\) completes the pair at \(Y\) by \(H+F+D_c\).
+Peer \(Y\) advances by \(J\). Its renewed alarm cannot fire before
+\(b_-+G+W-2E\), since the reset follows the offer. Likewise \(Z\)'s
+reset protects it through \(U\), even if its original alarm would
+have expired by \(L\). Both fresh entries have alarms no earlier
+than \(L+W-E\). After \(J\) there is no gather or proposal delivery
+left to charge. Prevotes, precommits and the final check take three
+local stages and two deliveries. Both quorums therefore arrive in
+time. The earlier timeout and advance at \(Z\) add at most \(W+E+R\).
+\end{proof}
+
+\subsection{What survives a change of height?}
+\label{sec:height-isolation}
+
+The receiver retains the certified parent and the ordered roster.
+It determines the next height independently of incoming messages.
+Write \(M(r,p,x)\) for the outer ballot bytes of
+Section~\ref{sec:round-lock}.
+
+\begin{proposition}[Isolation across heights]
+\label{prop:height-isolation}
+Fix one committee and distinct heights \(h,k\) in \([1,2^{64})\).
+Let \(x\) be a target at \(h\). Adding a verified triple
+\((v,M(r,p,x),\sigma)\) to the observation table leaves every
+supporting voter set and certificate check at \(k\) unchanged.
+A signed status from \(h\) cannot supply either sender for a
+catch-up jump at \(k\).
+\end{proposition}
+
+\begin{proof}
+The checker rejects a target of the wrong height. For a target \(y\)
+at \(k\), using the added triple would require
+\(M(s,q,y)=M(r,p,x)\). Injectivity gives \(y=x\), contradicting
+\(h\ne k\). Even the same signer and signature bytes would need a
+separate verified observation on the new message.
+
+The signed status begins with a fixed domain, committee pin, roster
+digest, \(\operatorname{BE}_8(h)\) and the two candidate digests in
+slot order. The receiver compares this prefix before updating its
+reports. The eight height bytes differ even if all digests coincide.
+Thus the per-sender maxima and their second highest value are unchanged.
+\end{proof}
+
+In Proposition~\ref{prop:buffered}, round six supplies the certificate
+for the first payment. Even if \(Y\)'s lone prevote from round five
+is retained, the two-target list satisfies the certificate condition
+of Proposition~\ref{prop:certified-prefix} exactly when the second
+target has its own checked precommit certificate at height two.
+
+\subsection{Restarting between admission and the first vote}
+\label{sec:rejoin}
+
+Suppose station \(3\) has admitted the two targets at height two
+and stops before it casts a vote. On reopening it reads the same
+committed signer image and the same guard. The decoder checks the
+image against the local identity, roster, parent and targets. It
+returns a token and a cursor. Loading requires the token to equal
+the full \(64\)-byte guard. Here the admitted cursor is idle and
+both signer states are reachable. The peer begins in round zero
+with an empty table of reports.
+
+\begin{proposition}[First jump after restart]
+\label{prop:rejoin}
+Consider any finite sequence of earlier-height frames, round-zero
+heartbeats and current reports from peer \(2\). Suppose one verified
+report from \(2\) names a round \(k\geq1\). Append a verified current
+report from peer \(1\) naming round one. Assume both arrive before
+the local alarm, in the stated order, with no intervening decision
+or local signer action. The first jump closes just round zero.
+For a common admitted offer, the first prevote in round one gives
+the same reservation journal as an uninterrupted close and prevote.
+\end{proposition}
+
+\begin{proof}
+By Proposition~\ref{prop:height-isolation} the earlier frames cannot
+contribute. In every prefix before the appended report, all positive
+rounds belong to the same sender. Counting distinct senders therefore
+leaves the signer unchanged. On receipt of the appended report the
+second highest round is one.
+
+The committed image and matching token recover the idle cursor.
+Reachability at that cursor forces every reservation row to be
+empty. Closing zero gives the same single empty row on either path
+and leaves no lock. Reserving the common offer then adds the same
+prevote to row one. Both journals replay, and neither yet contains
+a precommit for that row.
+\end{proof}
+
+This argument assumes faithful decoding and authentication. A pending
+guard update and a simultaneous rollback of both stores require
+separate treatment.

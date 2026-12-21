@@ -1,0 +1,124 @@
+\section{Approved execution and the finite arithmetic core}
+\label{sec:approved}
+
+\subsection{Authenticating the selected verifier}
+
+A canonical registration descriptor retains the complete proof metadata,
+public profile bytes, a hash identifying the parameters, optional gate scope and rational
+calibration, native program bytes, verifier-key bytes and public CRS bytes.
+Its dedicated registration hash is the evidence root of the exact proposal
+approved by an existing authenticated acceptance quorum. The complete vote
+target has a canonical codec, and the authentication adapter invokes the
+selected signature verifier on those actual bytes. Approval therefore binds
+the exact descriptor and committee epoch; it is not a mutable name-to-function
+registry or a consensus finality theorem.
+
+Applicability compares the original metadata, profile, parameters, scope,
+calibration and current epoch. The approved program, verifier key and CRS
+must parse to the actual selected objects. The resulting owner checker uses
+the existing key map and full-intent signing bytes. Inapplicable or unparsed
+configurations reject. Honest signatures verify when the primitive's
+completeness contract holds and its real setup output is the approved
+reference. Approval authenticates the chosen bytes; it does not prove their
+semantic refinement or secure CRS generation.
+
+The original raw-root native adapter additionally compares the approved program
+bytes with the exact canonical expected program. Its public key is the
+canonical triple of the existing owner's credential, the original context's
+snapshot root and its actual full-ciphertext digest. Neither target name can
+be supplied independently. Accepted checking therefore executes that expected
+program on the original context and full signing message; a different
+approved program rejects even when its profile label matches. This binds
+code and public names without proving credential ownership or proof soundness.
+
+Its context adapter derives equality with the native challenge key from four
+original-object conditions: the selected owner's credential is the salted source
+credential, the target matrix binds the original snapshot, the selected
+ciphertext is the canonical target sample, and its selected hash agrees with
+the native hash. The last sample equality also identifies the full ciphertext
+actually supplied to the adversary. Parsed approved verifier-key and CRS
+components must equal the actual setup output at the sampled seed; the
+checked packet then verifies under that same reference.
+
+\subsection{From a completed packet to a forgery event}
+
+An application completion adapter reads the actual final target of the
+adaptive experiment. It parses the target's canonical full signing message
+with the selected packet codec and checks that its decoded signer's context
+key equals the challenged key. It rebuilds the original packet using exactly
+the target proof as the owner signature and a separately supplied payload
+proof. The original operational checker retains every resource, metadata,
+intent, signature and payload check. Malformed messages or a different
+signer key yield no completed attempt; owner-to-key injectivity is not assumed.
+
+The application experiment selects the actual program's primitive by
+construction and retains the existing PMF, adaptive adversary, random tapes
+and full-ciphertext view. Let \(\mathrm{FreshChecked}\) be successful checking
+of this completion of the experiment's actual returned target, with freshness
+against its generated query log. Under the per-sample approved-setup parsing
+equations,
+\[
+ \Pr[\mathrm{FreshChecked}]
+ \le \Pr[\mathrm{Forge}_{\mathrm{real}}].
+\]
+Indeed, canonical parsing and the original checks identify the exact target
+message and owner signature verified at that setup, while the completion
+guard identifies the challenged key. This proves the event inclusion on the
+same PMF; the preceding five-term native bound therefore applies.
+
+For configurations of the challenge's actual target sheaf, the preferred
+composed theorem consumes these source and setup equations together. For
+every sampled outcome it identifies the selected owner's context key with
+the challenge key and the released full ciphertext with the original
+configuration's ciphertext, while deriving the same application's five-term
+bound. The completion guard still checks the adversary's actual chosen signer.
+The named error budget is exactly the existing five-event sum, not a supplied
+small numerical estimate.
+
+The result concerns this single-credential completion adapter. It neither
+translates arbitrary packet-producing adversaries nor treats every accepted
+transfer as a forgery. General accepted-invalid integrity retains its policy,
+compromise and payload-failure branches. Additional public application data
+must enter the declared auxiliary remainder; no complete storage-view privacy
+claim follows. The byte-signature quorum authentication adapter remains an
+explicit selection, with no conversion of arbitrary legacy authentication.
+
+\subsection{A bounded owner-proof implementation}
+\label{sec:bounded-owner}
+
+The byte-owner transfer packet also has a canonical reference codec for the
+existing packet, full intent and metadata. It preserves declared payload
+counts separately from actual list lengths, so malformed semantic data can
+parse and remain subject to the actual checks. This versioned Lean wire
+profile makes no compatibility claim for the archived Rust serializer.
+
+The companion paper's finite-field refinement of the ciphertext
+equations~\cite{vanderVlugt2026hcp} supplies the arithmetic component of the
+native proof relation. Over a prime field satisfying its modulus bounds, the
+core and binary range gates give a unique bounded integer lift of the
+arithmetic wires and enforce the original ciphertext equations.
+The proof relation must also bind those lifted values to the canonical
+witness and public instance.
+
+The development runner checks a \(1\times1\) instance of the
+nonce-bearing relation with Groth16~\cite{groth2016size} over BLS12-381. The matrix,
+coefficient and opening coordinates lie in \(\{-1,0,1\}\). The salt
+and nonce each occupy 32 bytes. The circuit checks the credential,
+operator commitment and a tag binding the signing input to the credential
+salt. A table of 75 SHA-256 digests covers all combinations of three
+possible exact coordinates and five possibilities for each of the other
+two output coordinates. The arithmetic selects the row for the full
+ciphertext. The proof envelope carries a public tag and the proof.
+The verifier obtains the expected statement from the registry, verifier
+key and proposed spend and checks the public zero payload opening
+separately.
+
+Starting independently from the same funded state, the runner checks
+\((0,2,0)\) and the wallet ciphertext \((0,0,+2)\) under the same
+verification key. The two policies and statements differ. Changing the
+recipient also changes the statement even if the ciphertext is fixed.
+The wallet example publishes a teaching key and both examples use public
+test witnesses. This experiment assumes a trusted local setup. General
+private payload proofs, an implementation refinement proof and a
+quantitative estimate for the joint simulation in
+Proposition~\ref{prop:joint-release-recovery} remain open.
