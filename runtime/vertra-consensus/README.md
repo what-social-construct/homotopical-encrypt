@@ -571,23 +571,31 @@ states the hypotheses for recovery and the effect of a checked retry.
 
 ## Late precommit after timeout
 
-Run the [peer regression](test_peer.py) from the repository root.
-It uses synthetic targets and real Rust signers, with signed frames
-delivered in memory.
+Run both [peer regressions](test_peer.py) from the repository root.
+They use synthetic targets, real Rust signers and signed frames
+delivered in memory. A controlled clock staggers the precommits by
+one second. Each peer keeps its ordinary seven-second phase timer.
 
 ```sh
 cargo build --locked --manifest-path runtime/hcp-relay-keys/Cargo.toml --target-dir runtime/hcp-relay-keys/target
 export VERTRA_KEYS="$PWD/runtime/hcp-relay-keys/target/debug/hcp-relay-keys"
-python3 -B runtime/vertra-consensus/test_peer.py PeerTest.test_late_precommit_retry_after_ordinary_timeouts
+python3 -B runtime/vertra-consensus/test_peer.py \
+  PeerTest.test_late_precommit_retry_after_ordinary_timeouts \
+  PeerTest.test_precommit_retry_between_ordinary_timeouts
 ```
 
-Only voter 1 sees voter 3's original precommit. The test steps voters
-1 and 2 just before and at their ordinary deadlines. Both enter round 2
-with the round-1 lock and its prevotes. Voter 3 reopens without its
-cache and retries twice to each receiver. The old share contributes no
-votes in round 2. Voter 1 then accepts voter 2's fresh proposal and
-prevote. A complete decision from an earlier round follows a separate
-verification path.
+Only voter 1 sees voter 3's original precommit. Voter 3 reopens
+without its cache and sends the same recovered precommit twice to
+each receiver. Both receivers retain the round-1 lock and its prevotes.
+
+| When the retry arrives | Voter 1 | Voter 2 |
+|---|---|---|
+| After both deadlines | No votes in round 2 | No votes in round 2 |
+| Between deadlines | No votes in round 2 | Counts 2 and 3 in round 1 after each delivery |
+
+Neither schedule produces a decision from the retry. After both
+timeouts, voter 1 also accepts voter 2's fresh proposal and prevote.
+A complete decision from an earlier round follows a separate verification path.
 
 ## Recovering both payments after controller and voter exits
 

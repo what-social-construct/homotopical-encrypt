@@ -10,6 +10,21 @@ protocol claims. Archived code supplies migration evidence only.
 
 ## Follow-up on December 22, 2026
 
+### Precommit retry between receiver deadlines
+
+The [staggered test](../runtime/vertra-consensus/README.md#late-precommit-after-timeout)
+gave both receivers the same seven-second timer. Voter 1 precommitted
+one second earlier and entered round 2 first. Voter 3 reopened without
+its cache. Both receivers processed two copies of the same signed retry.
+Voter 1 gained no votes. Voter 2 still had time in round 1 and counted
+voter 3 once alongside itself. Both retained the lock on slot 1 and
+its prevotes. Neither changed its deadline, caught up or decided.
+
+A separate check with elapsed time and signed frames delivered in
+memory reproduced the split. Both deliveries finished before voter 2's
+deadline. Both receivers' guard, signer state and lock files stayed
+byte-identical. Progress to a common decision remains a separate check.
+
 ### Late precommit after timeout
 
 The [peer regression](../runtime/vertra-consensus/README.md#late-precommit-after-timeout)

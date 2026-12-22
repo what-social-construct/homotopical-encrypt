@@ -252,20 +252,35 @@ class PeerTest(unittest.IsolatedAsyncioTestCase):
                 ValueError, "staged local precommit"):
             self.open_peer(3)
 
-    async def test_late_precommit_retry_after_ordinary_timeouts(self):
+    def partial_precommit_delivery(self):
         one, two, three = self.second_height_peers()
         prevotes = self.quorum(1, 0, 1)
-        # Each voter locks independently. Only voter 1 sees 3's first precommit.
-        for p in (one, two, three):
+        # Stagger the casts by one second, keeping the same ordinary phase timer.
+        start = peer.monotonic()
+        for delay, p in enumerate((one, two, three)):
             p.remember(1, prevotes)
-            p.cast(1, 1, prevotes)
+            with patch.object(peer, "monotonic", return_value=start + delay):
+                p.cast(1, 1, prevotes)
+            self.assertEqual(p.deadline, start + delay + p.args.timeout)
         one.receive(three.snapshot(), set())
         self.assertEqual(set(one.votes[1]), {1, 3})
+        self.assertEqual(one.votes[1][3], three.votes[1][3])
         self.assertEqual(set(two.votes[1]), {2})
-        share = one.votes[1][3][1]
+        return one, two, three, prevotes
 
+    def recovered_precommit(self, three, prevotes):
+        # Reopen without the replaceable cache. The retry omits the standalone prevote.
+        share = three.votes[1][3][1]
+        three.cache.unlink()
+        reopened = self.open_peer(3)
+        retry = reopened.snapshot()
+        self.assertEqual(retry[:-64], reopened.scope + bytes([3]) + peer.u64(1)
+                         + record(peer.VALID, 1, prevotes) + record(peer.PRECOMMIT, 1, share))
+        return retry
+
+    async def test_late_precommit_retry_after_ordinary_timeouts(self):
+        one, two, three, prevotes = self.partial_precommit_delivery()
         for p in (one, two):
-            self.assertEqual(p.precommit_window, p.args.timeout)
             deadline = p.deadline
             with patch.object(peer, "monotonic", return_value=deadline - 0.001):
                 p.step()
@@ -277,12 +292,7 @@ class PeerTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(p.locked, (1, 1))
             self.assertEqual(p.read_lock(1, 1), prevotes)
 
-        # Reopen without the replaceable cache. The retry omits the standalone prevote.
-        three.cache.unlink()
-        reopened = self.open_peer(3)
-        retry = reopened.snapshot()
-        self.assertEqual(retry[:-64], reopened.scope + bytes([3]) + peer.u64(1)
-                         + record(peer.VALID, 1, prevotes) + record(peer.PRECOMMIT, 1, share))
+        retry = self.recovered_precommit(three, prevotes)
         for p in (one, two):
             status = p.require_status()
             self.assertEqual((status["round"], status["step"]), (1, "closed"))
@@ -311,6 +321,48 @@ class PeerTest(unittest.IsolatedAsyncioTestCase):
         one.receive(two.snapshot(), set())
         self.assertEqual((one.offer[0], one.offer[1][64:]), (1, prevotes))
         self.assertEqual(one.votes, [{2: two.votes[0][2]}, {}])
+
+    async def test_precommit_retry_between_ordinary_timeouts(self):
+        one, two, three, prevotes = self.partial_precommit_delivery()
+        self.assertLess(one.deadline, two.deadline)
+        with patch.object(peer, "monotonic", return_value=one.deadline):
+            one.step()
+            two.step()
+            self.assertEqual((one.round, two.round), (2, 1))
+            self.assertEqual(one.votes, [{}, {}])
+            self.assertEqual(set(two.votes[1]), {2})
+
+            retry = self.recovered_precommit(three, prevotes)
+            deadlines = one.deadline, two.deadline
+            first_log, second_log = self.events(1), self.events(2)
+            expected = [dict(two.votes[0]), {2: two.votes[1][2], 3: three.votes[1][3]}]
+            for _ in range(2):
+                for p in (one, two):
+                    p.receive(retry, set())
+                    p.step()
+                    self.assertEqual((p.early, p.progress), ({}, {}))
+                    self.assertIsNone(p.decision)
+                    self.assertFalse(p.destination.exists())
+                self.assertEqual((one.round, two.round), (2, 1))
+                self.assertEqual((one.deadline, two.deadline), deadlines)
+                self.assertEqual(one.votes, [{}, {}])
+                self.assertEqual(two.votes, expected)
+
+        self.assertEqual(self.events(1), first_log)
+        added = self.events(2)[len(second_log):]
+        self.assertEqual([e["event"] for e in added], ["accept", "precommit_support"])
+        support = added[1]
+        self.assertEqual(support["frame"], peer.digest(retry).hex())
+        self.assertEqual((support["peer"], support["round"], support["slot"]), (3, 1, 1))
+        self.assertEqual((support["before"], support["after"]), ([2], [2, 3]))
+        self.assertTrue(support["retained"])
+        self.assertFalse(support["unchanged"])
+        for p, step in ((one, "closed"), (two, "precommit")):
+            status = p.require_status()
+            self.assertEqual((status["round"], status["step"]), (1, step))
+            self.assertEqual((status["locked_round"], status["locked_candidate"]), (1, 1))
+            self.assertEqual(p.read_lock(1, 1), prevotes)
+            self.assertEqual(p.valid, (1, 1, prevotes))
 
     async def test_provisioned_destination_and_inherited_listener(self):
         rows = [dict(host=f"192.0.2.{i + 1}", port=5000) for i in peer.PEERS]
