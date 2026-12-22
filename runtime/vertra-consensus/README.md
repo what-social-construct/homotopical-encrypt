@@ -571,7 +571,7 @@ states the hypotheses for recovery and the effect of a checked retry.
 
 ## Late precommit after timeout
 
-Run both [peer regressions](test_peer.py) from the repository root.
+Run the [peer regressions](test_peer.py) from the repository root.
 They use synthetic targets, real Rust signers and signed frames
 delivered in memory. A controlled clock staggers the precommits by
 one second. Each peer keeps its ordinary seven-second phase timer.
@@ -581,7 +581,8 @@ cargo build --locked --manifest-path runtime/hcp-relay-keys/Cargo.toml --target-
 export VERTRA_KEYS="$PWD/runtime/hcp-relay-keys/target/debug/hcp-relay-keys"
 python3 -B runtime/vertra-consensus/test_peer.py \
   PeerTest.test_late_precommit_retry_after_ordinary_timeouts \
-  PeerTest.test_precommit_retry_between_ordinary_timeouts
+  PeerTest.test_precommit_retry_between_ordinary_timeouts \
+  PeerTest.test_round_two_after_staggered_precommit_retry
 ```
 
 Only voter 1 sees voter 3's original precommit. Voter 3 reopens
@@ -596,6 +597,20 @@ each receiver. Both receivers retain the round-1 lock and its prevotes.
 Neither schedule produces a decision from the retry. After both
 timeouts, voter 1 also accepts voter 2's fresh proposal and prevote.
 A complete decision from an earlier round follows a separate verification path.
+
+### Round-two agreement after the staggered retry
+
+The third test continues from the split above. When voter 2 times out,
+it proposes slot 1 with the round-1 prevote certificate. The reopened
+voter 3 buffers the proposal. A second copy from voter 2 leaves it in
+round 1. A fresh prevote from voter 1 supplies the second distinct
+report, so voter 3 enters round 2 and applies the buffered proposal.
+
+Each voter signs one new prevote and one new precommit. The test
+reconstructs both round-2 certificates from those six shares. It
+captures the three precommit frames before anyone decides, so each
+voter must decide from votes. All three stores must match the
+reconstructed certificates byte for byte.
 
 ## Recovering both payments after controller and voter exits
 

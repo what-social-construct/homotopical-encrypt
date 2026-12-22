@@ -22,6 +22,12 @@ def record(tag, slot, value):
     return bytes([tag, slot]) + len(value).to_bytes(2, "big") + value
 
 
+def peer_time(instant):
+    # The vote timer reads seconds, while entry into the next round samples ns.
+    return patch.multiple(peer, monotonic=Mock(return_value=instant),
+                          monotonic_ns=Mock(return_value=round(instant * 1e9)))
+
+
 class EndpointTest(unittest.TestCase):
     def test_clock_pair_retries_preemption_and_keeps_matching_wall_reading(self):
         ticks = [10, 4_000_010, 4_000_020, 4_000_080]
@@ -276,7 +282,7 @@ class PeerTest(unittest.IsolatedAsyncioTestCase):
         retry = reopened.snapshot()
         self.assertEqual(retry[:-64], reopened.scope + bytes([3]) + peer.u64(1)
                          + record(peer.VALID, 1, prevotes) + record(peer.PRECOMMIT, 1, share))
-        return retry
+        return reopened, retry
 
     async def test_late_precommit_retry_after_ordinary_timeouts(self):
         one, two, three, prevotes = self.partial_precommit_delivery()
@@ -292,7 +298,7 @@ class PeerTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(p.locked, (1, 1))
             self.assertEqual(p.read_lock(1, 1), prevotes)
 
-        retry = self.recovered_precommit(three, prevotes)
+        _, retry = self.recovered_precommit(three, prevotes)
         for p in (one, two):
             status = p.require_status()
             self.assertEqual((status["round"], status["step"]), (1, "closed"))
@@ -322,17 +328,17 @@ class PeerTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((one.offer[0], one.offer[1][64:]), (1, prevotes))
         self.assertEqual(one.votes, [{2: two.votes[0][2]}, {}])
 
-    async def test_precommit_retry_between_ordinary_timeouts(self):
+    def staggered_retry(self):
         one, two, three, prevotes = self.partial_precommit_delivery()
         self.assertLess(one.deadline, two.deadline)
-        with patch.object(peer, "monotonic", return_value=one.deadline):
+        with peer_time(one.deadline):
             one.step()
             two.step()
             self.assertEqual((one.round, two.round), (2, 1))
             self.assertEqual(one.votes, [{}, {}])
             self.assertEqual(set(two.votes[1]), {2})
 
-            retry = self.recovered_precommit(three, prevotes)
+            reopened, retry = self.recovered_precommit(three, prevotes)
             deadlines = one.deadline, two.deadline
             first_log, second_log = self.events(1), self.events(2)
             expected = [dict(two.votes[0]), {2: two.votes[1][2], 3: three.votes[1][3]}]
@@ -357,12 +363,89 @@ class PeerTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((support["before"], support["after"]), ([2], [2, 3]))
         self.assertTrue(support["retained"])
         self.assertFalse(support["unchanged"])
+        return one, two, reopened, prevotes
+
+    async def test_precommit_retry_between_ordinary_timeouts(self):
+        one, two, _, prevotes = self.staggered_retry()
         for p, step in ((one, "closed"), (two, "precommit")):
             status = p.require_status()
             self.assertEqual((status["round"], status["step"]), (1, step))
             self.assertEqual((status["locked_round"], status["locked_candidate"]), (1, 1))
             self.assertEqual(p.read_lock(1, 1), prevotes)
             self.assertEqual(p.valid, (1, 1, prevotes))
+
+    async def test_round_two_after_staggered_precommit_retry(self):
+        one, two, three, prior = self.staggered_retry()
+        voters = (one, two, three)
+        with peer_time(two.deadline):
+            two.step()
+        self.assertEqual((two.round, two.votes), (2, [{}, {}]))
+        self.assertLess(two.propose_at, min(p.deadline for p in voters))
+
+        # Build the expected certificates from each signer's own fresh ballot.
+        def certificate(phase):
+            shares = []
+            for p in voters:
+                slot, share = p.votes[phase][p.id]
+                self.assertEqual(slot, 1)
+                p.verify_vote(p.id, 2, phase, slot, share)
+                shares.append(share)
+            return peer.CERT + peer.u64(2) + bytes([phase]) + b"".join(shares)
+
+        with peer_time(two.propose_at):
+            two.step()
+            self.assertEqual((two.offer[0], two.offer[1][64:]), (1, prior))
+            proposal = two.snapshot()
+            # A repeated proposal is only one witness for catch-up.
+            for _ in range(2):
+                three.receive(proposal, set())
+                three.step()
+                self.assertEqual((three.round, set(three.progress)), (1, {2}))
+                self.assertEqual(three.early[2][peer.PROPOSE], two.offer)
+                self.assertEqual(three.votes[0], {})
+                self.assertEqual(set(three.votes[1]), {3})
+
+            one.receive(proposal, set())
+            one.step()
+            reply = one.snapshot()
+            three.receive(reply, set())
+            self.assertEqual((three.round, three.early, three.offer), (2, {}, two.offer))
+            self.assertEqual(three.votes, [{1: one.votes[0][1], 2: two.votes[0][2]}, {}])
+            jumps = [e for e in self.events(3) if e["event"] == "catchup"]
+            self.assertEqual([(e["round"], e["next_round"]) for e in jumps], [(1, 2)])
+            self.assertCountEqual(jumps[0]["reports"], [[2, 2, peer.digest(proposal).hex()],
+                                                       [1, 2, peer.digest(reply).hex()]])
+            three.step()
+            two.receive(reply, set())
+            third = three.snapshot()
+            for p in (one, two):
+                p.receive(third, set())
+
+            prevotes = certificate(0)
+            for p in voters:
+                self.assertEqual(p.votes[1], {})
+                p.step()
+                self.assertEqual(p.valid, (2, 1, prevotes))
+                self.assertEqual(set(p.votes[1]), {p.id})
+            precommits = certificate(1)
+            # Freeze all three updates before a decision could replace a vote frame.
+            frames = {p.id: p.snapshot() for p in voters}
+            for p in voters:
+                for sender, frame in frames.items():
+                    if sender != p.id:
+                        self.assertIsNone(p.decision)
+                        p.receive(frame, set())
+                        p.step()
+                self.assertEqual(p.decision, (2, 1, prevotes, precommits))
+                self.assertEqual(p.read_lock(1, 1), prior)
+                self.assertEqual(p.read_lock(2, 1), prevotes)
+                self.assertEqual((p.destination / "slot").read_bytes(), b"1")
+                self.assertEqual((p.destination / "prevote.qc").read_bytes(), prevotes)
+                self.assertEqual((p.destination / "precommit.qc").read_bytes(), precommits)
+                rows = [e for e in self.events(p.id) if e["round"] == 2
+                        and e["event"] in ("prevote", "precommit", "decide")]
+                self.assertEqual([e["event"] for e in rows], ["prevote", "precommit", "decide"])
+                self.assertEqual(rows[-1]["via"], "votes")
 
     async def test_provisioned_destination_and_inherited_listener(self):
         rows = [dict(host=f"192.0.2.{i + 1}", port=5000) for i in peer.PEERS]

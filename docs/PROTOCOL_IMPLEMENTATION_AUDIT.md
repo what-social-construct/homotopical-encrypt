@@ -10,6 +10,22 @@ protocol claims. Archived code supplies migration evidence only.
 
 ## Follow-up on December 22, 2026
 
+### Round-two agreement after the staggered retry
+
+The [continuation](../runtime/vertra-consensus/README.md#round-two-agreement-after-the-staggered-retry)
+kept the reopened voter 3 in the exercise. Voter 2 timed out and
+proposed slot 1 using the round-1 prevotes. Two copies of that proposal
+gave voter 3 one report. Voter 1's round-2 prevote supplied the second
+report. Voter 3 then caught up and applied the buffered proposal.
+
+Voters 1, 2 and 3 each signed a fresh prevote and precommit and decided
+slot 1 from votes. Each stored a certificate pair identical to the one
+the test reconstructed from those six round-2 shares. All retained both
+lock certificates. A separate run using elapsed time reproduced the decision,
+and the Rust verifier checked all six stored certificate files.
+These checks used synthetic height-two targets and signed frames
+delivered in memory. They establish the outcome for this schedule only.
+
 ### Precommit retry between receiver deadlines
 
 The [staggered test](../runtime/vertra-consensus/README.md#late-precommit-after-timeout)
@@ -23,7 +39,7 @@ its prevotes. Neither changed its deadline, caught up or decided.
 A separate check with elapsed time and signed frames delivered in
 memory reproduced the split. Both deliveries finished before voter 2's
 deadline. Both receivers' guard, signer state and lock files stayed
-byte-identical. Progress to a common decision remains a separate check.
+byte-identical. The continuation above follows the same voters into round 2.
 
 ### Late precommit after timeout
 
