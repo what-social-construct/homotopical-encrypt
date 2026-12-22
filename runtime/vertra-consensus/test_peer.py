@@ -225,7 +225,7 @@ class PeerTest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse([e for e in self.events() if e["event"] == "enter"][-1]["fresh"])
         self.assertEqual(retry.votes[0], p.votes[0])
 
-    async def test_only_staged_loopback_precommits_get_the_longer_wait(self):
+    def second_height_peers(self, *, staged=None):
         with patch.dict(os.environ, VERTRA_KEYS=self.p.keys):
             first_height(self.root)
             admit_second_height(self.root)
@@ -234,8 +234,12 @@ class PeerTest(unittest.IsolatedAsyncioTestCase):
             self.args[i] = SimpleNamespace(
                 id=i, node=home / "node", guard=self.root / f"guard-{i}", registry=home / "registry",
                 endpoints=home / "trust/peers.json", pin=PIN.hex(), height=2, slot=1, timeout=7,
-                fd=10, allow_remote=False, trace_precommits=True, staged_precommit=i == 3)
+                fd=10, allow_remote=False, trace_precommits=True, staged_precommit=i == staged)
             self.peers[i] = self.measured(i)
+        return self.peers[1:]
+
+    async def test_only_staged_loopback_precommits_get_the_longer_wait(self):
+        self.second_height_peers(staged=3)
         self.assertNotIn("precommit_timeout_ns", self.events(1)[0])
         self.assertEqual(self.events(3)[0]["precommit_timeout_ns"], 600_000_000_000)
         with patch.object(peer, "monotonic", return_value=100):
@@ -247,6 +251,66 @@ class PeerTest(unittest.IsolatedAsyncioTestCase):
         with patch.object(self.args[3], "allow_remote", True), self.assertRaisesRegex(
                 ValueError, "staged local precommit"):
             self.open_peer(3)
+
+    async def test_late_precommit_retry_after_ordinary_timeouts(self):
+        one, two, three = self.second_height_peers()
+        prevotes = self.quorum(1, 0, 1)
+        # Each voter locks independently. Only voter 1 sees 3's first precommit.
+        for p in (one, two, three):
+            p.remember(1, prevotes)
+            p.cast(1, 1, prevotes)
+        one.receive(three.snapshot(), set())
+        self.assertEqual(set(one.votes[1]), {1, 3})
+        self.assertEqual(set(two.votes[1]), {2})
+        share = one.votes[1][3][1]
+
+        for p in (one, two):
+            self.assertEqual(p.precommit_window, p.args.timeout)
+            deadline = p.deadline
+            with patch.object(peer, "monotonic", return_value=deadline - 0.001):
+                p.step()
+                self.assertEqual(p.round, 1)
+            with patch.object(peer, "monotonic", return_value=deadline):
+                p.step()
+            self.assertEqual(p.round, 2)
+            self.assertEqual(p.votes, [{}, {}])
+            self.assertEqual(p.locked, (1, 1))
+            self.assertEqual(p.read_lock(1, 1), prevotes)
+
+        # Reopen without the replaceable cache. The retry omits the standalone prevote.
+        three.cache.unlink()
+        reopened = self.open_peer(3)
+        retry = reopened.snapshot()
+        self.assertEqual(retry[:-64], reopened.scope + bytes([3]) + peer.u64(1)
+                         + record(peer.VALID, 1, prevotes) + record(peer.PRECOMMIT, 1, share))
+        for p in (one, two):
+            status = p.require_status()
+            self.assertEqual((status["round"], status["step"]), (1, "closed"))
+            self.assertEqual((status["locked_round"], status["locked_candidate"]), (1, 1))
+            paths = (p.node / "series.state", p.guard / "series.guard", p.lock_path(1, 1))
+            saved = [path.read_bytes() for path in paths]
+            events = self.events(p.id)
+            self.assertEqual([row["event"] for row in events[-2:]], ["timeout", "enter"])
+            deadline = p.deadline
+            for _ in range(2):
+                p.receive(retry, set())
+                self.assertEqual(p.round, 2)
+                self.assertEqual(p.deadline, deadline)
+                self.assertEqual(p.votes, [{}, {}])
+                self.assertEqual((p.early, p.progress), ({}, {}))
+                self.assertEqual(p.locked, (1, 1))
+                self.assertEqual(p.valid, (1, 1, prevotes))
+                self.assertIsNone(p.decision)
+                self.assertFalse(p.destination.exists())
+            self.assertEqual(self.events(p.id), events)
+            self.assertEqual([path.read_bytes() for path in paths], saved)
+
+        # A fresh proposal can still use the retained evidence in round two.
+        with patch.object(peer, "monotonic", return_value=two.propose_at):
+            two.step()
+        one.receive(two.snapshot(), set())
+        self.assertEqual((one.offer[0], one.offer[1][64:]), (1, prevotes))
+        self.assertEqual(one.votes, [{2: two.votes[0][2]}, {}])
 
     async def test_provisioned_destination_and_inherited_listener(self):
         rows = [dict(host=f"192.0.2.{i + 1}", port=5000) for i in peer.PEERS]

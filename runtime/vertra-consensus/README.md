@@ -569,6 +569,26 @@ process interruption and link ordering are observations of this local
 run. [RoundPrecommit](../../lean/Protocol/Consensus/RoundPrecommit.lean)
 states the hypotheses for recovery and the effect of a checked retry.
 
+## Late precommit after timeout
+
+Run the [peer regression](test_peer.py) from the repository root.
+It uses synthetic targets and real Rust signers, with signed frames
+delivered in memory.
+
+```sh
+cargo build --locked --manifest-path runtime/hcp-relay-keys/Cargo.toml --target-dir runtime/hcp-relay-keys/target
+export VERTRA_KEYS="$PWD/runtime/hcp-relay-keys/target/debug/hcp-relay-keys"
+python3 -B runtime/vertra-consensus/test_peer.py PeerTest.test_late_precommit_retry_after_ordinary_timeouts
+```
+
+Only voter 1 sees voter 3's original precommit. The test steps voters
+1 and 2 just before and at their ordinary deadlines. Both enter round 2
+with the round-1 lock and its prevotes. Voter 3 reopens without its
+cache and retries twice to each receiver. The old share contributes no
+votes in round 2. Voter 1 then accepts voter 2's fresh proposal and
+prevote. A complete decision from an earlier round follows a separate
+verification path.
+
 ## Recovering both payments after controller and voter exits
 
 Use a fresh directory for the [funded exercise](funded_precommit.py).

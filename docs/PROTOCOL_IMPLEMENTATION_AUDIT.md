@@ -10,6 +10,28 @@ protocol claims. Archived code supplies migration evidence only.
 
 ## Follow-up on December 22, 2026
 
+### Late precommit after timeout
+
+The [peer regression](../runtime/vertra-consensus/README.md#late-precommit-after-timeout)
+used synthetic height-two targets and guarded Rust signers. Before
+timeout, voter 1 counted precommits from 1 and 3. Voter 2 counted only
+its own. Both closed round 1 at their ordinary deadlines, retained the
+lock on slot 1 and entered round 2 with empty vote tables.
+
+Voter 3 reopened without its cache and recovered the same signed
+precommit and supporting prevotes. Two deliveries to each receiver
+left the signer state, guard and lock certificate byte-identical.
+Neither receiver gained a vote or a catch-up report, reset its timer
+or published a decision. Voter 1 then accepted voter 2's new proposal
+and prevote backed by the retained certificate.
+
+The regression controls the clock at the deadline. A separate local
+check let both seven-second timers elapse and reopened both receivers
+after delivery. Each recovered the lock and empty round-2 vote tables.
+Both checks delivered signed frames in memory. They cover individual
+precommits. A verified decision carrying both certificates can still
+be relayed from an earlier round.
+
 ### Funded recovery after a locked precommit
 
 The [combined exercise](../runtime/vertra-consensus/README.md#recovering-both-payments-after-controller-and-voter-exits)
