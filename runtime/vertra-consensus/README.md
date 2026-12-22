@@ -19,6 +19,8 @@ sh scripts/check_vertra_consensus.sh --live
 sh scripts/check_vertra_consensus.sh --routed
 sh scripts/check_vertra_consensus.sh --follow
 sh scripts/check_vertra_consensus.sh --rejoin
+sh scripts/check_vertra_consensus.sh --resend
+sh scripts/check_vertra_consensus.sh --handoff
 # Each of the above accepts a setup directory as its last argument.
 sh scripts/check_vertra_consensus.sh --live /path/to/development-setup
 ```
@@ -28,6 +30,9 @@ The runner builds the tools, generates a local Groth16 setup unless given
 run directory on exit. The live command first runs the peer and object
 tests. A [separate weighted test](../vertra-validator/README.md) exercises
 the 2, 2, 1, 1 roster and the three possible judgments.
+
+For a quick check of [recovery under a precommit lock](#restarting-under-a-precommit-lock),
+run `sh scripts/check_vertra_consensus.sh --precommit` without a setup.
 
 ## After a silent proposer
 
@@ -389,6 +394,243 @@ and the ledger independently. [RoundRejoin](../../lean/Protocol/Consensus/RoundR
 assumes the same committed image and guard, accurate decoding, verified
 current reports and no intervening vote, decision or alarm.
 
+## Restarting after reserving a prevote
+
+Run the [interruption exercise](resend.py) on loopback with an unused
+observation directory. An optional last argument supplies an existing
+development setup. Check the result from the original three public pins.
+
+```sh
+VERTRA_OBSERVATIONS=output/vertra/resend sh scripts/check_vertra_consensus.sh --resend
+python3 -B runtime/vertra-consensus/resend_report.py output/vertra/resend \
+  "$COMMITTEE" "$FIRST_CHECKPOINT" "$SECOND_CHECKPOINT"
+```
+
+The [local validator](../vertra-validator/README.md#checking-one-height-without-a-network)
+admits the two spends. Station 0 waits. Peers 1, 2 and 3 time out
+independently in round zero. The 120-second timer leaves the other
+peers time to wait through a second full Lean admission. It is a test
+setting. The controller opens the links only after proposer 1 has voted.
+If readmission takes too long, the other peers can advance and agree in
+a later round. This misses the test condition. Inspect `summary-2.json`
+and the two logs for station 3. A later decision cannot establish
+that the reserved round-one prevote reached both peers in time.
+
+1. A local socket pair receives peer 3's 65-byte share after the signer
+   persists it and before the peer adds it to a snapshot or ballot log.
+   A stop command kills that test peer. Closing the channel also prevents
+   release. The ordinary station and peer commands have no such option.
+2. The station exits and releases its lock. The replacement uses the
+   original inbox, guard and signer image. The backup charges one more
+   delivery of the same signed submission. The signer must reject the
+   other admitted target for the occupied step without changing its files.
+3. The replacement opens round one with a saved prevote. It emits the
+   same share before processing another proposal. The controller checks
+   the share against the registered key, reconstructs the first signed
+   frame and compares it with sends and receipts on both links. The
+   prevote quorum must contain the exact original share.
+4. All four stations check the same decision. The late proposer learns
+   it by relay. The two offline readers compare the history, certificate
+   pairs and wallet bytes.
+
+The [trace checker](resend_trace.py) orders five peer logs, including
+`v3/interrupted-2.jsonl`, using local order and matched sends and receives.
+The [report checker](resend_report.py) also checks the unchanged parent,
+the restart evidence and the [two-payment record](follow_report.py).
+The reservation digest comes from the live signer check. Logs alone
+cannot establish what was durable. [RoundResend](../../lean/Protocol/Consensus/RoundResend.lean)
+assumes faithful recovery and deterministic signing. Repeating the same
+share adds no second voter.
+
+## Restarting after the first delivery
+
+The [handoff exercise](handoff.py) combines a change of the backup
+relay between payments with an interruption during the second payment.
+It uses separate local processes and development credentials. Give it
+a fresh directory. You can pass a development setup as the last argument.
+
+```sh
+export VERTRA_OBSERVATIONS="$PWD/output/vertra/handoff"
+sh scripts/check_vertra_consensus.sh --handoff
+```
+
+Save the committee pin from enrollment, the two checkpoint digests
+from the committed results, the old and new backup fingerprints from
+provisioning and the original validator configuration digest printed
+before the first payment. The fingerprints are SHA-256 over the DER
+leaf certificates. Retain these values independently of the reports.
+The configuration digest pins the issuer and observation keys as well
+as the validator registry, route and mirror settings. In this fixture
+the controller approves the replacement. A real operator needs
+independent approval.
+
+1. The reader checks the first payment before the relay changes.
+   With the stations stopped, [rotation.py](rotation.py) replaces the
+   backup key and leaf at the same address. The other public trust
+   files must remain byte-identical. The old client and old authorization
+   work together before the change. Afterwards the new client cannot
+   use the old authorization, and the retired client cannot use the new
+   one. The new pair must succeed. These probes never enqueue a payment.
+2. After fresh issuance, voter 3 sends its round-one prevote to 1.
+   The controller waits for authenticated receipt before stopping 3.
+   Voter 2 stays isolated. The backup charges a second delivery to
+   station 3. Readmission must preserve its inbox, parent and guard,
+   and the signer must refuse the other slot.
+3. Voter 1 observes the identical signed frame twice and still has
+   votes from exactly 1 and 3. Voter 2 receives the recovered vote before
+   receiving a proposal. Only then can 1 and 2 exchange messages.
+   The decision must contain three distinct signers in each phase.
+   The late station checks the relayed decision. Both offline readers
+   must recover both payments, their certificates and the same wallet.
+
+The [separate installation test](test_rotation.py) stops the controller
+after the issuer, primary relay and two validators switch. Preflight
+refuses the split. A fresh controller checks a separately retained
+approval digest and stops after updating voter 2. The next controller
+finishes at voter 3 and the backup. A final retry changes no leaf.
+See [resuming a stopped installation](BACKUP_INSTALL.md) for the
+approval command and required on-disk state. The approval digest is
+for installation recovery. The six pins below are for payment replay.
+
+To verify the retained records, set the six pins from the independent
+observations above and run these commands from the repository root.
+
+```sh
+export VERTRA_KEYS="$PWD/runtime/hcp-relay-keys/target/debug/hcp-relay-keys"
+for report in rotation_report handoff_report; do
+  python3 -B "runtime/vertra-consensus/$report.py" "$VERTRA_OBSERVATIONS" \
+    "$COMMITTEE" "$FIRST_CHECKPOINT" "$SECOND_CHECKPOINT" "$BEFORE_BACKUP" "$AFTER_BACKUP" \
+    "$BEFORE_CONFIGURATION"
+done
+```
+
+The [relay verifier](rotation_report.py) rechecks the signed submissions,
+readings, pinned paths and attempt records. The two public configuration
+snapshots differ only in `trust/backup.pem`. The [combined verifier](handoff_report.py)
+also checks the interrupted peer's log and the four final logs. The
+ordinary latency summary excludes the ambiguous 3-to-1 frame. It cannot
+tell which process sent the accepted bytes. The [trace checker](resend_trace.py)
+uses local event order and the controller's link openings to pair the
+original receipt and the retry with different sends. A later round or
+a later quorum snapshot cannot substitute for the required retry.
+
+The public records include local endpoint addresses and public certificates.
+They suffice to recheck signed authorizations against the approved
+configuration. The TLS outcomes, unchanged files and guard checks are
+observations from the live run. [RoundHandoff](../../lean/Protocol/Consensus/RoundHandoff.lean)
+proves the effect of verified deliveries on support and the ordered
+certificate under its stated hypotheses.
+
+## Restarting under a precommit lock
+
+This [local exercise](precommit.py) uses the same four peer processes,
+Rust signer and guard files as the other series tests. It admits
+[synthetic targets](synthetic.py) directly at two heights. It requires
+Python and Rust. Use a fresh directory to keep the public evidence.
+
+```sh
+export VERTRA_OBSERVATIONS="$PWD/output/vertra/precommit"
+sh scripts/check_vertra_consensus.sh --precommit
+```
+
+Save the printed SHA-256 digest of the 128-byte ordered public roster
+independently. The test committee label is fixed. Only the roster
+digest identifies this run's signing keys.
+
+1. The first height decides slot 2 in round six. The signers advance
+   using both certificates. At height two, validators 1, 2 and 3 form
+   a round-one prevote certificate for slot 1. Each precommits.
+2. The controller forwards 3's signed precommit to 1 alone and waits
+   for 1 to apply it. It kills 3, repeats admission and requires the
+   signer to refuse slot 2. With the replaceable cache removed, both
+   a missing lock file and a damaged one must prevent release.
+3. After the original lock file returns, 3 rechecks its certificate
+   and retries. The first frame also carried 3's standalone prevote.
+   The new frame omits that vote. Its **precommit and supporting
+   certificate** must match the originals byte for byte.
+4. Peer 1 still counts only 1 and 3. Peer 2 now counts 2 and 3.
+   Neither can decide until another precommit arrives. All three
+   active peers then decide from votes. Peer 0 checks a relayed
+   decision. All four stores must agree on the two certificate pairs.
+
+Verify the retained observations with the independently saved digest.
+The [checker](precommit_report.py) needs the Rust verifier, the public
+files and the fixed targets. It opens no listener and needs no seeds.
+
+```sh
+export VERTRA_KEYS="$PWD/runtime/hcp-relay-keys/target/debug/hcp-relay-keys"
+python3 -B runtime/vertra-consensus/precommit_report.py \
+  "$VERTRA_OBSERVATIONS" "$ROSTER_SHA256" | cmp - "$VERTRA_OBSERVATIONS/precommit.json"
+```
+
+Both certificate pairs and the signed frames are checked again.
+The five process logs record 14 accepted deliveries. Disk continuity,
+process interruption and link ordering are observations of this local
+run. [RoundPrecommit](../../lean/Protocol/Consensus/RoundPrecommit.lean)
+states the hypotheses for recovery and the effect of a checked retry.
+
+## Recovering both payments after controller and voter exits
+
+Use a fresh directory for the [funded exercise](funded_precommit.py).
+It runs on loopback with the development proof setup. You may pass
+an existing setup directory after `--funded`.
+
+```sh
+export VERTRA_OBSERVATIONS="$PWD/output/vertra/funded-precommit"
+sh scripts/check_vertra_consensus.sh --precommit --funded
+```
+
+1. Keep the committee, original configuration digest and first checkpoint
+   from enrollment, preflight and the first independent read. Before
+   installing the staged backup certificate, retain the two approved leaf
+   fingerprints and the [installation approval](BACKUP_INSTALL.md) digest
+   outside the station directory. The controllers exit after four and five
+   roles have switched. A third updates only voter 3 and the backup. A
+   fourth must find no work. The submitted payment still names the same
+   checked parent.
+2. [Loopback gates](precommit_links.py) hold four signed snapshots from
+   voters 1 and 2 on their respective links until after the retry. This
+   keeps them available even if queued TCP connections expire during
+   admission. The gates forward only complete, unchanged frames matching
+   the recorded sends. After voter 1 applies voter 3's precommit, the
+   [station](locked_station.py) stops its own peer. Remove the replaceable
+   cache and repeat the original delivery through the backup. Admission
+   must preserve the guarded reservation, supporting file and first
+   payment. An attempt to sign the other candidate must fail.
+3. Compare the original and retried shares. Neither recipient has three
+   precommits until further deliveries. After all three active peers
+   decide from votes, voter 0 checks the relayed decision. Keep the
+   second checkpoint independently. Compare all four stores, reopen a
+   missing receipt, then check the full and incremental reads offline.
+
+Use the seven saved values in this order. The [offline checker](funded_precommit_report.py)
+verifies both configurations and signed submissions, the two pairs of
+quorum certificates, the parent block and state links, and the eight
+signed snapshots. It checks all 14 directed receipts across five processes.
+
+```sh
+export VERTRA_KEYS="$PWD/runtime/hcp-relay-keys/target/debug/hcp-relay-keys"
+python3 -B runtime/vertra-consensus/funded_precommit_report.py "$VERTRA_OBSERVATIONS" \
+  "$COMMITTEE" "$FIRST_CHECKPOINT" "$SECOND_CHECKPOINT" "$BEFORE_BACKUP" "$AFTER_BACKUP" \
+  "$BEFORE_CONFIGURATION" "$APPROVAL_SHA256" | cmp - "$VERTRA_OBSERVATIONS/funded-precommit.json"
+```
+
+At height two each staged peer uses 30 seconds for entry and prevoting,
+then allows 600 seconds after precommit so the station can repeat funded
+admission. The checker verifies both settings in all five process logs.
+Ordinary peers keep their configured timeout throughout. This exercise
+checks recovery in round one under the longer wait. It gives no bound
+on the duration of admission or recovery.
+
+The ordinary timing summary uses the deciding processes alone. Two
+receipts at the interrupted peer are outside it and three receipts
+match sends in the earlier log. The replacement never emits a prevote.
+There is no complete single-process round budget for this restart.
+[Owned.Precommit](../../lean/Protocol/Transfer/Owned/Precommit.lean)
+checks the remaining exchange and the funded transition under explicit
+signature and parent assumptions. The operating system exits, disk
+continuity, proof checks and wallet openings are live observations.
+
 ## Full replay at successive heights
 
 ```sh
@@ -733,8 +975,9 @@ certificates on the same target.
 ### Running the live components separately
 
 Use the following commands from `lean/` with `VERTRA_KEYS` and `VERTRA_ZK`
-set to the built executables. [Vertra.lean](Vertra.lean) accepts one command
-at a time or runs as a local `worker` for [validator.py](validator.py).
+set to the built executables. The [standalone validator](../vertra-validator/README.md#checking-one-height-without-a-network)
+uses [Series.lean](../vertra-validator/Series.lean) for one-shot commands
+and for the station's persistent local worker.
 Each ledger operation reopens the registry and store. Provision each validator with
 its own `NODE/seed`, store and separate empty guard directory. The registry
 contains `vk.bin`, four public keys and their series enrollment proofs.
@@ -744,7 +987,7 @@ Use `enroll REGISTRY ID SEED` for each key and `pin REGISTRY` to inspect the
 committee digest. Distribute the expected pin independently.
 
 ```sh
-v=../runtime/vertra-consensus/Vertra.lean
+v=../runtime/vertra-validator/Series.lean
 lake env lean --run "$v" init "$store"
 parent=genesis
 height=1

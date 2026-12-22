@@ -30,13 +30,16 @@ what they can check if the issuer has already disconnected.
 | [§5.16](sections/validators.tex) | Can the next proposer recover after one isolated prevote? | [Buffered offer and renewed timers](../../lean/Protocol/Consensus/RoundBuffered.lean) · [Funded comparison](../../runtime/vertra-consensus/funded_entry.py) |
 | [§5.17](sections/validators.tex) | Can the earlier reports or ballot advance the next payment? | [Height isolation](../../lean/Protocol/Consensus/HeightIsolation.lean) · [Receiver check](../../runtime/vertra-consensus/stale.py) |
 | [§5.18](sections/validators.tex) | Which reports let a station advance after it reopens? | [First jump and prevote](../../lean/Protocol/Consensus/RoundRejoin.lean) · [Station restart](../../runtime/vertra-consensus/restart_station.py) |
+| [§5.19](sections/validators.tex) | What can the signer release after a prevote reservation but before broadcast? | [Exact retry and support](../../lean/Protocol/Consensus/RoundResend.lean) · [Interruption report](../../runtime/vertra-consensus/resend_report.py) |
+| [§5.20](sections/validators.tex) | What does a retry add if one peer already has the vote? | [Partial delivery and quorum checks](../../lean/Protocol/Consensus/RoundHandoff.lean) · [Delivery report](../../runtime/vertra-consensus/handoff_report.py) |
+| [§5.21](sections/validators.tex) | What must survive a precommit interruption, and when can all three voters certify the payment? | [Lock and retained certificate](../../lean/Protocol/Consensus/RoundPrecommit.lean) · [Checked successor](../../lean/Protocol/Transfer/Owned/Precommit.lean) · [Precommit report](../../runtime/vertra-consensus/precommit_report.py) |
 | [§§6.1–6.2](sections/replay.tex) | Can a reader reproduce the full checkpoint? | [Generic replay](../../lean/Protocol/Storage/PublicStack/History.lean) · [Weighted spend](../../lean/Protocol/Storage/PublicStack/CertifiedChain.lean) · [One height](../../lean/Protocol/Storage/PublicStack/RoundChain.lean) · [Several heights](../../lean/Protocol/Storage/PublicStack/ValidatorChain.lean) · [Full replay measurements](../../runtime/vertra-consensus/history.py) |
 | [§6.3](sections/replay.tex) | Which evidence must Carol retain to check only the next payment? | [Ordered prefix](../../lean/Protocol/Storage/PublicStack/HistoryIndex.lean) · [Mirror inventory](../../runtime/vertra-consensus/bundle.py) · [Recovery comparison](../../runtime/vertra-consensus/continuation.py) |
 | [§6.4](sections/replay.tex) | Was the checkpoint published before the reply disappeared? | [Publication proof](../../lean/Protocol/Storage/PublicStack/Recovery.lean) · [Process exits](../../runtime/vertra-consensus/CrashSuffix.lean) · [Retry checks](../../runtime/vertra-consensus/recovery.py) |
 | [§6.5](sections/replay.tex) | How many bytes must a restarted reader retrieve? | [Verified pieces](../../lean/Protocol/Storage/PublicStack/Pieces.lean) · [Mirror client](../../runtime/vertra-consensus/pieces.py) · [Three readers](../../runtime/vertra-consensus/piece_run.py) |
 | [§6.6](sections/replay.tex) | Will a resumed download fit the original allowance? | [Completion criterion](../../lean/Protocol/Storage/PublicStack/PieceBudget.lean) · [Reservations](../../runtime/vertra-consensus/budget.py) · [Routed readers](../../runtime/vertra-consensus/routed_recovery.py) |
 | [§7.1](sections/routing.tex) | How do validators catch up and check replacement bytes? | [Timed peers](../../runtime/vertra-consensus/peer.py) · [Funded missed turn](../../runtime/vertra-consensus/funded_entry.py) · [Signer and rollback guard](../../runtime/hcp-relay-keys/src/round/series.rs) · [Storage providers](../../runtime/vertra-network/objects.py) |
-| [§7.2](sections/routing.tex) | Can the issuer disconnect and the primary relay fail before admission? | [Reading verifier](../../lean/Protocol/Consensus/Observation.lean) · [Signed submissions](../../runtime/vertra-consensus/dispatch.py) · [Retry and renewal proof](../../lean/Protocol/Routing/Submission.lean) · [Validator station](../../runtime/vertra-consensus/station.py) · [Routed run](../../runtime/vertra-consensus/routed.py) |
+| [§7.2](sections/routing.tex) | Can the issuer disconnect and the primary relay fail before admission? | [Reading verifier](../../lean/Protocol/Consensus/Observation.lean) · [Signed submissions](../../runtime/vertra-consensus/dispatch.py) · [Retry and renewal proof](../../lean/Protocol/Routing/Submission.lean) · [Validator station](../../runtime/vertra-consensus/station.py) · [Routed run](../../runtime/vertra-consensus/routed.py) · [Relay certificate change](../../runtime/vertra-consensus/rotation.py) |
 | [§§7.3–7.6](sections/routing.tex) | What survives disconnection, redelivery or a change of route? | [Signed handoffs](../../lean/Protocol/Routing/Handoff.lean) · [Path independence](../../lean/Protocol/Routing/BucketPath.lean) · [Loopback transport](../../runtime/vertra-network/README.md) |
 | [§8](sections/credentials.tex) · [§9](sections/adaptive-crs.tex) · [§10](sections/approved-execution.tex) | Which security claims apply to which owner proof? | [Bounded implementation](../../runtime/vertra-zk/README.md) · [Conditional release bound](../../lean/Protocol/Transfer/PathSignature/NativeCommittedRelease/Simulation.lean) |
 | [Conclusion](sections/conclusion.tex) · [Appendix](sections/lean-guide.tex) | Which results are conditional, implemented or still open? | [Audit](../../docs/PROTOCOL_IMPLEMENTATION_AUDIT.md) · [Parity register](../../SEMANTIC-PARITY.md) |
@@ -52,6 +55,21 @@ note](TRADE_RESUMPTION.md) explores a separate application.
 
 ## Reproduce the development transfer
 
+### Check one height locally
+
+The [series validator](../../runtime/vertra-validator/series.py) runs
+[Series.lean](../../runtime/vertra-validator/Series.lean) on local files
+without starting a peer or using the network. From `lean/`, use
+`python3 ../runtime/vertra-validator/series.py --help` for the argument
+order. The commands are `status`, `admit`, `resume`, `commit` and `export`.
+Admission checks both candidates. Commitment checks the chosen spend and
+both decision certificates. The [station](../../runtime/vertra-consensus/station.py)
+uses the same `LocalValidator` through its compatible `validator.py` import
+and takes the same local lock. [Run.lean](../../runtime/vertra-validator/Run.lean)
+serves the separate weighted profile.
+
+### Exercises
+
 For the [Lean proofs](../../lean/Protocol/Vertra.lean) in §§3–7, run
 `lake build Protocol.Vertra` from `lean/`. Run the following experiments
 separately from the repository root. Their committee pins and proof inputs
@@ -59,6 +77,7 @@ belong to different profiles.
 
 | Command | What to check |
 |---|---|
+| `sh scripts/check_vertra_validator.sh --series` | Run the [standalone validator](../../runtime/vertra-validator/README.md#checking-one-height-without-a-network) without a network. Check that a missing input leaves the signer idle and that all four stores commit and reopen slot 2 using supplied certificates. |
 | `sh scripts/check_vertra_validator.sh` | The [weighted profile](../../runtime/vertra-validator/README.md) uses weights `(2,2,1,1)`. A hold leaves input 0 spendable. Fresh votes on a valid reading can authorize Bob's output 1. |
 | `sh scripts/check_vertra_consensus.sh` | In the [scheduled one-height run](../../runtime/vertra-consensus/check.py), four unit-weight validators face a missed proposal, a split vote and an interrupted precommit. The audit checks 17 shares. The expected decision is Carol's output 2 in round 4. |
 | `sh scripts/check_vertra_consensus.sh --live` | The [two-height run](../../runtime/vertra-consensus/live.py) starts separate timed peers, two storage providers and a fresh reader. Expect `0 → 2 → 3`, with live set `{3}`, spent set `{0,2}` and the same final history and checkpoint at all four stores. |
@@ -71,15 +90,21 @@ belong to different profiles.
 | `sh scripts/check_vertra_consensus.sh --shared --funded` | Under common timers, replay two independent committees through rounds 5 and 6. Check the lone prevote, both deadlines and Carol's balance. Omit `--funded` for preapproved targets. |
 | `sh scripts/check_vertra_consensus.sh --follow` | [Spend the round-six output](../../runtime/vertra-consensus/README.md#following-a-recovered-payment) under the same pin. Check three old frames, two current heartbeats, backup delivery, Bob's round-one decision and both offline readers. |
 | `sh scripts/check_vertra_consensus.sh --rejoin` | [Restart an admitted station](../../runtime/vertra-consensus/README.md#restarting-before-the-first-vote). Check two charged attempts, rejection of three old frames over TCP, two distinct current reports and the same lock as both uninterrupted voters. |
+| `sh scripts/check_vertra_consensus.sh --resend` | Interrupt peer 3 after the first prevote reservation and before broadcast. Require the same share on retry, refusal of the other slot and matching certificates and checkpoints. |
+| `sh scripts/check_vertra_consensus.sh --handoff` | Replace the backup relay's TLS certificate between payments. Interrupt 3 after delivery to 1 alone. Check a duplicate at 1 and first receipt at 2 on retry. |
+| `sh scripts/check_vertra_consensus.sh --precommit` | With signed test targets at two heights, interrupt 3 after a precommit reaches 1. Check the retained lock, refusal of the other slot, the repeat at 1 and the first receipt at 2. |
+| `sh scripts/check_vertra_consensus.sh --precommit --funded` | Restart the relay installer after Alice pays Carol. Interrupt the precommit on Carol's payment to Bob. Compare both certificate pairs at all four stores and recover wallet bit 1 by both offline paths. |
 | `sh scripts/check_vertra_consensus.sh --pieces pieces.json` | Continue the funded two-jump vote for two more heights. Compare a full restore, two successive extensions and a single extension interrupted between pieces. Supply a new report path. |
 | `sh scripts/check_vertra_consensus.sh --recovery recovery.json` | Interrupt the last download and both publications on a single reader. Expect one retry to publish height 2 and the other to confirm height 3. Supply a new report path. |
 | `sh scripts/check_vertra_consensus.sh --continuation join.json` | Restore the two payments from genesis and from a separately checked first payment. A new process must recover Bob's output 3 and the same checkpoint. Supply a new report path. |
 | `sh scripts/check_vertra_consensus.sh --history 4 history.json` | At fixed round 0, certify four payments and fully restore each prefix. Expect `0 → 2 → 3 → 6 → 7`. Supply a new report path. |
 
-All consensus commands except the quick `--entry`, `--catchup`, `--heal`, `--stair` and `--shared` accept
-a final path to an existing development setup containing `params.bin` and `vk.bin`. Omitting it creates a temporary
+The quick forms of `--precommit`, `--entry`, `--catchup`, `--heal`, `--stair`
+and `--shared` run without a proof setup. Their `--funded` forms and the
+other consensus commands accept a final path to an existing development
+setup containing `params.bin` and `vk.bin`. Omitting it creates a temporary
 setup. The scripts use local Rust and Lean builds, Python 3 and loopback
-sockets. The live, routed, continuation, recovery and pieces runs use OpenSSL for temporary TLS identities.
+sockets. The exercises with mutual TLS use OpenSSL for temporary identities.
 
 At height one the live test splits the peers into pairs, restarts peer 3
 and reopens the links. At height two it first withholds a valid copy of
@@ -173,6 +198,104 @@ compares the original and replacement processes, traces the first jump
 and links all six active votes to the certificate pairs in the offline
 reader comparison.
 
+In `--resend`, all three active peers enter round one by timeout. Check
+the [report](../../runtime/vertra-consensus/resend_report.py) against the
+committee pin and the two checkpoint pins in order. The first broadcasts
+from the replacement peer must carry the original prevote to 1 and 2.
+A later message carrying a quorum alone cannot establish that delivery.
+
+### Checking partial delivery and a relay certificate change
+
+In the [handoff exercise](../../runtime/vertra-consensus/handoff.py),
+only peer 1 has received the vote when peer 3 stops.
+The [combined report](../../runtime/vertra-consensus/handoff_report.py)
+checks that the retry leaves voters 1 and 3 at peer 1. Peer 2 then
+receives its first vote from 3. Neither peer has a quorum at that point.
+The [relay check](../../runtime/vertra-consensus/rotation_report.py)
+compares the operator's certificate pins and signed submissions across
+payments. The backup keeps its address and port. The live exercise must
+reject both the retired TLS client and a submission signed for the old
+relay pair.
+
+Save the run in a fresh `VERTRA_OBSERVATIONS` directory. Set `VERTRA_KEYS`
+to the Rust verifier. Save the original public configuration digest
+from validator preflight separately. Supply it after the committee,
+two checkpoints and SHA-256 fingerprints of the backup's old and new
+DER leaf certificates. Both checks run offline
+without Lean, private keys or listeners. Compare the results with
+`rotation.json` and `handoff.json`. The TLS refusal is a live observation.
+
+```sh
+for report in rotation_report handoff_report; do
+  python3 -B "runtime/vertra-consensus/$report.py" "$VERTRA_OBSERVATIONS" \
+    "$COMMITTEE" "$FIRST_CHECKPOINT" "$SECOND_CHECKPOINT" "$BEFORE_BACKUP" "$AFTER_BACKUP" \
+    "$BEFORE_CONFIGURATION"
+done
+```
+
+The [installer tests](../../runtime/vertra-consensus/test_rotation.py)
+also interrupt the [controller](../../runtime/vertra-consensus/backup_install.py).
+With all services stopped, the replacement key pair staged and all public
+pins still old, `approve` records the operator's pins and the state of the
+first payment in `backup-install.json`. Retain its SHA-256 digest outside
+the installation directory. A fresh `resume` process needs only that
+directory and digest. It checks that already updated roles form a prefix
+of the approved order, then updates the remaining roles. This assumes
+intact local records and cooperative file locking. The [installation
+guide](../../runtime/vertra-consensus/BACKUP_INSTALL.md) lists the
+required pins and the order of the seven roles.
+
+### Checking a locked precommit
+
+The [`--precommit` exercise](../../runtime/vertra-consensus/precommit.py)
+uses real signing processes and fixed test targets. It does not create
+a funded payment. At height two, round one, compare
+validator 3's precommit share and its backing prevote certificate across
+restart. Once the replaceable cache is removed, a missing or damaged
+lock file must prevent release. The original frame includes a separate
+prevote that the retry omits. Peer 1 must retain precommits from 1 and 3.
+Peer 2 must receive 3's precommit for the first time and have votes
+from 2 and 3. Check the later decision separately.
+
+Set `VERTRA_OBSERVATIONS` to a fresh directory for the run. With
+`VERTRA_KEYS` pointing to the Rust verifier, check `precommit.json`
+against the independently retained SHA-256 digest of the ordered
+128-byte roster.
+
+```sh
+python3 -B runtime/vertra-consensus/precommit_report.py "$VERTRA_OBSERVATIONS" "$ROSTER_SHA256"
+```
+
+### Following the funded payment through both restarts
+
+The [funded exercise](../../runtime/vertra-consensus/funded_precommit.py)
+uses the actual sequence `0 → 2 → 3` on one machine. After the first
+checkpoint is verified, two controllers exit during installation of the
+approved backup leaf. Each replacement must check the original approval
+against that same checkpoint. During the second payment, interrupt peer
+3 after only peer 1 has received its precommit. Check the same share and
+backing certificate on retry. All four stores must publish matching
+certificate pairs and the same final checkpoint. With the mirrors offline,
+full replay and extension of the retained first checkpoint must both
+recover Bob's output 3 and wallet bit 1.
+
+Use a fresh observation directory. Give the [funded report checker](../../runtime/vertra-consensus/funded_precommit_report.py)
+the six pins from this run in the order used for `--handoff`, then the
+approval digest retained independently **before** installation. Set
+`VERTRA_KEYS` to the Rust verifier.
+
+```sh
+python3 -B runtime/vertra-consensus/funded_precommit_report.py "$VERTRA_OBSERVATIONS" \
+  "$COMMITTEE" "$FIRST_CHECKPOINT" "$SECOND_CHECKPOINT" "$BEFORE_BACKUP" "$AFTER_BACKUP" \
+  "$BEFORE_CONFIGURATION" "$APPROVAL_SHA256"
+```
+
+Compare the result with `funded-precommit.json`. The installation records
+in `backup-install.json` and `installation.json` accompany `rotation.json`.
+The checker verifies signed frames and both certificate pairs. It uses
+records of the process exits, file identities, admission checks and
+wallet reads. It does not repeat those operations.
+
 ### Public test inputs
 
 The signed peer messages are public. The storage connections use mutual
@@ -208,6 +331,9 @@ held transport token and available ciphertext bytes.
 | One isolated prevote | The first proposer retains its lock. Two reports bring it to the next turn under its renewed timer. The next proposer needs its own renewed timer and a buffered offer at both other peers. This is a sufficient schedule. |
 | Crossing heights | A verified ballot on the old message adds no support to a new certificate. A frame with the old height cannot contribute to catch-up. The receiver knows the current height independently. The ledger still checks the link to the parent. |
 | Restart after admission | A committed guard reopens the same idle cursor under faithful decoding. One advanced sender cannot close zero. The second current sender in round one enables the first jump before timeout. A common offer gives equal first prevote journals. |
+| Retry after reservation | With faithful recovery of the unlocked step and deterministic signing, each retry yields the original share and preserves the journal. Repeated delivery cannot add another voter. Subsequent quorum formation requires separate checks. |
+| Partial delivery | After verified retry, the first peer keeps its table and the other gains exactly the missing vote. With the other two verified shares and enough registered weight, both peers can check the same ordered prevote certificate. |
+| Locked precommit | Under faithful reopening and retention of the backing file, a reachable precommit cursor determines the lock and checked prevote list. Inserting the verified precommit alone leaves every prevote check unchanged. |
 | Calibrated judgment | The admission and review tests on a supplied reading have three possible supports. The executable classifier agrees with their Heyting projection and the real-valued rule. |
 | Off-chain handoffs | Adjacent signed advertisements agree on the session, epoch, directed peers and capability. With unchanged forwarding and matching signatures, two approved paths deliver identical bytes to the same endpoint checker. |
 | Native manifest and history | The signed intent, checked transfer and computed history anchor retain the same exact artifact, ciphertext directory and manifest root. |

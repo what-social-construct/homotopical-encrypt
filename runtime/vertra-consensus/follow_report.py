@@ -36,10 +36,19 @@ def delivery(row, summary, *, retry_station=None):
               "wrong backup delivery or retries")
 
 
-def station_rows(root, pin, height, parent, checkpoint, expected_round, late, *, retry_station=None):
+def station_rows(root, pin, height, parent, checkpoint, expected_round, late, *, retry_station=None,
+                 partial=False, locked=False):
     summary = measure.analyze(root, pin, height, parent, checkpoint)
     check(summary == record(root / f"summary-{height}.json"), "station summary differs from traces")
-    check(summary["links"]["unmatched_accepts"] == 0 and all(
+    # In a partial delivery the pre-crash and post-crash sends have
+    # identical bytes. Only the five-log checker can pair their receipts.
+    links = summary["links"]
+    # With a locked retry, the three original deliveries (two prevotes
+    # and a precommit) come from the interrupted log. The recovered
+    # envelope omits the prevote, so none of the three is ambiguous.
+    check(links["unmatched_accepts"] == (3 if locked else int(partial))
+          and (not locked or links["ambiguous_frames"] == 0)
+          and (not partial or links["ambiguous_frames"] == 1) and all(
         item["round"] == expected_round and item["via"] == ("relay" if i == late else "votes")
         for i, item in enumerate(summary["peers"])), "unexpected vote or late relay")
     configs, _ = measure.preflights(root, pin, height)
@@ -94,14 +103,23 @@ def check_recovery(row, first, second):
           "missing prior check or certificate comparison")
 
 
-def analyze(root, committee, first_checkpoint, second_checkpoint, *, retry_station=None):
+def analyze(root, committee, first_checkpoint, second_checkpoint, *, retry_station=None,
+            rotation=None):
     check(digest(first_checkpoint) != digest(second_checkpoint), "expected two checkpoint pins")
     a, before, first = station_rows(root, committee, 1, "genesis", first_checkpoint, 6, 3)
+    locked = rotation is not None and "installation" in rotation
     b, after, second = station_rows(root, committee, 2, first_checkpoint, second_checkpoint, 1, 0,
-                                    retry_station=retry_station)
+                                    retry_station=retry_station, partial=rotation is not None and not locked,
+                                    locked=locked)
+    if rotation is not None:
+        check(retry_station == 3 and
+              a["configuration_sha256"] == rotation["before_configuration"] !=
+              rotation["after_configuration"] == b["configuration_sha256"],
+              "relay change disagrees with the two preflights")
     for i in PEERS:
-        check(all(before[i][k] == after[i][k] for k in
-                  ("configuration_sha256", "signing_key_sha256", "tls_sha256", "peer", "intake")),
+        check((rotation is not None or before[i]["configuration_sha256"] == after[i]["configuration_sha256"])
+              and all(before[i][k] == after[i][k] for k in
+                      ("signing_key_sha256", "tls_sha256", "peer", "intake")),
               "station identity or configuration changed")
     timing = observe_one(root, committee, True)
     check(record(root / "round-six.json") == timing and timing["expiry_forced"]

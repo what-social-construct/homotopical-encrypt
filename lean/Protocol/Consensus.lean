@@ -25,6 +25,9 @@ public import Protocol.Consensus.RoundShared
 public import Protocol.Consensus.RoundBuffered
 public import Protocol.Consensus.HeightIsolation
 public import Protocol.Consensus.RoundRejoin
+public import Protocol.Consensus.RoundResend
+public import Protocol.Consensus.RoundHandoff
+public import Protocol.Consensus.RoundPrecommit
 
 @[expose] public section
 
@@ -56,6 +59,14 @@ public import Protocol.Consensus.RoundRejoin
   cannot supply support or a second catch-up sender at the next height.
   RoundRejoin derives the first jump and the same first prevote journal
   after reopening an idle signer under its original committed guard.
+  RoundResend derives exact retry and conflict refusal after reservation,
+  with a single supporting voter regardless of repeated delivery.
+  RoundHandoff compares two receivers when only one saw that share
+  before the interruption. It identifies the remaining requirements
+  for both to accept the same three-signer prevote certificate.
+  RoundPrecommit derives the lock and checked supporting prevotes
+  from a recovered precommit reservation and the retained evidence.
+  It compares the two recipients after retry of the signed precommit.
   RoundJournal derives replay and evidence retention from the compact
   signer model, including reservations interrupted before release. Heyting gate
   evaluation and proof-of-value admissibility do not constitute a quorum.

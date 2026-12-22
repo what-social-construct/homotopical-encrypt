@@ -105,6 +105,42 @@ prevote reservation agrees with the uninterrupted path. This assumes
 authenticated decoding and a receive interval free of competing local
 actions. Pending writes and joint rollback are outside the proof.
 
+[RoundResend](../lean/Protocol/Consensus/RoundResend.lean) starts after a
+first prevote reservation and before broadcast. For the unlocked step,
+reopening the authenticated image and committed guard preserves the
+reserved target. Under faithful lock recovery and deterministic signing,
+an exact retry returns the original share. A competing target produces
+no share or state change. The replay journal survives any number of
+releases. Repeated observations are idempotent, and the ballot checker
+rejects a repeated signer ID anywhere in a certificate.
+
+[RoundHandoff](../lean/Protocol/Consensus/RoundHandoff.lean) compares
+two receivers when 1 has retained that verified share and 2 has no
+corresponding vote from 3. Further copies leave 1's table unchanged.
+The first verified copy at 2 contributes exactly the missing vote.
+Agreement on support from every other registered ID gives the same
+quorum judgment, which may still be negative. Checking the ordered
+three-share certificate additionally needs the two other verified
+signatures and sufficient registered weight.
+
+[RoundPrecommit](../lean/Protocol/Consensus/RoundPrecommit.lean) starts
+after validator 3 reserves a precommit. With reachable signer histories,
+the same committed guard and cursor, and the retained lock file, both
+journals identify the same checked prevote certificate for that lock.
+The signer rechecks it on retry. A different target or missing or invalid
+evidence leaves the signer unchanged. After verification of the carried
+prevotes, inserting the precommit preserves every prevote check.
+
+[Owned.Precommit](../lean/Protocol/Transfer/Owned/Precommit.lean)
+then checks the remaining deliveries of precommits from 1 and 2. With
+the verified signatures and sufficient registered weight, each active
+view checks both ordered certificates. The authentication wrapper
+restores the outer round and phase on the canonical target bytes.
+Given the same checked packet, spectral judgment and runtime contract,
+the three certificates bind one computed successor and resource firing.
+A checked first-height precommit and its trusted tip and state root
+supply the parent for a certified two-target prefix.
+
 The [consensus examples](../runtime/vertra-consensus/README.md) separate
 the scheduled 17-share audit from a [14-ballot journal check](../runtime/vertra-consensus/Journal.lean)
 and two successive payments with independent timers. The
@@ -199,6 +235,38 @@ requires 2's report at one, 1's heartbeat at zero and 1's report at one
 in that order. It checks the two distinct jump witnesses and the later
 vote decisions from local logs. The theorem ends at the first reservation.
 
+In the [interrupted prevote exercise](../runtime/vertra-consensus/resend.py),
+all three active peers time out of round zero. Station 3 stops after
+reserving its vote in one. The [trace checker](../runtime/vertra-consensus/resend_trace.py)
+matches the recovered share to the first reservation and checks delivery
+to 1 and 2. The [report checker](../runtime/vertra-consensus/resend_report.py)
+connects these observations to the later certificates and ledger tip.
+These are separate checks beyond the local signer theorem.
+
+In the [partial delivery exercise](../runtime/vertra-consensus/handoff.py),
+peer 3 stops after 1 receives its prevote. The
+[report checker](../runtime/vertra-consensus/handoff_report.py) compares
+the retry at 1 with the first delivery at 2. Until the other votes arrive,
+the views contain at most IDs 1 and 3. Their two unit weights fall short
+of the threshold in this four-member roster. The proof assumes verified
+receipts. Network delivery and later decisions are runtime observations.
+
+The [locked precommit exercise](../runtime/vertra-consensus/precommit.py)
+uses synthetic targets at two heights. Its [report checker](../runtime/vertra-consensus/precommit_report.py)
+compares the signed precommit and its backing certificate across the
+interruption. The earlier frame also carries a standalone prevote.
+The repeated precommit at 1 adds no support. Its first verified receipt
+at 2 supplies only the missing precommit from 3.
+With equal weights, neither pair of precommitters can supply a quorum.
+
+The [funded exercise](../runtime/vertra-consensus/funded_precommit.py)
+also interrupts installation of replacement relay pins. At the second
+height, the [station exercise](../runtime/vertra-consensus/locked_station.py)
+reopens peer 3 with the same lock and resends its precommit. The other
+two voters send their shares to 3 and to one another. Pin installation,
+admission against the retained parent, publication and offline replay
+are distinct runtime checks.
+
 Run the [consensus checker](../scripts/check_vertra_consensus.sh) from
 the repository root, using a new report path for the transfer comparison.
 
@@ -207,6 +275,10 @@ sh scripts/check_vertra_consensus.sh --stair [--funded [SETUP]]
 sh scripts/check_vertra_consensus.sh --shared [--funded [SETUP]]
 sh scripts/check_vertra_consensus.sh --follow
 sh scripts/check_vertra_consensus.sh --rejoin
+sh scripts/check_vertra_consensus.sh --resend
+sh scripts/check_vertra_consensus.sh --handoff
+sh scripts/check_vertra_consensus.sh --precommit
+sh scripts/check_vertra_consensus.sh --precommit --funded [SETUP]
 sh scripts/check_vertra_consensus.sh --pieces REPORT.json [SETUP]
 sh scripts/check_vertra_consensus.sh --routed
 ```
@@ -353,6 +425,10 @@ The current protocol/calibration object families additionally include:
 | `RoundBuffered.Window.progress` (H194) | Paper 2 [recovery with a buffered offer](../lean/Protocol/Consensus/RoundBuffered.lean) and [funded checks](../runtime/vertra-consensus/funded_entry.py). | The isolated prevote at five survives advancement. With the round-six proposal and vote already buffered, the third entry occurs by `J` and the remaining two voting exchanges and local checks finish by `U = J + 3P + 2D` from validator 2's entry into six. The bound from its entry into five is `W + E + R + U`. This schedule requires the stated clock, report, service and timer-reset bounds. |
 | `HeightIsolation.check_unchanged`, `recheck_required`, `catchup_iff` and `buffered_successor` (H196) | Paper 2 [separation across heights](../lean/Protocol/Consensus/HeightIsolation.lean) and [peer scope](../runtime/vertra-consensus/peer.py). | A reused share in a successful check needs verification on the current message. A prior frame fails the fixed-width height check even if all digests coincide. Under H194, certification of the two-target list still requires a new height-two certificate. |
 | `RoundRejoin.unchanged`, `jump_one`, `rejoin` and `same_prevote` (H197) | Paper 2 [restart before voting](../lean/Protocol/Consensus/RoundRejoin.lean) and [committed guard](../runtime/hcp-relay-keys/src/round/series.rs). | Repeating a report cannot supply the second sender. The first qualifying pair closes only round zero. Reopening the same idle signer preserves the first reservation under the stated assumptions. |
+| `RoundResend.retry_after_timeout`, `exact_retry`, `support_iff` and `duplicate_rejected` (H198) | Paper 2 [retry after reservation](../lean/Protocol/Consensus/RoundResend.lean) and [ballot checker](../lean/Protocol/Consensus/RoundBallot.lean). | Given faithful recovery and a fixed deterministic signer, a retry reproduces the reserved share. Only its original voter, round, phase and target can gain support on receipt. |
+| `RoundHandoff.partial_delivery`, `quorum_iff`, `certificate_iff` and `certificate_catchup` (H199) | Paper 2 [retry after one delivery](../lean/Protocol/Consensus/RoundHandoff.lean). | The first receiver retains its entire table. The second gains only the missing vote. Matching support from the remaining registered voters suffices for equivalent quorum judgments. The concrete certificate also requires their specified signatures and a strict quorum. |
+| `RoundPrecommit.recovered_lock`, `exact_retry`, `prevote_check_unchanged`, `partial_delivery` and `no_quorum` (H200) | Paper 2 [locked precommit retry](../lean/Protocol/Consensus/RoundPrecommit.lean). | Faithful recovery and file retention preserve the checked lock evidence. The same signed precommit can reach the two receivers in different frames. Its insertion adds only the missing precommit and leaves all prevote checks unchanged. |
+| `Owned.Precommit.checked_exchange`, `outer_iff`, `certified_exchange` and `extends_parent` (H201) | Paper 2 [certifying the checked payment](../lean/Protocol/Transfer/Owned/Precommit.lean). | Under verified delivery and the runtime contract, all three views certify the same checked successor. The first certificate and trusted checkpoint give the block and state links for the two-target prefix. |
 | Successive full restores | Paper 2 [history benchmark](../runtime/vertra-consensus/history.py) and [series reader](../lean/Protocol/Storage/PublicStack/ValidatorChain.lean). | Four guarded signers provide both round-zero certificates at each height. A single warm reader restores each prefix into a different genesis store after all writers exit. The report measures exported bytes and the restore command, including verification and publication. It supplies no network throughput or consensus timing claim. |
 | Series `anchor`, `export-suffix` and `restore-suffix` | Paper 2 [series reader](../lean/Protocol/Storage/PublicStack/ValidatorChain.lean) and [mirror inventory](../runtime/vertra-consensus/bundle.py). | The 32-byte token binds committee, exact checkpoint and every ordered certificate pair after full local replay. The reader checks the prior pin, local objects and token, verifies a strict ordered extension under the target pin and replays every new transition and both certificates. The mirror inventory selected by `--after-height` carries no token. Keeping the token independently is an operator obligation. |
 | `Recovery.choose`, `Attempts.at_most_once` and `Attempts.acknowledged` | Paper 2 [publication and confirmation](../lean/Protocol/Storage/PublicStack/Recovery.lean) and [`recover-suffix`](../lean/Protocol/Storage/PublicStack/ValidatorChain.lean). | One fixed request can change the pointer at most once. A reply implies one activation at the target. This assumes atomic replacement, intact objects and no intervening tip change. Under the writer lock the reader verifies the extension at the predecessor or replays the active target locally, checking the old token and exact predecessor. Equal roots and unrelated tips fail. The `--recovery NEW_REPORT.json` process exits give no power-loss guarantee. |

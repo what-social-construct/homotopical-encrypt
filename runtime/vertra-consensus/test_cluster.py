@@ -18,7 +18,7 @@ from time import monotonic_ns, sleep
 import unittest
 
 from peer import CERT, HOST, MAX_EVENT, MAX_FRAME, MAX_LOG, PEERS, PHASES, qc_round, u64
-from test_peer import target
+from synthetic import target
 
 HERE = Path(__file__).resolve().parent
 KEYS = os.environ.get("VERTRA_KEYS", str(HERE.parent / "hcp-relay-keys/target/debug/hcp-relay-keys"))
@@ -76,12 +76,14 @@ class PeerHarness(unittest.TestCase):
         staged.write_text(json.dumps(ids))
         staged.replace(path)
 
-    def start(self, i, delays=None, *, slot=2, timeout=5, gather_ms=None):
+    def start(self, i, delays=None, *, slot=2, timeout=5, gather_ms=None, trace_precommits=False):
         self.assertNotIn(i, self.running)
         home, sock = self.home[i], self.sockets[i]
         cmd = [sys.executable, "-B", HERE / "peer.py", home / "node", self.guard(i),
                home / "registry", self.pin, str(i), str(self.height), home / "endpoints.json",
                "--events", self.trace(i), "--slot", str(slot)]
+        if trace_precommits:
+            cmd.append("--trace-precommits")
         if delays is None:
             cmd += ["--timeout", "1.25"]
         else:

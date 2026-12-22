@@ -47,6 +47,25 @@ backup retry, three scope rejections over TCP and the two current reports
 that trigger catch-up. The independent host procedure below never
 requires stopping an operator's live station for this test.
 
+The [reserved prevote exercise](README.md#restarting-after-reserving-a-prevote)
+uses a private socket pair to interrupt a local test peer before broadcast.
+The ordinary station has no interruption option. For a stopped validator,
+the [local commands](../vertra-validator/README.md#checking-one-height-without-a-network)
+check the parent and inputs without opening a network listener. Use the
+same station home and guard. Both commands take the same lock.
+
+The [one-recipient exercise](README.md#restarting-after-the-first-delivery)
+changes the backup relay's TLS leaf between payments on the same local
+address. It requires an independently approved replacement and fresh
+authorization for the second payment. Retain the original configuration
+digest and both leaf fingerprints independently of the reports. Preserve
+the previous configuration with its historical delivery records. The script
+updates only its temporary roles while stopped. The [local recovery
+procedure](BACKUP_INSTALL.md) uses a separate installation approval
+digest after the replacement key pair has been staged. It assumes
+intact local storage and cooperative stopped writers. Live multi-host
+rollout remains untested.
+
 ## 1. Prepare tools and private homes
 
 Use a POSIX host with Python 3.9 or newer, OpenSSL, and the repository's
@@ -71,7 +90,7 @@ cargo build --locked --release --manifest-path runtime/vertra-zk/Cargo.toml --ta
 cd "$repo/lean"
 lake build Protocol.Vertra Protocol.Storage.PublicStack.ValidatorChain
 run_vertra_ledger() {
-  lake env lean --run "$cons/Vertra.lean" "$@"
+  lake env lean --run "$repo/runtime/vertra-validator/Series.lean" "$@"
 }
 ```
 

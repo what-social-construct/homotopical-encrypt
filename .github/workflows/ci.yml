@@ -43,6 +43,8 @@ jobs:
           cargo run --locked --release --manifest-path runtime/vertra-zk/Cargo.toml -- setup "$setup"
           sh scripts/check_bounded_zk.sh "$setup"
           sh scripts/check_vertra_validator.sh "$setup"
+      - name: Check standalone Vertra admission, publication and restart
+        run: sh scripts/check_vertra_validator.sh --series "$RUNNER_TEMP/vertra-development-setup"
       - name: Check two-phase agreement, interrupted voting and checkpoint recovery
         run: sh scripts/check_vertra_consensus.sh "$RUNNER_TEMP/vertra-development-setup"
       - name: Run live Vertra peers, mirror repair and multi-height replay

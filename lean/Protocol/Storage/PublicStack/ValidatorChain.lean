@@ -147,6 +147,14 @@ private def replay (a : Authority) (store : FilePath) (saved : LedgerCheckpoint.
     throw (IO.userError "History length differs from checkpoint height.")
   checkTip (← replayRoots a store roots bundle) saved
 
+private def checkParent (chain : Chain) (height : ℕ) (parent : String) : IO Unit := do
+  unless height > 0 && chain.steps.size == height do
+    throw (IO.userError "Active history does not match the requested height.")
+  let prior ← if height == 1 then pure "genesis" else do
+    let some step := chain.steps[height - 2]? | throw (IO.userError "Missing parent.")
+    pure (pinOf (checkpoint step.history step.block))
+  unless prior == parent do throw (IO.userError "Committed parent differs from the supplied pin.")
+
 /-- A crash can leave the new history active before its local receipt was
 written. Reconstruct that one successor from the independent parent pin,
 the funded genesis, every archived packet, and the local signed decision.
@@ -165,10 +173,7 @@ private def resume (a : Authority) (store : FilePath) (parent : String) (height 
       throw (IO.userError "Active history does not match the requested height.")
     let chain ← replayRoots a store roots none
     let some last := chain.steps.back? | throw (IO.userError "Missing committed successor.")
-    let prior ← if height == 1 then pure "genesis" else do
-      let some step := chain.steps[height - 2]? | throw (IO.userError "Missing parent.")
-      pure (pinOf (checkpoint step.history step.block))
-    unless prior == parent do throw (IO.userError "Committed parent differs from the supplied pin.")
+    checkParent chain height parent
     let [slot] ← readBounded (decision / "slot") 1 | throw (IO.userError "Invalid local slot.")
     let pair ← Consensus.RoundCertificate.readPair decision
     unless (slot == 49 || slot == 50) && last.block.output == 2 * (height - 1) + (slot.toNat - 48) &&
@@ -472,8 +477,15 @@ def run (args : List String) : IO String := do
           throw (IO.userError "Submission does not follow the pinned checkpoint height.")
         return ← admit a chain proposals node guard (← natural id)
           (some (← natural issued, ← natural expires))
+      | "commit-at", [height, proposals, certs] =>
+        unless (← natural height) == chain.steps.size + 1 do
+          throw (IO.userError "Decision does not follow the pinned checkpoint height.")
+        return (← commit a chain store proposals certs).summary
       | "commit", [proposals, certs] => return (← commit a chain store proposals certs).summary
       | "restore", [bundle, expected] => return (← restore a chain store bundle expected).summary
+      | "export-at", [height, parent, dest] =>
+        checkParent chain (← natural height) parent
+        deliver chain store dest true
       | "export", [dest] => deliver chain store dest true
       | "read", [dest] => deliver chain store dest false
       | "status", [] => pure ()

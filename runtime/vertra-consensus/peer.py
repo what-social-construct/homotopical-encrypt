@@ -18,6 +18,7 @@ from ipaddress import IPv4Address
 import json
 import os
 from pathlib import Path
+from select import select
 import signal
 import socket
 import stat
@@ -99,6 +100,20 @@ def gather_ns(timeout, requested_ms):
     return requested_ms * 1_000_000
 
 
+def precommit_window(args):
+    """Only the staged local driver can budget a second full admission.
+
+    A lock has its own wait in this exercise. Ordinary peers use their
+    configured timeout for every phase, including after a precommit.
+    """
+    if not getattr(args, "staged_precommit", False):
+        return args.timeout
+    if (args.allow_remote or not args.measure or not args.trace_precommits
+            or args.height != 2 or args.fd is None):
+        raise ValueError("expected a staged local precommit peer")
+    return 600
+
+
 def bounded(path, limit):
     with path.open("rb") as f:
         data = f.read(limit + 1)
@@ -176,12 +191,24 @@ def listen(endpoint, fd):
     return server
 
 
+def check_reservation_gate(args, fd, listener):
+    """Only the staged loopback exercise may inherit this private socket pair."""
+    if (args.allow_remote or not args.measure or (args.id, args.height, args.slot) != (3, 2, 1)
+            or listener is None or fd <= 2 or fd == listener):
+        raise ValueError("expected staged local height-two voter 3")
+    with socket.socket(fileno=os.dup(fd)) as channel:
+        if (channel.family != socket.AF_UNIX or channel.type != socket.SOCK_STREAM
+                or channel.getsockname() or channel.getpeername()):
+            raise ValueError("expected an unnamed local socket pair")
+
+
 class Peer:
     def __init__(self, args, work):
         self.started_ns = monotonic_ns()
         self.entered = None
         self.events = getattr(args, "events", None)
         self.gather_ns = gather_ns(args.timeout, getattr(args, "gather_ms", None))
+        self.precommit_window = precommit_window(args)
         delay_path = getattr(args, "delay_ms", None)
         self.delay_ms = delays(delay_path)
         self.measure = getattr(args, "measure", False) or delay_path is not None
@@ -189,10 +216,18 @@ class Peer:
         # Bounded supplementary observations. Never count them as accepted links.
         self.samples_left = (16 if self.measure and getattr(args, "trace_retries", False)
                              and not getattr(args, "allow_remote", False) else 0)
+        self.trace_precommits = (self.measure and getattr(args, "trace_precommits", False)
+                                  and not getattr(args, "allow_remote", False))
         self.args, self.work = args, work
         self.node, self.guard, self.id = args.node, args.guard, args.id
         self.keys = os.environ.get("VERTRA_KEYS", "hcp-relay-keys")
         self.endpoints = endpoints(args.endpoints, getattr(args, "allow_remote", False))
+        self.reservation_fd = getattr(args, "reservation_fd", None)
+        self.after_one = getattr(args, "after_one", False)
+        if self.after_one and self.reservation_fd is None:
+            raise ValueError("missing staged delivery controller")
+        if self.reservation_fd is not None:
+            check_reservation_gate(args, self.reservation_fd, args.fd)
         require(len(args.pin) == 64 and bytes.fromhex(args.pin).hex() == args.pin)
         # Snapshot public inputs once. Never use a path or key supplied by a remote.
         roster = bounded(self.node / "roster", 128)
@@ -222,6 +257,9 @@ class Peer:
         self.last_body = self.frame = None
         self.broadcast_at = 0.0
         status = self.require_status()
+        if self.reservation_fd is not None and (
+                status["step"] != "idle" or self.cache.exists() or self.destination.exists()):
+            raise RuntimeError("expected fresh signer before reservation test")
         self.round = (status["round"] or 0) + (status["step"] == "closed")
         self.verify(self.id, self.scope, self.sign(self.scope))
         if self.cache.exists():
@@ -236,8 +274,10 @@ class Peer:
             self.check_qc(slot, self.decision[0], 1, pc)
             self.round = self.decision[0]
         if self.measure:
+            extra = ({"precommit_timeout_ns": round(self.precommit_window * 1_000_000_000)}
+                     if self.precommit_window != args.timeout else {})
             self.event("context", committee=args.pin, scope=digest(self.scope).hex(),
-                       timeout_ns=round(args.timeout * 1_000_000_000))
+                       timeout_ns=round(args.timeout * 1_000_000_000), **extra)
         if self.decision:
             self.event("reopen", slot=slot)
             self.log("reopened decision", slot)
@@ -462,8 +502,20 @@ class Peer:
         require(len(share) == 65 and share[0] == signer)
         self.verify(signer, ROUND + u64(r) + bytes([phase]) + self.targets[slot], share[1:])
 
+    def interrupt(self, share):
+        # Only the staged, local peer has this private socket. Nothing
+        # received on it can release a vote or signal a different process.
+        with socket.socket(fileno=self.reservation_fd) as channel:
+            channel.settimeout(60)
+            channel.sendall(share)
+            if channel.recv(1) == b"K":
+                os.kill(os.getpid(), signal.SIGKILL)
+        raise RuntimeError("reservation controller disconnected or sent unexpected data")
+
     def cast(self, phase, slot, qc):
         started = monotonic_ns()
+        if self.reservation_fd is not None and (self.round, phase, slot) != (1, 0, 1):
+            raise RuntimeError("unexpected vote before reservation test")
         f, out = self.work / "justification", self.work / "share"
         if phase == 1:
             qc = self.retain(self.round, slot, qc)
@@ -478,10 +530,12 @@ class Peer:
                      self.target(slot), f if qc else "-", out)
         share = bounded(out, 65)
         self.verify_vote(self.id, self.round, phase, slot, share)
+        if self.reservation_fd is not None and not self.after_one:
+            self.interrupt(share)
         if phase == 0:
             self.prevote_proof = qc
         self.votes[phase][self.id] = (slot, share)
-        self.deadline = monotonic() + self.args.timeout
+        self.deadline = monotonic() + (self.precommit_window if phase == 1 else self.args.timeout)
         self.event(PHASES[phase], slot=slot, started=started,
                    ballot_digest=digest(share).hex())
         self.log(PHASES[phase], slot)
@@ -691,6 +745,12 @@ class Peer:
         # A far-future report may guide catch-up without retaining any of
         # its votes. Measure only records applied now or held for next round.
         after = future[1][0] if len(future) >= 2 else self.round
+        # A share can already be present from a larger snapshot. Check
+        # whether this exact bare frame was seen before recording it.
+        # Keep other retry observers (including the rejoin schedule) unchanged.
+        previous = (self.samples_left and (self.args.height, self.id, sender) == (2, 1, 3)
+                    and r == self.round == 1 and list(changes) == [PREVOTE]
+                    and ("accept", sender, digest(data).hex()) in self.observed)
         if r in (after, after + 1):
             self.observe("accept", sender, data, started)
         if len(future) >= 2:
@@ -707,7 +767,37 @@ class Peer:
                             qc_round(value[1]) > qc_round(pending[tag][1])):
                         pending[tag] = value
             return
+        # Sample a verified, exact retransmission of a bare vote only once.
+        # The normal insertion path still handles both copies.
+        duplicate = previous and self.votes[0].get(sender) == changes[PREVOTE]
+        if duplicate:
+            before = dict(self.votes[0])
+        track = self.trace_precommits and PRECOMMIT in changes and self.events is not None
+        if track:
+            key = ("precommit_support", sender, digest(data).hex())
+            track = key not in self.observed and len(self.observed) < MAX_LINK_EVENTS
+            if track:
+                prior = dict(self.votes[1])
         self.apply_update(sender, changes)
+        if track:
+            # Compare verified shares, even when the two enclosing frames differ.
+            self.observed.add(key)
+            slot, share = changes[PRECOMMIT]
+            self.event("precommit_support", peer=sender, slot=slot, frame=key[2],
+                       ballot_digest=digest(share).hex(), unchanged=prior == self.votes[1],
+                       retained=self.votes[1].get(sender) == (slot, share),
+                       before=sorted(i for i, (s, _) in prior.items() if s == slot),
+                       after=sorted(i for i, (s, _) in self.votes[1].items() if s == slot))
+        if duplicate:
+            frame = digest(data).hex()
+            key = ("duplicate_prevote", sender, frame)
+            if key not in self.observed and len(self.observed) < MAX_LINK_EVENTS:
+                self.samples_left -= 1
+                self.observed.add(key)
+                slot, share = changes[PREVOTE]
+                self.event("duplicate_prevote", peer=sender, slot=slot, frame=frame,
+                           ballot_digest=digest(share).hex(), unchanged=before == self.votes[0],
+                           voters=sorted(i for i, (s, _) in before.items() if s == slot))
 
     def apply_update(self, sender, changes):
         """Apply authenticated records only after entering their round."""
@@ -820,10 +910,20 @@ class Peer:
         listener = listen(self.endpoints[self.id], self.args.fd)
         async with await asyncio.start_server(self.connected, sock=listener, limit=MAX_FRAME):
             while not stop.is_set():
+                if self.reservation_fd is not None and select([self.reservation_fd], [], [], 0)[0]:
+                    raise RuntimeError("reservation controller disconnected or sent data")
                 self.step()
                 frame = self.snapshot()
                 blocked = self.blocked()
-                if monotonic() >= self.broadcast_at:
+                if self.after_one:
+                    # Staged interruption after exactly one real TCP send.
+                    # Suppress heartbeats and background retransmits until then.
+                    if self.id in self.votes[0]:
+                        if blocked != {0, 2}:
+                            raise RuntimeError("expected only the first recipient to be connected")
+                        await self.send(1, frame)
+                        self.interrupt(self.votes[0][self.id][1])
+                elif monotonic() >= self.broadcast_at:
                     self.broadcast_at = monotonic() + min(0.4, self.args.timeout / 5)
                     self.broadcast(frame, blocked)
                 try:
@@ -843,16 +943,16 @@ class Peer:
                     pass
 
 
-async def main(args):
+async def main(args, *, test_dir=None):
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(sig, stop.set)
-    with TemporaryDirectory(prefix=".peer-", dir=args.node) as work:
+    with TemporaryDirectory(prefix=".peer-", dir=test_dir or args.node) as work:
         await Peer(args, Path(work)).run(stop)
 
 
-if __name__ == "__main__":
+def cli(*, reservation_fd=None, test_dir=None, after_one=False, staged_precommit=False):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("node", type=Path)
     parser.add_argument("guard", type=Path)
@@ -871,11 +971,20 @@ if __name__ == "__main__":
     parser.add_argument("--measure", action="store_true", help="record authenticated frame timings in --events")
     parser.add_argument("--trace-retries", action="store_true", help="sample rejected scopes and repeated reports on measured loopback links")
     parser.add_argument("--delay-ms", type=Path, help="test only: JSON array of four outbound delays in ms, enables measurement")
+    parser.add_argument("--trace-precommits", action="store_true",
+                        help="record distinct precommit support on measured loopback links")
     options = parser.parse_args()
+    options.reservation_fd = reservation_fd
+    options.after_one = after_one
+    options.staged_precommit = staged_precommit
     if not 1 <= options.height < 2**64:
         parser.error("expected a positive uint64 height")
     try:
         gather_ns(options.timeout, options.gather_ms)
     except ValueError as error:
         parser.error(str(error))
-    asyncio.run(main(options))
+    asyncio.run(main(options, test_dir=test_dir))
+
+
+if __name__ == "__main__":
+    cli()

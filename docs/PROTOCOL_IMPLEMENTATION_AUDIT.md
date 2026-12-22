@@ -1,6 +1,6 @@
 # Protocol implementation audit
 
-Updated December 21, 2026. This audit covers ZK, transport, sheaf onion
+Updated December 22, 2026. This audit covers ZK, transport, sheaf onion
 routing, consensus, Proof of Value and validators. The December 10
 baseline and its original implementation sequence remain below for
 comparison. The dated updates describe subsequent work. The
@@ -8,7 +8,234 @@ comparison. The dated updates describe subsequent work. The
 the open work, and [Paper 2](../papers/paper2/README.md) locates the
 protocol claims. Archived code supplies migration evidence only.
 
+## Follow-up on December 22, 2026
+
+### Funded recovery after a locked precommit
+
+The [combined exercise](../runtime/vertra-consensus/README.md#recovering-both-payments-after-controller-and-voter-exits)
+passed on one machine with a fresh development setup. The command
+`sh scripts/check_vertra_consensus.sh --precommit --funded` ran 305
+prerequisite tests before the two funded payments.
+
+| Check | Observed result |
+|---|---|
+| Alice pays Carol | Round 6 spent output 0 and gave Carol all seven units at output 2. A reader verified and retained this checkpoint before Carol's spend. Lean replay checked four journals and 15 ballots. |
+| Backup relay update | The first two controllers exited after four and five of the seven roles had switched. The third updated only voter 3 and the backup. The fourth wrote nothing. Each used the approval bound to the retained parent. |
+| Voter 3 restarts | Only voter 1 had applied the original precommit. The backup charged a second delivery. Readmission preserved the parent, guard and reservation. The signer refused slot 2 and recovered the same 65-byte share and supporting prevotes without the replaceable cache. |
+| Carol pays Bob | The retry left voter 1 with support from 1 and 3 and gave voter 2 support from 2 and 3. Neither had a quorum. Four further deliveries let voters 1, 2 and 3 decide in round 1. Voter 0 checked the relayed decision and later rebuilt a missing receipt without voting. |
+| Publication and recovery | All four stores agreed on both certificate pairs and the final checkpoint. With writers and mirrors offline, full replay and extension of the retained prefix both found outputs 0 and 2 spent, seven units at Bob's output 3 and wallet bit 1. |
+
+An earlier attempt reached the retry after two voters had already
+advanced. Another stopped when a queued TCP connection reset. The
+[loopback gates](../runtime/vertra-consensus/precommit_links.py) now
+hold the four original directed sends until after the retry. A reset
+connection supplies no frame. Each forwarded packet must match its
+logged digest and pass the recipient's checks.
+
+The staged second height allowed 30 seconds for entry and prevoting
+and 600 seconds after precommit. Readmission took 66.851 seconds in
+this run. Ordinary peers retain their configured phase timer. The
+deciding processes accounted for nine matched receipts. Three more
+used sends from the interrupted process, which also received two
+prevotes. The five logs account for all 14 deliveries. The replacement
+emitted no prevote, so the single-process round budget remains unset.
+
+The [offline checker](../runtime/vertra-consensus/funded_precommit_report.py)
+reproduced the funded report byte for byte from a copy without the
+saved answer. The seven inputs came from the separate live log at
+enrollment, configuration, each commitment and relay approval. The
+[relay report](../runtime/vertra-consensus/rotation_report.py) also
+matched byte for byte. Separate checks rejected a changed approval,
+either changed checkpoint and a changed precommit timeout in the
+interrupted process's log. The funded report's SHA-256 digest was
+`27891c24ee7106215b3163ca21c05531728899b481276d8e0e1ebed608fa9196`.
+
+[H201](../lean/Protocol/Transfer/Owned/Precommit.lean) certifies the
+common successor under its checked-parent, delivery and runtime
+assumptions. Process exits, disk continuity and wallet openings are
+observations from this run. The stations shared one storage device.
+General progress and recovery across independent hosts remain open.
+
 ## Follow-up on December 21, 2026
+
+### A locked precommit and two installer exits
+
+[Paper 2 §5.21](../papers/paper2/sections/validators.tex) and
+[RoundPrecommit](../lean/Protocol/Consensus/RoundPrecommit.lean)
+start from a reachable precommit reservation. Given faithful reopening
+under the same guard and retention of the file for that reservation,
+the recovered lock has the same checked list of prevotes. Exact retry
+also assumes deterministic signing. A release leaves the journal and
+lock unchanged. Inserting the verified precommit adds no prevote.
+
+The [signed two-height exercise](../runtime/vertra-consensus/README.md#restarting-under-a-precommit-lock)
+uses synthetic targets. After the first decision in round six the
+signers advanced under both certificates. In the next height, voters
+1, 2 and 3 precommitted slot 1 in round one. A local controller passed
+3's precommit to 1 and waited for application before killing 3.
+Readmission under the same guard preserved the reservation. The signer
+refused slot 2. With the replaceable cache removed, separate launches
+with missing and damaged lock evidence both failed before release.
+
+The original frame occupied 581 bytes. The replacement sent 512 bytes.
+The difference is the separate 65-byte prevote and its four-byte record
+header. Both frames carried the same prevote certificate and identical
+65-byte precommit. Peer 1 retained support from 1 and 3. Peer 2 went
+from its own vote to support from 2 and 3. Each still needed the third
+precommit. After the remaining deliveries all three active peers
+decided. Voter 0 accepted a relayed decision. All four stores agreed on
+both certificate pairs.
+
+The [offline verifier](../runtime/vertra-consensus/precommit_report.py)
+reproduced the report from the independently recorded roster digest
+and public files after the temporary signers were gone. It checked
+both certificate pairs, eight distinct signed frames and 14 directed
+receipts across five local logs. The process exits, file continuity
+and forwarding order are local observations. This exercise uses no
+new owner proofs, payment publication or wallet replay.
+
+The [backup installation test](../runtime/vertra-consensus/test_rotation.py)
+extends the earlier installation check below. With the key pair staged
+and services stopped, the operator kept the digest of a bounded
+[approval](../runtime/vertra-consensus/BACKUP_INSTALL.md) outside the
+installation directory. The first controller exited after updating
+the issuer, primary and validators 0 and 1. The four-way preflight
+refused that split. Another process resumed and exited after validator
+2. A third updated only validator 3 and the backup. A further retry
+replaced no leaf.
+
+The test checked rejection before any additional write for a wrong
+approval, a non-prefix installation, changed key or route, changed
+receipt or history, altered guard or signer state, damaged attempt
+record and a busy station. The connections and signed submissions were
+real. Ledger records in this test were opaque fixtures. Recovery assumes
+cooperative stopped services, an independently retained digest and
+intact local storage. It does not cover a crash during key staging or
+coordinated rollback of all stores.
+
+### One delivery before restart and a new backup certificate
+
+[Paper 2 §5.20](../papers/paper2/sections/validators.tex) and
+[RoundHandoff](../lean/Protocol/Consensus/RoundHandoff.lean) compare
+two receivers of the same verified prevote. At peer 1, further copies
+leave the verified table unchanged. At peer 2, first receipt adds only
+voter 3's support for this target. The concrete three-signature
+comparison requires both peers to have already checked the other two
+signatures. The isolated receivers in this run lack those signatures.
+
+The [funded handoff](../runtime/vertra-consensus/README.md#restarting-after-the-first-delivery)
+retained the committee, guards and first checkpoint across a stopped
+change of the backup relay's key and certificate. At the same endpoint,
+the original client and route worked before the change. Afterwards the
+station refused the old signed path over the new connection and refused
+the retired client with the new authorization. The new pair worked.
+The probes left the payment queues untouched. The issuer then authorized
+the second payment.
+
+A [separate installation test](../runtime/vertra-consensus/test_rotation.py)
+stopped the public file updates after the issuer, primary relay and two
+validators had switched. The four-way preflight rejected the split.
+With the same approval, installation resumed at the three remaining
+roles. A third pin, an unrelated change or a busy validator blocked
+repair before any further write. The controller stayed available and
+the new backup key pair was already installed.
+
+In the funded run the controller waited for voter 1 to accept the
+signed frame before interrupting voter 3. Voter 2 was isolated.
+Readmission took 110.514 seconds. The backup charged a second
+delivery and the signer refused the other slot. The replacement sent
+the original frame to 1, which still held votes from just 1 and 3.
+Voter 2 received the frame before hearing the proposal. Only then did
+1 and 2 exchange messages. The three active voters decided in round
+one. Voter 0 learned the decision by relay. Each of the four stores
+contained the same quorum certificates with exactly one copy of the
+reserved share in the second prevote certificate.
+
+The second-height latency summary matched 13 receipts. It
+excluded the 3-to-1 frame because both processes sent identical bytes.
+The [five-log check](../runtime/vertra-consensus/resend_trace.py)
+matched 15 first receipts including the interrupted process's
+incoming proposal, then paired the duplicate separately. It used local
+event order and the controlled link openings without comparing clocks.
+Readmission time is one local measurement.
+
+Station 0 restored a missing receipt without voting. With the writers
+and providers offline, the resumed and cold readers verified the same
+history and both certificate pairs. Bob held seven units at output 3.
+Both readers opened bit 1. The interrupted download required 11,362
+bytes of allowance. With one byte less the reader stopped before the
+final request.
+
+The [relay](../runtime/vertra-consensus/rotation_report.py)
+and [combined](../runtime/vertra-consensus/handoff_report.py) checks
+reproduced the saved reports byte for byte using the independent
+committee, checkpoints, old and new leaf pins and original configuration
+digest. That digest binds the issuer and observation keys. The live TLS
+results, guard state and prior file identities remain operator observations.
+
+On copies of the public evidence, the combined check rejected a changed
+original configuration pin, swapped leaf approvals, a missing duplicate
+receipt, a missing backup charge and an altered first reading. The full
+run used `sh scripts/check_vertra_consensus.sh --handoff` with a
+development setup. On macOS, the download subprocess must be able to
+reopen its main script. A preliminary run launched from standard input
+stopped at that step. The results above come from the complete rerun.
+
+### Standalone validation and retry of a reserved prevote
+
+The [series validator](../runtime/vertra-validator/README.md#checking-one-height-without-a-network)
+and the [station](../runtime/vertra-consensus/station.py) share one local
+interface and one exclusive lock. The validator accepts files and a
+supplied interval. The station authenticates the submission, collects
+the objects and runs the peer. In the local `--series` exercise a missing
+cell left all four signers uninitialized. With both candidates admitted,
+all four stores checked the supplied certificate pair, published slot 2
+and reopened it. [ValidatorChain](../lean/Protocol/Storage/PublicStack/ValidatorChain.lean)
+checks the requested height under the store lock before publishing.
+Export checks both the height and the predecessor before creating its
+destination.
+
+[Paper 2 §5.19](../papers/paper2/sections/validators.tex) and
+[RoundResend](../lean/Protocol/Consensus/RoundResend.lean) cover a lost
+prevote under faithful recovery and deterministic signing. An exact
+retry preserves the reservation. A competing target is refused and
+a repeated share adds no second voter. Delivery is a separate check.
+
+In the [funded exercise](../runtime/vertra-consensus/README.md#restarting-after-reserving-a-prevote),
+the committee committed the first payment in round six. At height two
+the controller stopped peer 3 after signing and before broadcast.
+The backup charged a second delivery of the same submission. Under
+the original guard, station 3 took 63.664 seconds to readmit the
+payment and refused a prevote for slot 2. The replacement's first
+signed frame to both 1 and 2 contained its original slot-1 share.
+The [trace checker](../runtime/vertra-consensus/resend_trace.py)
+matched 14 receipts to directed sends across five peer logs using
+local event order. The four final logs alone account for 13. Voters
+1, 2 and 3 decided in round one. Peer 0 learned the decision by relay.
+The same 65-byte share occurred once in each store's copy of the
+prevote certificate.
+
+The [report checker](../runtime/vertra-consensus/resend_report.py)
+reproduced the complete report from the public observations, the
+enrolled committee pin and both independently hashed exports.
+Station 0 recovered a missing receipt without voting again. With
+writers and mirrors offline, the cold and resumed readers verified
+both certificate pairs and the same history. Bob held seven units
+at output 3. Both readers opened bit 1. A budget of 11,362 bytes
+covered the interrupted download. With one byte less the reader
+stopped before requesting the final piece.
+
+A separate run with another proof workload in progress missed the
+round-one condition. Readmission took 122.450 seconds. Both uninterrupted
+voters timed out of round one. All four stores verified the same
+round-two decision for slot 1. The test rejected that run as evidence
+for the round-one retry. The driver now saves the interrupted log and
+second-height summary before checking the requested round.
+
+A second preliminary run passed the vote check but stopped during
+export when the worker path changed mid-run. The complete run above
+used a fresh committee and the same code throughout. The 120-second
+alarm is a local test setting. All guards shared one device.
 
 ### Restart between admission and the first vote
 

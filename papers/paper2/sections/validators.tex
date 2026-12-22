@@ -383,6 +383,13 @@ roots. To admit candidates at the next height the signer first checks
 both quorums for the chosen parent. The new height, parent digest and
 initial state root must follow that target.
 
+The local validator can check this sequence from files without starting
+a peer. It verifies the pinned parent, admits both candidates within
+the supplied interval and checks both certificates before publishing
+the chosen successor. A station uses the same validator after fetching
+the signed submission. Its peer exchanges votes between admission and
+publication.
+
 \begin{proposition}[Agreement on the shared heights]
 \label{prop:certified-prefix}
 Let \(X,Y\) be lists of complete targets for one committee, starting
@@ -958,3 +965,172 @@ a precommit for that row.
 This argument assumes faithful decoding and authentication. A pending
 guard update and a simultaneous rollback of both stores require
 separate treatment.
+
+\subsection{Interruption after reserving a prevote}
+\label{sec:resend}
+
+Now let the peer stop after the signer has reserved its first prevote
+but before broadcast. The signer may already have returned the share
+locally. What can a replacement peer ask it to release?
+
+\begin{proposition}[Retry of a reserved prevote]
+\label{prop:resend}
+At height two, let validator \(3\) close zero and reserve an unlocked
+prevote for \(x\) in round one. Assume reachable signer histories,
+faithful recovery of the lock and cursor under the same committed
+image and guard, and no intervening advance. Suppose deterministic
+signing under a fixed key gives a verified \(64\)-byte signature on
+\(M(1,0,x)\). Every exact retry returns the same \(65\)-byte share
+and preserves the reservation journal. A competing target at this
+step yields no share and leaves the signer unchanged. Repeated
+verified deliveries contribute at most one vote.
+\end{proposition}
+
+\begin{proof}
+The recovered cursor names the reserved target. Its canonical bytes
+match a request exactly when the targets agree. Releasing the share
+prefixes the signature with the one-byte signer index and records
+only a release in the proof history. The cursor, lock and reservation
+row stay fixed, so induction gives the claim for every retry.
+Reachability accounts for each earlier release by a reserved row.
+Injectivity of \(M\) therefore also excludes a conflicting release
+at this step.
+
+Inserting the verified triple can add support only for validator
+\(3\)'s prevote on \(x\) in round one. Repetition leaves the observation
+table unchanged. The certificate checker rejects a repeated signer
+index even if the signatures differ.
+\end{proof}
+
+Closing zero may follow either a timeout or the jump in
+Proposition~\ref{prop:rejoin}. Neither the retry nor its local
+verification guarantees delivery or a subsequent quorum.
+
+\subsection{When only one peer received the prevote}
+\label{sec:handoff}
+
+Suppose validator \(3\) stops after its share reaches peer \(1\)
+but before it reaches peer \(2\). The peers can have different
+tables of verified triples. What does the retry add at each one?
+
+\begin{proposition}[Support after partial delivery]
+\label{prop:handoff}
+Let \(m=M(1,0,x)\) and \(e=(3,m,\sigma_3)\) be the verified
+prevote of Proposition~\ref{prop:resend}. Write \(S_i\) for the
+signers observed on \(m\) by peer \(i\). Suppose peer \(1\) has
+recorded \(e\) and \(3\notin S_2\). Consider only further deliveries
+of \(e\), with any number at \(1\) and at least one verified copy at
+\(2\). Peer \(1\)'s table is unchanged and
+\[
+  S'_1=S_1,\qquad S'_2=S_2\cup\{3\}.
+\]
+If the peers initially agree on support from every other registered
+signer, they now agree on whether a prevote quorum exists for \(x\)
+in round one.
+
+For a concrete certificate, suppose the two starting tables also
+contain the same verified \(64\)-byte signatures
+\(\sigma_1,\sigma_2\) on \(m\), and registered signers \(1,2,3\)
+together have more than two thirds of the weight. The ordered list
+\(\bigl((1,\sigma_1),(2,\sigma_2),(3,\sigma_3)\bigr)\)
+passes only at peer \(1\) before the retry and at both peers afterwards.
+\end{proposition}
+
+\begin{proof}
+Inserting \(e\) is idempotent and adds support only for signer \(3\)
+on \(m\). This gives the displayed sets. When they coincide on the
+roster, the same subsets can witness a quorum. For the specified
+list the indices are increasing and their weight suffices. The only
+missing check at peer \(2\) was the verified triple for \(3\).
+\end{proof}
+
+If a peer's registered support lies in \(\{1,3\}\), no number of
+these deliveries can enlarge it beyond that set. Thus when
+\(3w(\{1,3\})\leq 2w(C)\), the peer still lacks a prevote quorum.
+The result assumes receipt of the retry and supplies no delivery bound
+or precommit certificate.
+
+\subsection{Recovering a locked precommit after one delivery}
+\label{sec:precommit-retry}
+
+A precommit leaves more than a reservation. The signer locks on the
+target and retains the prevote certificate that justified the lock.
+If only one peer heard the precommit, what must survive a restart?
+
+\begin{proposition}[Retry under a lock]
+\label{prop:precommit-retry}
+At height two, validator \(3\)'s latest reservation is a round-one
+precommit for \(x\). Assume reachable histories before and after
+reopening the same authenticated image and committed guard. Retain
+the evidence file for that reservation. The recovered lock is
+\((1,x)\) and its file supplies a checked round-one prevote
+certificate for \(x\).
+
+Suppose deterministic signing under the original key gives a verified
+\(64\)-byte signature on \(M(1,1,x)\). Each retry with the retained
+certificate returns the original share without changing the lock or
+journal. A different target, a missing certificate or a failed
+certificate check leaves the signer unchanged and yields no share.
+
+If peer \(1\) retains the verified precommit triple, repetitions leave
+its table unchanged. Suppose peer \(2\) has verified the carried
+prevote certificate but lacks that precommit. One or more verified
+deliveries add just the precommit to this second table. Its insertion
+leaves every prevote certificate check at height two unchanged.
+\end{proposition}
+
+\begin{proof}
+The matching guard recovers the same cursor. In a reachable history,
+a precommit at that cursor sets the lock and records its backing
+prevotes. The file indexed by phase, round and target can be staged
+only once. Reopening with that file preserves the particular checked
+list, even if other quorums could have justified the same lock.
+The retry checks both the target and the supplied list before
+release. A successful retry records only the release, so the same
+checks apply again. The insertion argument of
+Proposition~\ref{prop:handoff} applies with phase byte \(1\).
+Injectivity of \(M\) separates this message from every prevote.
+\end{proof}
+
+The enclosing frames can differ even when the recovered share
+and its backing certificate agree byte for byte.
+
+\begin{proposition}[From the retry to the owned successor]
+\label{prop:precommit-successor}
+In Proposition~\ref{prop:precommit-retry}, suppose validators
+\(1,2,3\) check the retained prevote certificate and their own
+precommits on \(M(1,1,x)\). Each of \(1,2\) sends its precommit to
+the other and to \(3\). Assume verified receipt of these four shares
+and that the three validators together have more than two thirds of
+the registered weight. Then all three accept the same ordered
+precommit certificate.
+
+Suppose the owner checker returns the same packet at the same parent,
+the proposal reconstructed from it together with the computed
+\(\mathsf{Valid}\) judgment equals \(x\), and the semantic runtime
+is well formed. All three then certify the same computed
+successor and the same firing of individual resource identifiers.
+\end{proposition}
+
+\begin{proof}
+The retry supplies the share of \(3\) missing at peer \(2\).
+The exchange supplies the share of \(2\) at peer \(1\) and conversely,
+and both shares at \(3\). The three distinct indices in order pass
+the weight check. Inserting
+these precommits preserves the prevote checks. Authentication of
+the reconstructed target uses the outer round-one precommit message
+\(M(1,1,x)\). Applying the checked transfer rule of
+Section~\ref{sec:checked-owned-transfer} to the common packet now
+identifies the successor and the firing at all three validators.
+\end{proof}
+
+\paragraph{Link to the first payment.}
+Suppose a height-one precommit certificate checks under the same
+committee. Let the supplied state's tip equal the first block digest
+and its content hash equal that block's after-root. Then \(x\)
+names the first block as parent, takes its after-root as the new
+before-root and commits to the computed successor's content.
+Indeed the checked packet binds both roots and the certified
+transition checks the parent digest. The two precommit certificates
+therefore witness a certified prefix of length two. In the experiment
+the reader establishes the supplied state separately by replay.

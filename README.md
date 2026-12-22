@@ -160,6 +160,12 @@ From the repository root, `sh scripts/check_local_chain.sh` exercises two transf
 checks the Rust encoding against Lean. This local profile uses deterministic test
 authorization and proof verifiers.
 
+To run [the series validator](runtime/vertra-validator/README.md#checking-one-height-without-a-network)
+without a network, use `sh scripts/check_vertra_validator.sh --series`.
+Four local stores check two candidate spends and the same detached
+decision. The routed station calls the same validator for admission,
+commit and recovery. Peer timers and relay selection stay outside it.
+
 For the [Paper 2 validator example](runtime/vertra-validator/README.md), run
 `sh scripts/check_vertra_validator.sh` from the repository root. Four keys
 form a pinned development committee. Three signers reproduce the seven-unit
@@ -241,6 +247,31 @@ again. Its guard survives. Three delayed frames on TCP and a repeated
 current report leave the signer idle. A second current sender enables
 the [first jump](lean/Protocol/Consensus/RoundRejoin.lean). The restarted
 validator and two uninterrupted peers agree on the lock and ledger tip.
+
+The [`--resend` exercise](runtime/vertra-consensus/README.md#restarting-after-reserving-a-prevote)
+stops a peer after it reserves its first prevote and before it can
+broadcast. The replacement must refuse a competing slot and deliver
+the original share to both uninterrupted peers.
+[Retry and duplicate handling](lean/Protocol/Consensus/RoundResend.lean)
+
+The [`--handoff` exercise](runtime/vertra-consensus/README.md#restarting-after-the-first-delivery)
+changes the backup relay certificate between payments. The first copy of
+a prevote reaches only one peer. When the signer restarts, that peer must
+count it once and the other peer must receive the same share.
+[Support after partial delivery](lean/Protocol/Consensus/RoundHandoff.lean)
+
+The [locked precommit exercise](runtime/vertra-consensus/README.md#restarting-under-a-precommit-lock)
+uses signed test targets. The restarted voter must recheck its lock
+and reproduce the original precommit. A receiver that saw it earlier
+still counts that signer once. Run `sh scripts/check_vertra_consensus.sh --precommit`.
+The [backup installer](runtime/vertra-consensus/BACKUP_INSTALL.md) can
+also resume a stopped public certificate update after controller exit.
+
+Run `sh scripts/check_vertra_consensus.sh --precommit --funded` to
+[exercise both restarts](runtime/vertra-consensus/README.md#recovering-both-payments-after-controller-and-voter-exits)
+on the same local chain. Validators publish the two decisions, then a
+reader starting at genesis and a reader keeping the first checkpoint
+check Bob's payment offline.
 
 Run `sh scripts/check_vertra_consensus.sh --history 4 history.json` with a
 new output path to [measure full replay](runtime/vertra-consensus/README.md#full-replay-at-successive-heights)

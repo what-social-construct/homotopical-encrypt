@@ -69,6 +69,8 @@ def segment(path, i, committee, height, slot, expected_round, clock_error):
             digest(e["scope"])
             scopes.add(e["scope"])
             check(number(e["timeout_ns"]) > 0, "wrong timeout")
+            if "precommit_timeout_ns" in e:
+                check(number(e["precommit_timeout_ns"]) > 0, "wrong precommit timeout")
             processes.append([])
         check(processes, "missing measured process context")
         rows = processes[-1]
@@ -279,6 +281,21 @@ def analyze(root, committee, height, parent, checkpoint, *, require_separation=F
         rows, decision, repeated = segment(home / f"events-{height}.jsonl", i, context.committee,
                                            height, slot, r, errors[i])
         ambiguous.update(repeated)
+        previous = home / f"interrupted-{height}.jsonl"
+        if previous.exists():
+            # An identical signed frame from the earlier process may already
+            # have been accepted before this process started. Exclude the
+            # ambiguous link from latency calculations, even on one host.
+            earlier = set()
+            for line in read(previous, MAX_LOG).splitlines():
+                check(len(line) < MAX_EVENT, "oversized interrupted event")
+                event = decode(line)
+                check(number(event["id"]) == i and number(event["height"]) == height,
+                      "wrong interrupted event origin")
+                if event["event"] == "send":
+                    earlier.add((i, number(event["peer"]), event["frame"]))
+            ambiguous.update((i, e["peer"], e["frame"]) for e in rows if e["event"] == "send"
+                             and (i, e["peer"], e["frame"]) in earlier)
         check(receipt.get("scope") == rows[0]["scope"], "receipt and candidate scope differ")
         check(cfg["checked_at_ms"] * MS <= rows[0]["wall_ns"] + 2 * errors[i],
               "preflight postdates the deciding process")
@@ -293,6 +310,8 @@ def analyze(root, committee, height, parent, checkpoint, *, require_separation=F
             participants[r].append(i)
         timings = {k: None if receipt[k] is None else number(receipt[k])
                    for k in ("intake_ns", "admission_ns", "commit_ns")}
+        if "precommit_timeout_ns" in rows[0]:
+            timings["precommit_timeout_ns"] = rows[0]["precommit_timeout_ns"]
         costs = {e["event"]: e["cost_ns"] for e in rows if e["event"] in ACTIONS and e["round"] == r}
         peers.append(dict(id=i, via=decision["via"], round=r, process_ns=decision["elapsed_ns"],
                           action_cost_ns=costs,

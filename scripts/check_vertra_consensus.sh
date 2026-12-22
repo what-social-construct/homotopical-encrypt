@@ -8,7 +8,8 @@ case ${VERTRA_OBSERVATIONS-} in
 esac
 entry=check.py
 usage() {
-  echo "Usage: $0 [--live | --routed | --follow | --rejoin | --history HEIGHTS NEW_REPORT.json] [existing-development-setup]" >&2
+  echo "Usage: $0 [--live | --routed | --follow | --rejoin | --resend | --handoff | --history HEIGHTS NEW_REPORT.json] [existing-development-setup]" >&2
+  echo "       $0 --precommit [--funded [existing-development-setup]]" >&2
   echo "       $0 {--entry | --catchup | --heal | --stair | --shared} [--funded [existing-development-setup]]" >&2
   echo "       $0 {--continuation | --recovery | --pieces} NEW_REPORT.json [existing-development-setup]" >&2
   exit 2
@@ -28,6 +29,21 @@ new_observations() {
   fi
 }
 case ${1-} in
+  --precommit)
+    shift
+    new_observations
+    if [ "${1-}" = --funded ]; then
+      shift
+      unset VERTRA_ENTRY_REPORTS
+      entry=funded_precommit.py
+    else
+      [ "$#" -eq 0 ] || usage
+      keys="$repo/runtime/hcp-relay-keys"
+      cargo build --locked --manifest-path "$keys/Cargo.toml" --target-dir "$keys/target"
+      export VERTRA_KEYS="$keys/target/debug/hcp-relay-keys"
+      exec python3 -Bu "$repo/runtime/vertra-consensus/precommit.py"
+    fi
+    ;;
   --entry|--catchup|--heal|--stair|--shared)
     scenario=$1
     observer="test_${scenario#--}.py"
@@ -80,7 +96,7 @@ case ${1-} in
     ;;
   --live) entry=live.py; shift ;;
   --routed) entry=routed.py; shift ;;
-  --follow|--rejoin)
+  --follow|--rejoin|--resend|--handoff)
     entry="${1#--}.py"
     new_observations
     # Only the funded driver may create the requested directory. The preparatory
@@ -139,7 +155,7 @@ if [ "$entry" != check.py ]; then
   fi
   python3 -B ../runtime/vertra-consensus/test_peer.py
   python3 -B ../runtime/vertra-network/test_objects.py
-  if [ "$entry" = routed.py ] || [ "$entry" = follow.py ] || [ "$entry" = rejoin.py ]; then
+  if [ "$entry" = routed.py ] || [ "$entry" = follow.py ] || [ "$entry" = rejoin.py ] || [ "$entry" = resend.py ] || [ "$entry" = handoff.py ] || [ "$entry" = funded_precommit.py ]; then
     lake env lean --run ../runtime/vertra-consensus/CheckpointLimits.lean
     lake env python3 -B ../runtime/vertra-consensus/test_journal.py --lean-replay
     python3 -B ../runtime/vertra-consensus/test_observation.py
@@ -159,6 +175,13 @@ if [ "$entry" != check.py ]; then
     python3 -B ../runtime/vertra-consensus/test_follow.py
     python3 -B ../runtime/vertra-consensus/test_rejoin_trace.py
     python3 -B ../runtime/vertra-consensus/test_rejoin.py
+    python3 -B ../runtime/vertra-consensus/test_resend_trace.py
+    python3 -B ../runtime/vertra-consensus/test_resend_report.py
+    python3 -B ../runtime/vertra-consensus/test_rotation.py
+    python3 -B ../runtime/vertra-consensus/test_handoff.py
+    python3 -B ../runtime/vertra-consensus/test_precommit.py
+    python3 -B ../runtime/vertra-consensus/test_reservation_gate.py
+    python3 -B ../runtime/vertra-validator/test_series.py
     python3 -B ../runtime/vertra-consensus/test_piece_run.py
     python3 -B ../runtime/vertra-consensus/test_recovery.py
     python3 -B ../runtime/vertra-consensus/test_history.py

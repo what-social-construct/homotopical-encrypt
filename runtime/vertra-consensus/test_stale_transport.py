@@ -13,7 +13,7 @@ from unittest.mock import patch
 import peer
 import stale
 from test_cluster import KEYS, PeerHarness
-from test_stale import PIN, admit_second_height, first_height
+from synthetic import PIN, admit_second_height, first_height
 
 
 class RestartedPeer(PeerHarness):

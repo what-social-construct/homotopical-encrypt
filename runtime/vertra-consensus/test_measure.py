@@ -63,6 +63,34 @@ class Measurements(unittest.TestCase):
             (home / "events-1.jsonl").write_text("".join(json.dumps(e)+"\n" for e in rows))
         return analyze(self.root, PIN, 1, "genesis", CHECKPOINT, **opts)
 
+    def test_restarted_sender_reuses_one_frame_without_a_latency_claim(self):
+        row = next(e for e in self.events[1] if e["event"] == "send" and e["peer"] == 2)
+        path = self.root / "v1/interrupted-1.jsonl"
+        path.write_text(json.dumps(dict(row, pid=57)) + "\n")
+        # The original copy arrived before the replacement sent the same bytes.
+        for field in ("monotonic_ns", "wall_ns", "elapsed_ns"):
+            row[field] += 8*MS
+        self.events[1].sort(key=lambda e: e["elapsed_ns"])
+        summary = self.run_check()
+        self.assertEqual(summary["links"]["ambiguous_frames"], 1)
+        self.assertEqual(summary["links"]["unmatched_accepts"], 1)
+        self.assertEqual(summary["links"]["deliveries"], 13)
+        self.assertIsNone(summary["rounds"][0]["budget_ns"])
+        path.write_text(json.dumps(dict(row, id=2)) + "\n")
+        with self.assertRaisesRegex(ValueError, "interrupted event origin"):
+            self.run_check()
+
+    def test_separate_precommit_wait_is_explicit_only_when_configured(self):
+        context = self.events[1][0]
+        context["precommit_timeout_ns"] = 600_000 * MS
+        peers = self.run_check()["peers"]
+        self.assertEqual(peers[1]["timeout_ns"], 100 * MS)
+        self.assertEqual(peers[1]["precommit_timeout_ns"], 600_000 * MS)
+        self.assertNotIn("precommit_timeout_ns", peers[0])
+        context["precommit_timeout_ns"] = 0
+        with self.assertRaisesRegex(ValueError, "precommit timeout"):
+            self.run_check()
+
     def test_one_complete_round_includes_both_endpoint_errors(self):
         summary = self.run_check()
         self.assertEqual(summary["links"]["deliveries"], 14)

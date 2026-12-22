@@ -13,8 +13,13 @@ from dispatch import Payment
 from validator import Rejected
 
 
-READY = "ready height=2 first=aaa second=bbb"
-REPORT = "height=2 checkpoint=ccc state=aaa live=3 spent=0,2 round=1"
+PARENT, CHECKPOINT = "cd" * 32, "12" * 32
+FIRST, SECOND = "34" * 32, "56" * 32
+READY = f"ready height=2 first={FIRST} second={SECOND}"
+PRIOR = (f"history={'78' * 32} checkpoint={PARENT} height=1 live=2 "
+         f"spent=0 state={'90' * 32} round=6")
+REPORT = (f"history={'ef' * 32} checkpoint={CHECKPOINT} height=2 live=3 "
+          f"spent=0,2 state={FIRST} round=1")
 
 
 class StationTest(unittest.TestCase):
@@ -22,7 +27,7 @@ class StationTest(unittest.TestCase):
         stack = ExitStack()
         self.addCleanup(stack.close)
         self.home = home = Path(stack.enter_context(TemporaryDirectory()))
-        self.args = SimpleNamespace(home=home, id=2, height=2, parent="cd" * 32, committee="ab" * 32,
+        self.args = SimpleNamespace(home=home, id=2, height=2, parent=PARENT, committee="ab" * 32,
                                     guard=home / "guard", allow_remote=False, slot=1, timeout=3,
                                     fd=None, peer_fd=None, export=False, measure=False, delay_ms=None)
         self.decision = home / "node/decision-2"
@@ -61,6 +66,9 @@ class StationTest(unittest.TestCase):
             response = next(replies)
             if isinstance(response, Exception):
                 raise response
+            if args[0] == "export-at":
+                args[-1].mkdir()
+                (args[-1] / "checkpoint.bin").write_bytes(b"fixture")
             return response
 
         self.command.side_effect = respond
@@ -83,11 +91,17 @@ class StationTest(unittest.TestCase):
                 self.before_vote.assert_not_called()
                 self.launch.assert_not_called()
 
+    def test_standalone_worker_and_station_share_the_same_exceptions(self):
+        import series
+        self.assertIs(Rejected, series.Rejected)
+        self.assertIs(station.LocalValidator, series.LocalValidator)
+        self.assertIs(station.WindowExpired, series.WindowExpired)
+
     def test_expiry_during_lean_verification_retries_with_fresh_window(self):
         self.before_vote.side_effect = lambda _: self.launch.assert_not_called()
         self.run_station(Rejected("Outside the submission admission window."), READY, REPORT, staged=True)
         self.before_vote.assert_called_once_with(self.args)
-        self.assertEqual(self.commands(), ["admit-at", "admit-at", "commit"])
+        self.assertEqual(self.commands(), ["admit-at", "admit-at", "commit-at"])
         self.assertEqual(self.obtain.call_count, 2)
         self.assertEqual([c.args[-2:] for c in self.command.call_args_list[:2]], [(10, 20), (20, 40)])
         self.launch.assert_called_once()
@@ -107,7 +121,7 @@ class StationTest(unittest.TestCase):
     def test_nonvalid_readings_do_not_start_any_ballot(self):
         for result in ("hold observation=Undetermined", "reject observation=Invalid"):
             with self.subTest(result=result):
-                self.run_station(result + " height=1 live=2", staged=True)
+                self.run_station(result + " " + PRIOR, staged=True)
                 self.before_vote.assert_not_called()
                 self.launch.assert_not_called()
                 self.assertFalse(self.receipt.exists())
@@ -118,7 +132,7 @@ class StationTest(unittest.TestCase):
         self.decision.mkdir(parents=True)
         self.run_station("pending", READY, REPORT, staged=True)
         self.before_vote.assert_called_once_with(self.args)
-        self.assertEqual(self.commands(), ["resume", "admit-at", "commit"])
+        self.assertEqual(self.commands(), ["resume", "admit-at", "commit-at"])
         self.obtain.assert_called_once()
         self.launch.assert_called_once()
         self.assertEqual(json.loads(self.receipt.read_text())["admission"], READY)
@@ -137,8 +151,30 @@ class StationTest(unittest.TestCase):
         self.launch.assert_called_once()
         self.launch.return_value.wait.assert_called_once_with()
         recovered = json.loads(self.receipt.read_text())
-        self.assertEqual(recovered["result"]["checkpoint"], "ccc")
+        self.assertEqual(recovered["result"]["checkpoint"], CHECKPOINT)
         self.assertIsNone(recovered["commit_ns"])
+
+    def test_commit_and_export_use_the_admitted_inputs_and_checkpoint(self):
+        self.args.export = True
+        self.run_station(READY, REPORT, REPORT)
+        self.assertEqual(self.commands(), ["admit-at", "commit-at", "export-at"])
+        admit, commit, export = (c.args for c in self.command.call_args_list)
+        scope = (self.home / "registry", self.args.committee, self.home / "store")
+        self.assertEqual(admit[1:5], (*scope, PARENT))
+        self.assertEqual(admit[6:], (self.home / "node", self.args.guard, 2, 2, 10, 20))
+        self.assertEqual(commit[1:], (*scope, PARENT, 2, admit[5], self.decision))
+        self.assertEqual(export[1:-1], (*scope, CHECKPOINT, 2, PARENT))
+        self.assertEqual((self.home / "exported-2").read_text(), CHECKPOINT)
+        self.assertEqual((self.home / "bundle-2/checkpoint.bin").read_bytes(), b"fixture")
+
+    def test_changed_export_cannot_get_a_completion_marker(self):
+        self.args.export = True
+        with self.assertRaises((ValueError, Rejected)):
+            self.run_station(READY, REPORT, REPORT.replace("round=1", "round=2"))
+        self.assertEqual(self.commands(), ["admit-at", "commit-at", "export-at"])
+        self.assertTrue(self.receipt.exists())
+        self.assertFalse((self.home / "bundle-2").exists())
+        self.assertFalse((self.home / "exported-2").exists())
 
     def test_measurement_flags_and_receipt_match_the_station(self):
         self.args.allow_remote = True

@@ -344,6 +344,91 @@ The restarted signer and both uninterrupted signers finish with
 the same round-one lock on slot one. All four stations publish
 the same checkpoint.
 
+\paragraph{Changing the backup relay's certificate.}
+Between payments, with the queues and stations stopped, an operator
+replaces the backup relay's TLS key and leaf certificate at the same
+address and port. The roster, signer guards and first checkpoint stay
+fixed. The operator supplies the new pin independently of the ledger.
+
+To test both checks at station \(3\), the issuer signs two submissions
+for height two with the same parent, recipient, four references and
+time window. Only the relay commitment and signature differ. The new
+TLS client must fail with the old route, and the retired client must
+fail with the new route. The new client with the new route must pass.
+These probes leave the payment queues unchanged.
+The offline checker verifies signed submissions against the original
+configuration digest and both certificate pins. The live connection
+supplies the evidence of TLS refusal.
+
+\paragraph{Restarting the installer.}
+The prevote experiment uses a single controller. A second schedule
+interrupts the public installation twice. The backup has staged its
+new key pair and retained the retired one. With services stopped,
+the operator checks the committee, first checkpoint, original
+configuration and both leaf fingerprints, and independently retains
+the digest of the resulting approval.
+
+The first controller exits after updating the issuer, primary relay
+and validators \(0,1\). Preflight rejects the split configuration.
+A fresh controller checks the approval digest, staged identities
+and recorded file identities and contents for the queues, attempts,
+ledger and guarded signers. Only a prefix of the approved installation
+order may have changed. This controller exits after updating \(2\).
+The next one installs the leaf only at \(3\) and the backup.
+A final retry writes no leaf. The separate installer test uses signed
+submissions and compares local ledger files as opaque records.
+It assumes intact storage and exclusive access. It establishes no atomic update
+across hosts or protection against coordinated rollback.
+
+\paragraph{One delivery before interruption.}
+In the prevote experiment, the test lets peer \(1\)
+receive validator \(3\)'s round-one prevote for slot one and
+interrupts \(3\) before delivery to \(2\). After restart, the repeat at
+\(1\) must leave its supporters at \(\{1,3\}\). Peer \(2\) then
+receives its first copy before hearing the proposal from \(1\).
+Its support is \(\{3\}\). Neither set reaches three of the four unit votes.
+The certificate comparison in Proposition~\ref{prop:handoff}
+requires additional shares. The exercise checks the certificates
+separately after the peers reconnect.
+
+\paragraph{An interrupted precommit.}
+A separate two-height fixture uses signed test targets and guarded
+signers. At height two in round one, the test stops peer \(3\)
+after peer \(1\) receives its precommit for slot one. The signer must
+refuse slot two. With the replaceable cache removed, a missing or
+damaged lock certificate must prevent a restart. Once the original
+file returns, the replacement must verify it before retrying. Both
+frames carry the same certificate and precommit as in
+Proposition~\ref{prop:precommit-retry}. Only the original includes
+a separate prevote.
+
+On retry, peer \(1\) must retain precommit support \(\{1,3\}\)
+and peer \(2\) must reach \(\{2,3\}\) on first receipt. Neither
+has three votes. The exercise then checks a quorum and decision
+after reconnection, followed by the return of peer \(0\).
+It tests the signing and peer processes without a new funded spend.
+
+\paragraph{From the first checkpoint to Bob's wallet.}
+The combined exercise follows \(0\to2\to3\) on one host.
+After Alice pays Carol, a reader verifies the first checkpoint and
+retains it before the second spend. The two controller exits occur
+at the points above. Each replacement must check the operator's
+approval against that same checkpoint. The validators separately
+check Carol's authorization to spend output \(2\).
+
+At height two the controller forwards the original signed bytes over loopback
+and interrupts peer \(3\) after its precommit reaches \(1\) alone.
+The local exercise uses a \(30\)-second phase timer and allows \(600\)
+seconds after precommit for the station to repeat admission. Ordinary
+peers keep their configured phase timer throughout.
+The retry must preserve the precommit and its backing certificate
+even though it omits the standalone prevote. The missing votes in
+Proposition~\ref{prop:precommit-successor} must still reach their
+recipients. All four original guarded stores must agree on the two
+certificate pairs and final checkpoint. With the mirrors offline,
+replay from genesis and extension from the retained checkpoint must
+agree on Bob's live output \(3\) and recover wallet bit \(1\).
+
 \paragraph{What the timing records show.}
 Four processes run on one host. Before each height the operator checks
 identities, committee, signer state and guard placement. Each peer

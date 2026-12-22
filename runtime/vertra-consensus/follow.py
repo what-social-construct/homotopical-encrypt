@@ -9,13 +9,14 @@ import sys
 from tempfile import TemporaryDirectory
 from time import monotonic_ns
 
-from dispatch import Context, check, store
+from dispatch import Context, check, read, store
 from entry_journal import audit
 from follow_report import analyze
 from funded_entry import signer_snapshot
 from history import validate
 from live import IDS, Validator
 import observation
+from peer import MAX_LOG
 import routed
 import routed_recovery
 from shared import observe_one
@@ -123,16 +124,32 @@ def identity(root):
     return result
 
 
-def exercise(root, wallet, setup, output, pin, public, servers, receivers, peers, *, successor=None):
+def exercise(root, wallet, setup, output, pin, public, servers, receivers, peers, *,
+             successor=None, rotate=None):
     original = identity(root)
     first = routed.settle(root, pin, "genesis", 1, 2, public, receivers, peers,
                           schedule=Launches(root, pin))
     validate(first, 1, expected_round=6)
     routed.report(root, output, pin, 1, "genesis", first)
-    continue_payment(root, wallet, setup, output, pin, first, servers, receivers, peers, original, successor)
+    continue_payment(root, wallet, setup, output, pin, first, servers, receivers, peers, original,
+                     successor, rotate=rotate)
 
 
-def continue_payment(root, wallet, setup, output, pin, first, servers, receivers, peers, original, successor):
+def record_successor(root, output, pin, parent, second):
+    # A later valid payment cannot demonstrate the round-one timing claim.
+    # Retain the raw observations even if the requested round was missed.
+    interrupted = root / "v3/interrupted-2.jsonl"
+    if interrupted.exists():
+        store(output / "v3" / interrupted.name, read(interrupted, MAX_LOG), immutable=True)
+    routed.report(root, output, pin, 2, parent, second)
+    check(second["round"] == "1",
+          f"Height two decided in round {second['round']}. The exercise requires round one. "
+          "Inspect summary-2.json and the peer logs before retrying with fresh signers.")
+    validate(second, 2, expected_round=1)
+
+
+def continue_payment(root, wallet, setup, output, pin, first, servers, receivers, peers, original,
+                     successor, *, rotate=None):
     timing = observe_one(output, pin, True)
     write(output / "round-six.json", timing)
     check(timing["expiry_forced"] and timing["timeout_before_earliest_offer"]
@@ -147,25 +164,31 @@ def continue_payment(root, wallet, setup, output, pin, first, servers, receivers
     with Validator() as issuer:
         public = routed.prepare_second(root, setup, pin, first, issuer)
         observation.sign(root / "source", Context(pin, 2, parent), public)
+        change = rotate(root, pin, first, public, receivers) if rotate is not None else None
         routed.inspect_validators(root, pin, 2, issuer)
     check(identity(root) == original and signer_snapshot(root, pin, 6, stations=True) == snapshot,
           "signers changed before the next admission")
     launches = (Launches(root, pin, prior=captured) if successor is None else
                 successor(root, pin, prior=captured, first=first))
     second = routed.settle(root, pin, parent, 2, 1, public, receivers, peers, schedule=launches)
-    validate(second, 2, expected_round=1)
     check(identity(root) == original and not launches.gates, "replaced signers or incomplete launch")
-    routed.report(root, output, pin, 2, parent, second)
+    record_successor(root, output, pin, parent, second)
     write(output / "stale.json", launches.probe)
     if successor is not None:
         launches.compare(output, second)
     routed.restart(root / "v0", root / "guard-0", pin, parent, second, receivers["v0"], peers[0])
     routed_recovery.recover(root, output, pin, first, second, servers, wallet,
                             prefix=prefix, expected_first_round=6)
-    routed.delivery_report(root, output, pin, 1, "genesis", first)
+    # Historical envelopes bind the original relay path. Recheck them
+    # under those public pins without reinstalling a retired identity.
+    previous = change.previous(root) if change is not None else root
+    routed.delivery_report(previous, output, pin, 1, "genesis", first)
     routed.delivery_report(root, output, pin, 2, parent, second,
                            retry_station=None if successor is None else launches.receiver)
-    if successor is None:
+    if change is not None:
+        change.report(root, output, second)
+        launches.report(output, second, change)
+    elif successor is None:
         write(output / "follow.json", analyze(output, pin, parent, second["checkpoint"]))
     else:
         launches.report(output, second)

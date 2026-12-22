@@ -1,4 +1,4 @@
-"""Local driver only. Delay peer startup until the operator releases this pipe."""
+"""Local driver for delayed launch and interruption of a staged voting peer."""
 
 import socket
 import sys
@@ -15,5 +15,13 @@ def wait_for_launch(args):
 
 
 if __name__ == "__main__":
-    with socket.socket(fileno=int(sys.argv.pop(1))) as signal:
-        station.main(before_vote=wait_for_launch)
+    mode = sys.argv.pop(1)
+    if mode == "locked":
+        from peer import cli
+        cli(test_dir=sys.argv.pop(1), staged_precommit=True)
+    elif mode in ("voter", "handoff"):
+        from peer import cli
+        cli(reservation_fd=int(sys.argv.pop(1)), test_dir=sys.argv.pop(1), after_one=mode == "handoff")
+    else:
+        with socket.socket(fileno=int(mode)) as signal:
+            station.main(before_vote=wait_for_launch)

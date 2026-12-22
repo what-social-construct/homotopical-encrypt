@@ -5,6 +5,7 @@ public import Protocol.Ledger.OwnedFiring
 public import Axioms.OracleModality
 public import Protocol.Oracle.SpectralSupport
 public import Protocol.Transfer.Owned.CertifiedVotes
+public import Protocol.Transfer.Owned.Precommit
 public import Protocol.Consensus.VoteJournal
 public import Protocol.Consensus.RoundLock
 public import Protocol.Consensus.RoundLockExample
@@ -23,6 +24,9 @@ public import Protocol.Consensus.RoundShared
 public import Protocol.Consensus.RoundBuffered
 public import Protocol.Consensus.HeightIsolation
 public import Protocol.Consensus.RoundRejoin
+public import Protocol.Consensus.RoundResend
+public import Protocol.Consensus.RoundHandoff
+public import Protocol.Consensus.RoundPrecommit
 public import Protocol.Storage.PublicStack.Recovery
 public import Protocol.Storage.PublicStack.Pieces
 public import Protocol.Storage.PublicStack.PieceBudget
@@ -61,6 +65,15 @@ HeightIsolation keeps an earlier ballot and peer report out of the next
 height's quorum and catch-up checks under the same roster.
 RoundRejoin identifies the first pair of current reports after a restart
 and compares the first reservation with the uninterrupted signer.
+RoundResend covers interruption after that reservation and before broadcast.
+Under faithful recovery, an exact retry releases the same signed share.
+RoundHandoff treats a first delivery before interruption. A retry preserves
+one receiver's table and supplies exactly the missing vote to the other.
+RoundPrecommit recovers the lock and its checked prevote certificate.
+Retry of the precommit leaves all prior prevote checks unchanged.
+Owned.Precommit checks the remaining exchange at all three active peers,
+certifies their common computed successor and links it to the supplied
+first-height checkpoint and certificate.
 PublicStack.Recovery separates publication and acknowledgment for
 a single pinned extension under atomic pointer replacement.
 PublicStack.Pieces accounts for verified payload bytes across restarts

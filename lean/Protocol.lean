@@ -17,6 +17,7 @@ public import Protocol.Ledger.OwnedFiring
 public import Protocol.Storage
 public import Protocol.Transfer
 public import Protocol.Transfer.Owned.CertifiedVotes
+public import Protocol.Transfer.Owned.Precommit
 public import Protocol.Transfer.PathSignature.NativeIntentBinding
 
 @[expose] public section

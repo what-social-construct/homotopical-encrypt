@@ -15,7 +15,7 @@ from unittest.mock import Mock, patch
 
 import preflight
 import provision
-from test_peer import target
+from synthetic import target
 
 HERE = Path(__file__).resolve().parent
 PIN = "11" * 32

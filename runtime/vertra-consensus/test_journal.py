@@ -17,7 +17,7 @@ import unittest
 from unittest.mock import patch
 
 import peer
-from test_peer import target
+from synthetic import target
 
 
 PHASES = ("prevote", "precommit")

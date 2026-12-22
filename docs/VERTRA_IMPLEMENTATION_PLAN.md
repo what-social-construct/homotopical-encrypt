@@ -1,6 +1,6 @@
 # Vertra implementation plan
 
-## Development checkpoint · December 21, 2026
+## Development checkpoint · December 22, 2026
 
 Vertra follows one seven-unit resource through authorization, judgment,
 agreement, delivery and recovery. The [weighted run](../runtime/vertra-validator/README.md)
@@ -16,6 +16,7 @@ exercise uses one computer.
 
 ```sh
 sh scripts/check_vertra_validator.sh
+sh scripts/check_vertra_validator.sh --series
 sh scripts/check_vertra_consensus.sh
 sh scripts/check_vertra_consensus.sh --live
 sh scripts/check_vertra_consensus.sh --routed
@@ -26,6 +27,10 @@ sh scripts/check_vertra_consensus.sh --stair --funded
 sh scripts/check_vertra_consensus.sh --shared --funded
 sh scripts/check_vertra_consensus.sh --follow
 sh scripts/check_vertra_consensus.sh --rejoin
+sh scripts/check_vertra_consensus.sh --resend
+sh scripts/check_vertra_consensus.sh --handoff
+sh scripts/check_vertra_consensus.sh --precommit
+sh scripts/check_vertra_consensus.sh --precommit --funded
 sh scripts/check_vertra_consensus.sh --history 4 history.json
 sh scripts/check_vertra_consensus.sh --continuation join.json
 sh scripts/check_vertra_consensus.sh --recovery recovery.json
@@ -110,11 +115,52 @@ spends a second attempt. Station 3 retains its guard and waits for
 two current senders despite delayed TCP frames. Its votes, lock and
 tip agree with uninterrupted stations 1 and 2 on the same inputs.
 
-**Next local milestone.** Interrupt the funded station after it has
-durably reserved its first prevote but before the peer can broadcast
-it. Reopen under the original guard. Recover the exact signed share,
-reject a competing slot, count the retry once and compare the final
-certificate and ledger tip with the uninterrupted participants.
+**A validator on its own.** The [series validator](../runtime/vertra-validator/README.md#checking-one-height-without-a-network)
+checks one height from local files. The [station](../runtime/vertra-consensus/station.py)
+supplies authenticated inputs to the same admission, commit, resume and
+export operations. The station handles the relay and peer lifecycle.
+The [weighted example](../runtime/vertra-validator/README.md#one-validator-certified-vertra-transfer)
+keeps its own roster, store and certificate rules.
+
+**Restart after reserving a vote.** [Paper 2 §5.19](../papers/paper2/sections/validators.tex)
+and [RoundResend](../lean/Protocol/Consensus/RoundResend.lean) cover a
+prevote lost before broadcast. The [local exercise](../runtime/vertra-consensus/README.md#restarting-after-reserving-a-prevote)
+requires the recovered signer to refuse the other slot. Its first
+outgoing frame must carry the original share to both uninterrupted
+peers. The archive must contain that share once in the prevote quorum.
+
+**One receipt before restart.** [Paper 2 §5.20](../papers/paper2/sections/validators.tex)
+and [RoundHandoff](../lean/Protocol/Consensus/RoundHandoff.lean) track
+the distinct signer support at each peer. The [local exercise](../runtime/vertra-consensus/README.md#restarting-after-the-first-delivery)
+also replaces the backup relay leaf at a stopped boundary. It checks
+both authorizations, the preserved attempt logs, one duplicate delivery
+and one first receipt. The original payment remains readable.
+
+**Controller recovery.** The [stopped installer](../runtime/vertra-consensus/BACKUP_INSTALL.md)
+checks all seven roles against an independently retained approval
+digest. Two controllers exit during the public update. Their successors
+check the prior records and complete only the remaining installations.
+The replacement key pair must already be staged.
+
+**One precommit before restart.** [Paper 2 §5.21](../papers/paper2/sections/validators.tex)
+and [RoundPrecommit](../lean/Protocol/Consensus/RoundPrecommit.lean)
+explain the lock and its supporting prevotes. The [signed fixture](../runtime/vertra-consensus/README.md#restarting-under-a-precommit-lock)
+checks the precommit and its certificate inside two different frames.
+The duplicate adds no voter. The other receiver gains just voter 3.
+
+**Funded recovery after a locked precommit (H201).** The
+[combined run](../runtime/vertra-consensus/README.md#recovering-both-payments-after-controller-and-voter-exits)
+passed with two installer exits at Carol's verified parent and a
+restart of voter 3 after one delivery. All four stores agreed on
+the final checkpoint and both certificate pairs. With providers
+offline, full replay and checked extension both recovered Bob's
+seven units at output 3 and wallet bit 1. The [audit](PROTOCOL_IMPLEMENTATION_AUDIT.md#funded-recovery-after-a-locked-precommit)
+records the separate approval, timer settings and independent replay.
+
+**Next local check.** Exercise a late retry after the receiving peers'
+ordinary timers expire. Check that they retain their locks and that
+the old share adds no support in the new round. The funded exercise
+uses a longer wait after precommit and covers a retry in the same round.
 
 **Separate-host exercise.** When distinct test machines are available,
 use the same procedure with independently preserved guards. Compare the
@@ -127,8 +173,8 @@ The local test deliberately reports a shared storage device.
 |---|---|---|
 | Funding and authorization | The [owner profile](../lean/Protocol/Transfer/Owned/BoundedProof.lean) binds the chain, catalog, credentials, verifier key and ordered parent history. An anchored proof survives a ballot change at that parent. | Replace the public witnesses, local setup and teaching key with enrollment, approved setup and private provisioning. |
 | Validators | The [registry](../lean/Protocol/Consensus/LocalValidator.lean) checks possession and pins the source for routed admission. The weighted example uses 2, 2, 1, 1. Four unit-weight [stations](../runtime/vertra-consensus/station.py) check the issuer, reading, both spends, height and expiry before voting. | Calibrate a real source and document how its readings are obtained. Compare unavailable and reordered inputs across hosts. |
-| Consensus | The [signer](../runtime/hcp-relay-keys/src/round/series.rs) retains its step and lock. [Peers](../runtime/vertra-consensus/peer.py) retain justifications across a switch. Lean checks [prefix agreement](../lean/Protocol/Consensus/CertifiedPrefix.lean), [one missed turn](../lean/Protocol/Consensus/RoundEntry.lean) and [one](../lean/Protocol/Consensus/RoundHeal.lean) or [two](../lean/Protocol/Consensus/RoundStair.lean) jumps under explicit restart schedules. | Extend [restart before voting](../lean/Protocol/Consensus/RoundRejoin.lean) through the first reservation and a lost outbound share. |
-| Delivery and replay | A [signed submission](../runtime/vertra-consensus/dispatch.py) binds the parent, committee, two pinned relay paths, retry limit, recipient, validity interval and four object digests. The [replica](../lean/Protocol/Storage/PublicStack/ValidatorChain.lean) verifies the reading, owner proof, successor and both quorums at each height. A [checked extension](../runtime/vertra-consensus/continuation.py) can reuse local evidence and resolve a lost publication reply. A [piece reader](../runtime/vertra-consensus/pieces.py) resumes a multi-height extension. | Compare the first broadcast after restart with the reserved share. Keep the existing submission and attempt log, then test pin rotation and separate hosts. |
+| Consensus | The [signer](../runtime/hcp-relay-keys/src/round/series.rs) retains its step and lock. [Peers](../runtime/vertra-consensus/peer.py) retain justifications across a switch. Lean checks [prefix agreement](../lean/Protocol/Consensus/CertifiedPrefix.lean), [one missed turn](../lean/Protocol/Consensus/RoundEntry.lean) and [one](../lean/Protocol/Consensus/RoundHeal.lean) or [two](../lean/Protocol/Consensus/RoundStair.lean) jumps under explicit restart schedules. [H201](../lean/Protocol/Transfer/Owned/Precommit.lean) links a checked retry to the funded successor. | Check a late precommit retry after the receivers advance. |
+| Delivery and replay | A [signed submission](../runtime/vertra-consensus/dispatch.py) binds the parent, committee, two pinned relay paths, retry limit, recipient, validity interval and four object digests. The [replica](../lean/Protocol/Storage/PublicStack/ValidatorChain.lean) verifies the reading, owner proof, successor and both quorums at each height. A [checked extension](../runtime/vertra-consensus/continuation.py) can reuse local evidence and resolve a lost publication reply. A [piece reader](../runtime/vertra-consensus/pieces.py) resumes a multi-height extension. | Repeat the funded installer and reader checks on separate hosts when available. |
 
 The [fixture chain](../lean/Protocol/Storage/PublicStack/LocalChain.md)
 continues to read its V1/V2 histories with deterministic authorization.
@@ -599,8 +645,8 @@ the spent set. Only a checked commit or verified prefix extension can do so.
 | Workstream | Next implementation and completion test |
 |---|---|
 | Validators | Document the physical origin and calibration of signed measurements. Compare receipts and state roots across hosts with delayed and reordered submissions. |
-| Consensus | Interrupt the first funded prevote after reservation. Require identical recovery under the guard and reject another slot. |
-| Network | Recover an unsent vote after a station restart. Check one contribution per signer on actual receipt, then repeat the relay and mirror tests on separate hosts. Define rotation of pins and durable counters. |
+| Consensus | Check lock retention and vote counts after an ordinary timeout followed by a late retry. |
+| Network | Repeat controller recovery, relay delivery and mirror loss on separate hosts with independent guards. |
 | ZK | The [bounded Groth16 owner profile](../runtime/vertra-zk/README.md) binds the 1×1 native V2 witness to the registered credential, operator commitment, ciphertext and exact signing input. The development transfer checks its public zero-opening payload separately. Next, extend to the selected private payload relation, verify setup approval and prove the backend and release-simulation premises for the chosen public view. [Native relation](../lean/Protocol/Transfer/PathSignature/NativeCommitted.lean) · [Release simulation](../lean/Protocol/Transfer/PathSignature/NativeCommittedRelease/Simulation.lean) |
 | Sheaf onion | Each relay authenticates its two adjacent handoffs and checks the edge capability, allowed operation, expiry and epoch. Extend the unchanged-byte path theorem to the transformations of the selected private packet format. Evaluate a reviewed packet construction, authenticated per-hop key establishment and padding against a named observer and collusion model. Keep full routes off the settlement ledger and private Hodge transport tokens at authorized endpoints. Test wrong hop, expiry, retry, route substitution, and the bytes, timing and size visible at each hop. The working signed relay currently receives the route file. [Handoff model](../lean/Protocol/Routing/Handoff.lean) · [Local relay](../lean/Protocol/Routing/LocalRelay.lean) · [Scherer, Weis and Strufe on the adapted Sphinx packet](https://publikationen.bibliothek.kit.edu/en/1000172321) |
 | Private recovery and lifecycle | Bind recipient provisioning to the intended artifact, recipient, epoch and profile. Verify delivered ciphertext against a certified history pin before recovery. For presentation changes, keep the intermediate image private and apply the target sampler's coexact refresh before release. Test that the final ciphertext equals direct target encryption and that the intended recipient recovers the original message after disconnecting. Define committee handoff, key rotation, expiry and recovery from lost local state. [Held transport token](../lean/Protocol/Ephemeral/NativeTransport.lean) · [Refresh and migration theorems](../lean/Protocol/Transfer/PathSignature/NativeNoiseRefresh.lean) · [Pinned replay](../lean/Protocol/Storage/PublicStack/LocalChain.md) |

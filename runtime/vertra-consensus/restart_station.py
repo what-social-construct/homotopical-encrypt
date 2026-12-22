@@ -24,7 +24,7 @@ def status(home, guard, pin):
                           node / "candidate-1.target", node / "candidate-2.target"))
 
 
-def compare_stores(root, pin, first, second):
+def compare_stores(root, pin, first, second, *, interrupted_prevote=None):
     """Check the original private stores before shutdown. Emit only public evidence."""
 
     comparison, pairs = [], []
@@ -67,7 +67,11 @@ def compare_stores(root, pin, first, second):
         check(read(node / "lock-2-1-1.qc", QC_SIZE) == qcs[0], "different retained lock")
         start = len(header) + 65 * ACTIVE.index(i)
         shares = [sha256(qc[start:start+65]).hexdigest() for qc in qcs]
-        check(ballot_hashes(messages(root, i)) == shares, "certificate differs from emitted votes")
+        events = messages(root, i)
+        if i == 3 and interrupted_prevote is not None:
+            # Only the locked precommit is emitted by the second process.
+            events.insert(0, interrupted_prevote)
+        check(ballot_hashes(events) == shares, "certificate differs from emitted votes")
         comparison.append(dict(status=state, ballots=shares, scope=scope, history=tip))
     return dict(schema="vertra-reservations-v1", committee=pin, active=comparison,
                 certificate_pair_sha256=pairs, checkpoint=second["checkpoint"])
@@ -108,15 +112,19 @@ class RestartSchedule(follow.Launches):
         home, guard = self.local, self.guard(i)
         node, ledger = home / "node", home / "store"
         check(status(home, guard, self.pin) == self.expected, "unexpected guarded reservation")
-        check(not (node / "decision-2").exists() and not (home / "receipt-2.json").exists()
-              and not (node / "valid-2.qc").exists(), "unexpected successor evidence")
+        check(not (node / "decision-2").exists() and not (home / "receipt-2.json").exists(),
+              "unexpected successor evidence")
+        lock = self.lock_snapshot(node)
         check(read(ledger / "public-history").hex() == self.first["history"], "moved parent tip")
         check(read(self.inbox, SIZE) == read(self.backup, SIZE), "different queued submission")
         # Lean republishes these three public files on successful admission.
         targets = tuple(read(node / key) for key in ("roster", "candidate-1.target", "candidate-2.target"))
         stamps = tuple(stamp(p) for p in (self.inbox, node / "series.state", guard / "series.guard",
                                           ledger / "public-history"))
-        return targets, stamps, retained(ledger, [self.first]), follow.identity(self.root)
+        return targets, stamps, retained(ledger, [self.first]), follow.identity(self.root), lock
+
+    def lock_snapshot(self, node):
+        check(not (node / "valid-2.qc").exists(), "unexpected successor evidence")
 
     def capture(self):
         initial = self.local / "station-2.log"

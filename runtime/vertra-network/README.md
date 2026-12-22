@@ -31,9 +31,16 @@ python3 -B runtime/vertra-network/test_submission.py -v
 sh scripts/check_vertra_consensus.sh --routed
 sh scripts/check_vertra_consensus.sh --follow
 sh scripts/check_vertra_consensus.sh --rejoin
+sh scripts/check_vertra_consensus.sh --resend
+sh scripts/check_vertra_consensus.sh --handoff
+sh scripts/check_vertra_consensus.sh --precommit --funded
 ```
 
-The two shell commands run funded payments and require the repository's
+The [combined exercise](../vertra-consensus/README.md#recovering-both-payments-after-controller-and-voter-exits)
+resumes a stopped relay update at one checkpoint and reuses the new
+route after interrupting a locked voter at the next height.
+
+The shell commands run funded payments and require the repository's
 Rust and Lean toolchains. The [routed fixture](../vertra-consensus/routed.py)
 provisions a separate reading source, two relay queues, four validators,
 two mirrors, an issuer and a reader. It checks that the queued envelopes
@@ -58,6 +65,30 @@ The backup's exact retry preserves the inbox and consumes another
 attempt. During catch-up the restarted peer receives three old frames
 over loopback TCP. A repeated current report counts for one sender.
 A second current sender completes the jump. The issuer stays offline.
+
+In the [reserved prevote exercise](../vertra-consensus/README.md#restarting-after-reserving-a-prevote)
+the backup repeats the authenticated handoff after an interruption.
+The [validator](../vertra-validator/README.md#checking-one-height-without-a-network)
+rechecks local inputs under the original guard. Both uninterrupted peers
+must receive the same reserved share in the replacement's first update.
+A second submission attempt and a repeated vote have different effects.
+The relay charges the attempt. Consensus counts the signer once.
+
+The [`--handoff` exercise](../vertra-consensus/README.md#restarting-after-the-first-delivery)
+changes the backup's TLS key and certificate at its existing endpoint
+between two payments. It tests the old and new client certificates
+against submissions authorized for each route. New traffic needs a
+fresh issuer signature. The first payment's original references and
+attempt logs are checked against the **old** public configuration, while
+its ledger evidence stays readable under the unchanged committee.
+The [local installer](../vertra-consensus/BACKUP_INSTALL.md) can
+recover after the controller exits during the public update. With
+services stopped and the replacement keys already staged, a fresh
+process checks an independently saved approval digest and continues
+in the approved order. The test interrupts two controllers, then
+checks that a completed retry replaces no files.
+[Loopback test](../vertra-consensus/test_rotation.py) ·
+[Offline verification](../vertra-consensus/rotation_report.py)
 
 ### Roles and trust
 
@@ -376,7 +407,7 @@ If the local restore reply is lost, keep the original pins and token.
 From `lean/` on the reader, run
 
 ```text
-lake env lean --run ../runtime/vertra-consensus/Vertra.lean recover-suffix REGISTRY COMMITTEE STORE PRIOR_PIN TOKEN DEST TARGET_PIN
+lake env lean --run ../runtime/vertra-validator/Series.lean recover-suffix REGISTRY COMMITTEE STORE PRIOR_PIN TOKEN DEST TARGET_PIN
 ```
 
 The [recovery procedure](../vertra-consensus/HOSTS.md#resolve-a-lost-suffix-acknowledgement)

@@ -9,7 +9,14 @@ this result at each shared height gives a common prefix of targets.
 When the same validators move to a new height, an earlier ballot
 adds no support there and an old report cannot advance the round.
 A restart from the same idle signer image preserves the first
-prevote reservation under the stated arrival order.
+prevote reservation under the stated arrival order. After reservation,
+faithful recovery and deterministic signing let the peer recover the
+same share without adding a second vote. A retry can therefore
+supply a missing prevote to one peer while leaving another peer's
+support unchanged. For a precommit, the signer must also recover
+the lock and recheck its backing prevote certificate. Once the three
+validators exchange the missing shares, they can certify the successor
+computed from the same checked payment.
 A reader replays the spends and verifies the checkpoint independently
 of the path taken by the encrypted record.
 

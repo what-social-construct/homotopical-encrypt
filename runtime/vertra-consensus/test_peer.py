@@ -15,12 +15,7 @@ import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
 import peer
-
-
-def target(pin, slot):
-    fields = [pin, b"\1", b"\1", b"", b"", bytes([slot]) * 32, *([bytes(32)] * 7), b"\2"]
-    return b"HODGE_VOTE_TARGET_V1" + b"".join(
-        b"".join(bytes([1, b]) for b in field) + b"\0" for field in fields)
+from synthetic import PIN, admit_second_height, first_height, target
 
 
 def record(tag, slot, value):
@@ -229,6 +224,29 @@ class PeerTest(unittest.IsolatedAsyncioTestCase):
         retry = self.measured(0)
         self.assertFalse([e for e in self.events() if e["event"] == "enter"][-1]["fresh"])
         self.assertEqual(retry.votes[0], p.votes[0])
+
+    async def test_only_staged_loopback_precommits_get_the_longer_wait(self):
+        with patch.dict(os.environ, VERTRA_KEYS=self.p.keys):
+            first_height(self.root)
+            admit_second_height(self.root)
+        for i in (1, 2, 3):
+            home = self.root / f"v{i}"
+            self.args[i] = SimpleNamespace(
+                id=i, node=home / "node", guard=self.root / f"guard-{i}", registry=home / "registry",
+                endpoints=home / "trust/peers.json", pin=PIN.hex(), height=2, slot=1, timeout=7,
+                fd=10, allow_remote=False, trace_precommits=True, staged_precommit=i == 3)
+            self.peers[i] = self.measured(i)
+        self.assertNotIn("precommit_timeout_ns", self.events(1)[0])
+        self.assertEqual(self.events(3)[0]["precommit_timeout_ns"], 600_000_000_000)
+        with patch.object(peer, "monotonic", return_value=100):
+            prevotes = self.quorum(1, 0, 1)
+            self.assertEqual([p.deadline - 100 for p in self.peers[1:]], [7, 7, 7])
+        with patch.object(peer, "monotonic", return_value=103):
+            self.quorum(1, 1, 1, prevotes)
+            self.assertEqual([p.deadline - 103 for p in self.peers[1:]], [7, 7, 600])
+        with patch.object(self.args[3], "allow_remote", True), self.assertRaisesRegex(
+                ValueError, "staged local precommit"):
+            self.open_peer(3)
 
     async def test_provisioned_destination_and_inherited_listener(self):
         rows = [dict(host=f"192.0.2.{i + 1}", port=5000) for i in peer.PEERS]

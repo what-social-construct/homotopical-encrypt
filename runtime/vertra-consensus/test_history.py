@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import continuation
 import history
-from test_peer import target
+from synthetic import target
 
 
 class HistoryTest(unittest.TestCase):

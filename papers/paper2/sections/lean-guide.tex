@@ -93,6 +93,23 @@ Proposition~\ref{prop:height-isolation} uses
 is \path{one_sender}. Proposition~\ref{prop:rejoin} uses
 \path{RoundRejoin.unchanged}, \path{first_pair}, \path{jump_one},
 \path{rejoin} and \path{same_prevote}.
+For Proposition~\ref{prop:resend} see \path{RoundResend.exact_retry},
+\path{retry_after_timeout} and \path{retry_after_rejoin}. The delivery
+claims use \path{support_iff}, \path{observed_once} and
+\path{duplicate_rejected}.
+For Proposition~\ref{prop:handoff} see \path{RoundHandoff.partial_delivery},
+\path{quorum_iff}, \path{certificate_iff} and \path{certificate_catchup}.
+The insufficient-weight case is \path{RoundHandoff.no_quorum}.
+For Proposition~\ref{prop:precommit-retry} see
+\path{RoundPrecommit.recovered_lock}, \path{exact_retry},
+\path{partial_delivery} and \path{prevote_check_unchanged}.
+\path{RoundPrecommit.no_quorum} covers the two receivers before
+another distinct voter contributes.
+For Proposition~\ref{prop:precommit-successor} see
+\path{Owned.Precommit.checked_exchange} and \path{certified_exchange}.
+The relation \path{outer} authenticates the round-one precommit
+encoding of the reconstructed target. The parent link is
+\path{Owned.Precommit.extends_parent}.
 For Proposition~\ref{prop:pieces} see
 \path{PublicStack.Pieces.assemble_spec}, \path{Fetch.account} and
 \path{Fetch.remaining}. The same module contains \path{join} and
@@ -133,6 +150,15 @@ and \path{recovery_probability_le_of_joint_prefix} in \path{NativeCommittedRelea
 \endgroup
 
 \subsection{Reproduction}
+The multi-height validator reads local files through
+\path{runtime/vertra-validator/Series.lean}. In that directory
+\path{series.py} provides \path{LocalValidator} and a command line for
+parent checks, admission, recovery, commitment and export. It uses no
+network. The station imports the same class through \path{validator.py}
+and takes the same local lock. In \path{runtime/vertra-consensus/},
+\path{Vertra.lean} remains a compatible launcher for \path{Series.lean}.
+The weighted example uses \path{runtime/vertra-validator/Run.lean}.
+
 \begin{samepage}
 From \path{lean/}, run a transfer and replay a fresh history.
 \small
@@ -166,6 +192,10 @@ sh scripts/check_vertra_consensus.sh --stair --funded
 sh scripts/check_vertra_consensus.sh --shared --funded
 sh scripts/check_vertra_consensus.sh --follow
 sh scripts/check_vertra_consensus.sh --rejoin
+sh scripts/check_vertra_consensus.sh --resend
+sh scripts/check_vertra_consensus.sh --handoff
+sh scripts/check_vertra_consensus.sh --precommit
+sh scripts/check_vertra_consensus.sh --precommit --funded
 sh scripts/check_vertra_consensus.sh --history 4 history.json
 sh scripts/check_vertra_consensus.sh --continuation join.json
 sh scripts/check_vertra_consensus.sh --recovery recovery.json
@@ -193,7 +223,18 @@ committee pin and compare the two restored balances.
 With \path{--follow}, the same roster spends the round-six
 output in round one of the next height. With \path{--rejoin},
 station \(3\) must repeat admission and wait for two current senders
-before it advances.
+before it advances. With \path{--resend}, all three active peers
+time out of zero. Interrupt peer \(3\) after reservation and before
+broadcast. Require refusal of the other slot and delivery of the
+original share to both uninterrupted peers. With \path{--handoff},
+require a repeat at peer \(1\) and a first receipt at \(2\). Check
+the backup relay's new TLS identity against the operator's pin.
+The separate \path{--precommit} fixture uses signed test targets at
+two heights. Check the recovered lock and certificate, refusal of the
+other slot and the two distinct receipt histories before the decision.
+With \path{--funded}, interrupt the installer after the first payment
+and the precommit signer during the second. Compare both payments'
+certificates across all four stores and the two offline wallet reads.
 Use new report paths for the recovery tests. The fourth \path{--history}
 restore leaves only \(7\) live. Both readers in \path{--continuation}
 must recover Bob's output \(3\) at the same checkpoint.
@@ -206,7 +247,7 @@ All keys and witnesses are for development only.
 
 \paragraph{Recording the observations.}
 Set \path{VERTRA_OBSERVATIONS} to a different fresh directory
-for each command. For \path{--shared --funded}, use the two
+for each command. For \path{--shared} \path{--funded}, use the two
 committee pins in launch order when rerunning \path{shared.py}.
 Compare \path{shared.json} with the two pairs of \path{journal.json}
 and \path{funded.json}. For \path{--routed}, check the four stations'
@@ -216,6 +257,24 @@ with the committee pin and both checkpoint pins in order. Compare
 its output with \path{follow.json}. For \path{--rejoin}, give the
 same arguments with that run's pins to \path{rejoin_report.py}.
 Compare \path{rejoin.json} with the retry, jump and voting records.
+For \path{--resend}, run \path{resend_report.py} with that directory
+and its three pins to compare the first broadcasts and certificates.
+For \path{--handoff}, compare \path{handoff.json} with the peer
+records using \path{handoff_report.py}. Check the relay change
+separately with \path{rotation_report.py}. Both offline checks use
+the verifier in \path{VERTRA_KEYS}. Supply the directory, committee
+pin, both checkpoint pins, the old and new SHA-256 fingerprints
+of the backup relay's DER certificates and the independently retained
+digest of the original validator configuration.
+For \path{--precommit} alone, use \path{precommit_report.py} with the
+observation directory and an independently retained SHA-256 digest
+of the \(128\)-byte ordered roster. Compare with \path{precommit.json}.
+For the funded variant, use \path{funded_precommit_report.py}
+with the same arguments as \path{handoff_report.py} for that run,
+followed by the independently retained approval digest. Compare
+with \path{funded-precommit.json}.
+The stopped installer is \path{runtime/vertra-consensus/backup_install.py}.
+Its restart tests are in \path{test_rotation.py}.
 See \path{runtime/vertra-consensus/HOSTS.md} for delay settings and
 clock checks. Replay uses the signed evidence independently of
 these reports.

@@ -1,4 +1,96 @@
-# One validator-certified Vertra transfer
+# Vertra validators
+
+The [series validator](series.py) checks a height from local files.
+The [routed station](../vertra-consensus/station.py) calls that same
+`LocalValidator` after collecting the input objects. The
+[weighted example](#one-validator-certified-vertra-transfer) below uses
+its own registry, command set and store.
+
+## Checking one height without a network
+
+For a complete local example from the repository root, run
+`sh scripts/check_vertra_validator.sh --series`. An optional last argument
+can supply a development setup containing `params.bin` and `vk.bin`.
+The [driver](check_series.py) creates four registries and stores, tests
+a missing input, verifies both spends and supplies an ordinary pair of
+round-zero certificates. Each validator checks, commits and reopens the
+same payment. The driver also checks that a wrong height cannot
+advance the ledger and that a wrong height or parent cannot create
+an export. The fixture creates the certificates on a fixed schedule.
+The [peer run](../vertra-consensus/README.md) exercises agreement over TCP.
+
+For individual commands, use a stopped, provisioned validator home,
+the independently approved committee and parent pins, and the existing
+guard directory. At height
+one the parent is `genesis`. For each later height supply the previous
+checkpoint digest. [Provisioning and local roles](../vertra-consensus/HOSTS.md)
+describes the registry, signing key and guard. The source public key
+belongs in the registry before enrollment for the signed reading profile.
+
+From the repository root, run the adapter tests and build the checker
+and its two local verification tools.
+
+```sh
+python3 -B runtime/vertra-validator/test_series.py
+cargo build --locked --manifest-path runtime/hcp-relay-keys/Cargo.toml
+cargo build --locked --release --manifest-path runtime/vertra-zk/Cargo.toml
+export VERTRA_KEYS="$PWD/runtime/hcp-relay-keys/target/debug/hcp-relay-keys"
+export VERTRA_ZK="$PWD/runtime/vertra-zk/target/release/vertra-zk"
+cd lean
+lake build Protocol.Storage.PublicStack.ValidatorChain
+```
+
+The remaining commands run in `lean/`. Set the variables to absolute
+paths and the original payment context. `inputs` holds `cell`, `ticks`,
+`1.proof` and `2.proof`. The issued and expiry times in Unix seconds
+come from the authenticated submission. This local interface trusts
+the supplied interval. The station verifies the signed submission,
+recipient, route and object digests before calling it.
+
+```sh
+check_vertra_height() {
+  lake env python3 -B ../runtime/vertra-validator/series.py \
+    "$home" "$committee" "$height" "$parent" "$id" "$guard" "$@"
+}
+check_vertra_height status
+check_vertra_height admit "$inputs" "$issued" "$expires"
+```
+
+`status` rechecks the parent. Missing inputs return `hold`. The checker
+also holds an undetermined reading and rejects an invalid one. Only
+`ready` names the two ordered successor roots. Admission replays the
+parent, checks both owner proofs and the reading, rechecks the time
+window, and prepares the guarded signer and peer targets. It does not
+cast a ballot or publish a ledger successor.
+
+When [consensus](../vertra-consensus/README.md) has supplied the slot,
+prevote certificate and precommit certificate in
+`node/decision-HEIGHT/`, the same interface can verify and publish the
+outcome. Keep the original parent for `resume`. Use the committed
+checkpoint for `export` and supply a fresh destination directory.
+Lean checks the requested height before publishing and checks both
+the height and predecessor before creating the export. These checks run
+under the same store lock as the write.
+
+```sh
+check_vertra_height commit "$inputs"
+check_vertra_height resume
+check_vertra_height export "$checkpoint" "$dest"
+```
+
+If interrupted, run `resume` first. A checked summary recovers the
+published result without voting. `pending` means the station still needs
+the normal admission and decision path. An inconsistent published
+decision is an error. The CLI and station take the same exclusive lock.
+
+[Series.lean](Series.lean) dispatches both one-shot commands and the
+local worker protocol to [ValidatorChain](../../lean/Protocol/Storage/PublicStack/ValidatorChain.lean).
+The station keeps a worker open across operations. Each command opens
+the pinned inputs again. The compatibility paths under
+`vertra-consensus/` point here. This checker has no listeners, relays,
+peer timers or proposer selection.
+
+## One validator-certified Vertra transfer
 
 Run `sh scripts/check_vertra_validator.sh` from the repository root with
 the pinned Lean dependencies, Cargo, Python 3.9+ and OpenSSL available.

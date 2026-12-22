@@ -29,6 +29,10 @@ lists the public exchange, key roles and independent pins.
 | Recovery after one prevote (H194) | [RoundBuffered](Consensus/RoundBuffered.lean) | `Window.progress` derives checked decisions at six given the controlled loss at five, a retained certificate, two buffered copies of the same proposal, authenticated status delivery, renewed timers and bounded service. |
 | Delayed messages at a new height (H196) | [HeightIsolation](Consensus/HeightIsolation.lean) | `check_unchanged` preserves the result of every quorum check at a different height. `feed_unchanged` and `one_sender` exclude an old status from the two-sender catch-up rule. `buffered_successor` connects the recovered payment to a fresh certificate requirement at height two. |
 | Restart before voting (H197) | [RoundRejoin](Consensus/RoundRejoin.lean) | `unchanged` excludes any jump on a prefix with only one advanced sender. `jump_one` derives the first destination from the second current report. `same_prevote` compares the reopened signer’s journal with an uninterrupted first reservation. |
+| Restart after reserving a prevote (H198) | [RoundResend](Consensus/RoundResend.lean) | `exact_retry` recovers the original share and refuses a conflicting target. `support_iff` identifies the only vote a delivery can add. `observed_once` and `duplicate_rejected` cover repeated observations and duplicate certificate entries. |
+| Restart after one delivery (H199) | [RoundHandoff](Consensus/RoundHandoff.lean) | `partial_delivery` preserves the first receiver’s observations and adds only the missing vote to the second. `quorum_iff` compares registered support. `certificate_iff` identifies the remaining requirements for the ordered three-share certificate. |
+| Restart with a locked precommit (H200) | [RoundPrecommit](Consensus/RoundPrecommit.lean) | `recovered_lock` identifies the retained prevote certificate. `exact_retry` preserves the lock and reissues the same share. `partial_delivery` compares the two receivers after checking the attached prevotes. |
+| Certify a payment after retry (H201) | [Owned.Precommit](Transfer/Owned/Precommit.lean) | `checked_exchange` checks both certificates in all three active views. `certified_exchange` certifies the checked successor. `extends_parent` derives its links to the supplied parent and a certified two-target prefix. |
 | Committed checkpoint | [RoundCertificate](Consensus/RoundCertificate.lean), [RoundChain](Storage/PublicStack/RoundChain.lean) | A replacement replica independently verifies the archived proof, complete successor and both quorums for one funded height. |
 | Certified prefix | [CertifiedPrefix](Consensus/CertifiedPrefix.lean) | For contiguous certified targets under the same committee and height offset, a shared checked trace per common height gives equality on the shorter prefix. Signer subsets and rounds may differ. |
 | Successive payments | [ValidatorChain](Storage/PublicStack/ValidatorChain.lean) | Beginning at the funded state, derive the live input, verify its owner's proof and both quorums at each height, then check the exact checkpoint before publication or readout. |
@@ -69,6 +73,10 @@ Run the [checks](../../scripts/check_vertra_consensus.sh) from the repository ro
 | `sh scripts/check_vertra_consensus.sh --shared --funded [SETUP]` | The [funded comparison](../../runtime/vertra-consensus/funded_entry.py) uses a separate enrollment and guarded signers for each launch order. Each case admits two spends, audits its own journals and independently restores the decision. Check the same payment state under distinct committee, history and checkpoint pins. |
 | `sh scripts/check_vertra_consensus.sh --follow` | The [two-payment exercise](../../runtime/vertra-consensus/follow.py) keeps one registered roster and its guards through both routed payments. The [delayed-message probe](../../runtime/vertra-consensus/stale.py) runs after height-two admission and before voting. |
 | `sh scripts/check_vertra_consensus.sh --rejoin` | The [restart exercise](../../runtime/vertra-consensus/rejoin.py) reopens station 3 after the second admission. The [trace checker](../../runtime/vertra-consensus/rejoin_trace.py) checks the current reports and the first jump against local event order and directed sends. |
+| `sh scripts/check_vertra_consensus.sh --resend` | The [interruption exercise](../../runtime/vertra-consensus/resend.py) stops station 3 after the first prevote reservation and before broadcast. The [report checker](../../runtime/vertra-consensus/resend_report.py) compares the recovered share and the eventual certificates with the uninterrupted participants. |
+| `sh scripts/check_vertra_consensus.sh --handoff` | The [partial delivery exercise](../../runtime/vertra-consensus/handoff.py) interrupts peer 3 after only peer 1 has received its prevote. The [report checker](../../runtime/vertra-consensus/handoff_report.py) distinguishes the repeat at 1 from the first receipt at 2. |
+| `sh scripts/check_vertra_consensus.sh --precommit` | A [signed two-height fixture](../../runtime/vertra-consensus/precommit.py) uses synthetic targets. The [report checker](../../runtime/vertra-consensus/precommit_report.py) follows peer 3’s locked precommit across restart, a repeat at 1 and a first delivery at 2. |
+| `sh scripts/check_vertra_consensus.sh --precommit --funded` | The [funded exercise](../../runtime/vertra-consensus/funded_precommit.py) interrupts relay pin installation and a locked station during the same two-payment history. It checks publication and an offline read separately. |
 | `sh scripts/check_vertra_consensus.sh --history 4 NEW_REPORT.json` | The [history benchmark](../../runtime/vertra-consensus/history.py) certifies four successive payments on a fixed local schedule and restores every prefix from genesis. Use a new report path in an existing directory. A development setup directory can follow the report path. |
 | `sh scripts/check_vertra_consensus.sh --continuation NEW_REPORT.json [setup]` | The [continuation comparison](../../runtime/vertra-consensus/continuation.py) extends a height-one store to height two, compares it with full restore and reopens the result with a fresh reader. Supply a new report path and optionally an existing development setup directory. |
 | `sh scripts/check_vertra_consensus.sh --recovery NEW_REPORT.json [setup]` | The [recovery exercise](../../runtime/vertra-consensus/recovery.py) interrupts publication before activation at height two and after activation at height three. Use a new report path in an existing directory. The setup directory is optional. |
@@ -298,6 +306,101 @@ leave 3 at zero. Peer 1's heartbeat at zero marks the ordering before
 its report at one completes the pair. The local TCP exercise checks the
 subsequent votes and the decision relayed to 0 separately.
 
+### Retry the reserved prevote before broadcast
+
+[RoundResend](Consensus/RoundResend.lean) treats an interruption after
+validator 3 reserves its unlocked round-one prevote at height two.
+`retry_after_timeout` starts with an idle signer closing zero, as in
+`--resend`. The separate `retry_after_rejoin` corollary uses H197's
+two-sender jump. Both paths lead to `exact_retry`.
+
+With the committed snapshot and guard intact, the recovered cursor
+identifies the reserved target. The model assumes faithful lock recovery,
+a reachable history and a fixed signing key whose deterministic signature
+on the canonical message is 64 bytes and verifies. After any number of
+retries, the same request returns the same 65 bytes including the signer
+ID. Only the proof's list of releases grows. A different admitted target
+leaves the entire state unchanged and produces no share. `released_only`
+also rules out an earlier conflicting release in that step.
+
+`support_iff` adds just that vote to the observations upon verified
+receipt. Recording it again leaves the table unchanged. The actual ballot
+checker rejects a certificate that lists a signer twice, even with two
+different signatures. These results leave delivery, later quorum formation
+and comparison of ledger tips to the funded exercise.
+
+### Retry after one receiver has the share
+
+[RoundHandoff](Consensus/RoundHandoff.lean) uses the same height-two
+reservation. Receiver 1 retains the exact verified triple. Receiver 2
+has no prevote from 3 for this target in round one. Their tables can
+otherwise differ. Any number of verified retries leaves the first
+table unchanged. After one or more copies at 2, `inserted_iff` identifies
+the only new triple and `partial_delivery` identifies the only new vote.
+
+In the isolated interval of `--handoff`, the supporting IDs are
+`{1, 3}` at peer 1 and `{3}` at peer 2 after its first receipt.
+`no_quorum` covers either view whenever the combined weight of 1
+and 3 is at most two thirds of the committee weight.
+
+If the receivers already agree on support for this prevote at every
+other registered ID, `quorum_iff` gives the same quorum judgment after
+delivery. Both judgments can still be negative. For the ordered list
+`[1, 2, 3]`, `certificate_catchup` assumes strict registered quorum weight
+and the same verified 64-byte signatures at 1 and 2 in both views.
+Only the first receiver could check that certificate before delivery.
+Both can check it afterward. These comparisons assume the specified
+receipts and leave later voting and decision to the live exercise.
+
+### Recover a locked precommit
+
+[RoundPrecommit](Consensus/RoundPrecommit.lean) starts with a reachable
+round-one precommit reservation at height two. Reading the same committed
+image under the original guard restores the cursor. Both signer histories
+must be reachable, and the peer must retain the original lock file at
+that reservation key. `unique_file` follows from the rule for staging
+evidence. `recovered_lock` derives the common lock and the same checked
+list of prevotes in both journal rows.
+
+Under deterministic signing and verification, `exact_retry` returns
+the same 65-byte precommit share. The recovered lock, evidence and replay
+journal survive every retry. A different target, a missing proof or a
+failed prevote check yields no share and leaves the state unchanged.
+
+The original frame can carry a standalone prevote that the retry omits.
+Compare the precommit share and its backing certificate. Starting from
+the observations after the carried prevotes have been verified,
+`partial_delivery` preserves peer 1's table and adds only the missing
+precommit from 3 at peer 2. `prevote_check_unchanged` covers every
+prevote check, including prior failures. Transport and any subsequent
+decision are separate from these claims.
+
+In the signed synthetic fixture, peer 1 still has precommitters
+`{1, 3}` and peer 2 now has `{2, 3}`. By `no_quorum`, neither can
+obtain a precommit quorum from repeated deliveries of this share.
+Both still need another signer under the four equal weights.
+
+### Certify the payment after the remaining deliveries
+
+[Owned.Precommit](Transfer/Owned/Precommit.lean) takes the same recovery
+and a checked list of backing prevotes. The two other signers have
+observed their own precommits. Given successful verification and quorum
+weight for the three IDs, model the remaining deliveries from 1 and 2
+to 3, from 1 to 2 and from 2 to 1. `checked_exchange` derives both
+ordered certificate checks at each of the three active peers.
+
+`outer_iff` restores the round-one precommit domain and header before
+looking up the verified signature on the complete vote target.
+`certified_exchange` takes the same checked packet, parent state,
+proposal and spectral judgment at all three peers. Under the runtime
+contract, each view certifies that target and the same computed successor,
+with the individual resource firing and spent input. Given a checked
+first-height precommit and the checkpoint's tip and state root,
+`extends_parent` derives the block and state links and a certified
+two-target prefix. The proof assumes the specified deliveries. Installing
+relay pins, validating a local checkpoint, publishing and reading stored
+bytes remain separate runtime checks.
+
 ### Full replay and checked continuation
 
 The history command takes a positive height count. The benchmark uses four. All four
@@ -481,6 +584,43 @@ open HomotopicalEncryption.Protocol.Consensus
 #print axioms RoundRejoin.Reopen.idle_again
 #print axioms RoundRejoin.rejoin
 #print axioms RoundRejoin.same_prevote
+#print axioms RoundResend.encoded
+#print axioms RoundResend.released_only
+#print axioms RoundResend.copies_reachable
+#print axioms RoundResend.exact_retry
+#print axioms RoundResend.retry_after_timeout
+#print axioms RoundResend.retry_after_rejoin
+#print axioms RoundResend.support_iff
+#print axioms RoundResend.observed_once
+#print axioms RoundResend.duplicate_rejected
+#print axioms RoundHandoff.received
+#print axioms RoundHandoff.unchanged
+#print axioms RoundHandoff.inserted_iff
+#print axioms RoundHandoff.partial_delivery
+#print axioms RoundHandoff.quorum_iff
+#print axioms RoundHandoff.no_quorum
+#print axioms RoundHandoff.certificate_iff
+#print axioms RoundHandoff.certificate_catchup
+#print axioms RoundPrecommit.unique_file
+#print axioms RoundPrecommit.backed
+#print axioms RoundPrecommit.recovered_lock
+#print axioms RoundPrecommit.encoded
+#print axioms RoundPrecommit.copies_reachable
+#print axioms RoundPrecommit.exact_retry
+#print axioms RoundPrecommit.prevote_check_unchanged
+#print axioms RoundPrecommit.invalid_ignored
+#print axioms RoundPrecommit.received
+#print axioms RoundPrecommit.unchanged
+#print axioms RoundPrecommit.support_iff
+#print axioms RoundPrecommit.partial_delivery
+#print axioms RoundPrecommit.no_quorum
+open HomotopicalEncryption.Protocol.Transfer.Owned
+#print axioms Precommit.prevotes_preserved
+#print axioms Precommit.checked_exchange
+#print axioms Precommit.outer_iff
+#print axioms Precommit.certified_of_precommits
+#print axioms Precommit.certified_exchange
+#print axioms Precommit.extends_parent
 open HomotopicalEncryption.Protocol.Storage.PublicStack.Recovery
 #print axioms strict_prefix
 #print axioms Attempts.at_most_once
@@ -514,7 +654,10 @@ finite paths with earlier lock changes. `RoundHeal`, `RoundStair` and
 `RoundShared` give sufficient restart schedules. `RoundBuffered` treats one
 subsequent recovery. `HeightIsolation` assumes the receiver has established
 its current height and authenticates the exact bytes. `RoundRejoin`
-assumes faithful reopening under the same guard. Sustained progress
+assumes faithful reopening under the same guard. `RoundResend` also
+requires a deterministic signer for byte equality. `RoundHandoff` compares
+receiver tables after verified delivery of that same share. `RoundPrecommit`
+requires retention of the supporting prevote certificate. Sustained progress
 through arbitrary failures remains open. The publication model separately
 assumes atomic tip replacement.
 
