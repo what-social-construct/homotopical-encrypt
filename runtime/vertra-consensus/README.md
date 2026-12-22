@@ -582,7 +582,8 @@ export VERTRA_KEYS="$PWD/runtime/hcp-relay-keys/target/debug/hcp-relay-keys"
 python3 -B runtime/vertra-consensus/test_peer.py \
   PeerTest.test_late_precommit_retry_after_ordinary_timeouts \
   PeerTest.test_precommit_retry_between_ordinary_timeouts \
-  PeerTest.test_round_two_after_staggered_precommit_retry
+  PeerTest.test_round_two_after_staggered_precommit_retry \
+  PeerTest.test_idle_voter_reopens_staggered_decision
 ```
 
 Only voter 1 sees voter 3's original precommit. Voter 3 reopens
@@ -611,6 +612,20 @@ reconstructs both round-2 certificates from those six shares. It
 captures the three precommit frames before anyone decides, so each
 voter must decide from votes. All three stores must match the
 reconstructed certificates byte for byte.
+
+### Idle voter verifies and reopens the decision
+
+The fourth test opens voter 0 at height 2 after the other three have
+decided. Voter 1 signs a relay containing the slot-1 prevotes from
+round 1 and the slot-1 precommits from round 2. Voter 0 verifies the
+signature and each certificate in its own round, then rejects the
+combined relay without publishing a decision. It accepts voter 1's
+matching round-2 pair.
+
+The test also puts the earlier prevotes in voter 0's temporary decision
+directory. Startup must refuse that pair. After the test restores the
+original bytes, voter 0 reopens the same decision without voting.
+Its signer state and guard must remain unchanged throughout.
 
 ## Recovering both payments after controller and voter exits
 

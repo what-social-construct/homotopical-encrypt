@@ -235,12 +235,13 @@ class PeerTest(unittest.IsolatedAsyncioTestCase):
         with patch.dict(os.environ, VERTRA_KEYS=self.p.keys):
             first_height(self.root)
             admit_second_height(self.root)
-        for i in (1, 2, 3):
+        for i in peer.PEERS:
             home = self.root / f"v{i}"
             self.args[i] = SimpleNamespace(
                 id=i, node=home / "node", guard=self.root / f"guard-{i}", registry=home / "registry",
                 endpoints=home / "trust/peers.json", pin=PIN.hex(), height=2, slot=1, timeout=7,
                 fd=10, allow_remote=False, trace_precommits=True, staged_precommit=i == staged)
+        for i in (1, 2, 3):
             self.peers[i] = self.measured(i)
         return self.peers[1:]
 
@@ -374,7 +375,7 @@ class PeerTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(p.read_lock(1, 1), prevotes)
             self.assertEqual(p.valid, (1, 1, prevotes))
 
-    async def test_round_two_after_staggered_precommit_retry(self):
+    def staggered_decision(self):
         one, two, three, prior = self.staggered_retry()
         voters = (one, two, three)
         with peer_time(two.deadline):
@@ -442,10 +443,76 @@ class PeerTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual((p.destination / "slot").read_bytes(), b"1")
                 self.assertEqual((p.destination / "prevote.qc").read_bytes(), prevotes)
                 self.assertEqual((p.destination / "precommit.qc").read_bytes(), precommits)
-                rows = [e for e in self.events(p.id) if e["round"] == 2
-                        and e["event"] in ("prevote", "precommit", "decide")]
-                self.assertEqual([e["event"] for e in rows], ["prevote", "precommit", "decide"])
-                self.assertEqual(rows[-1]["via"], "votes")
+        return voters, prior
+
+    async def test_round_two_after_staggered_precommit_retry(self):
+        voters, _ = self.staggered_decision()
+        for p in voters:
+            rows = [e for e in self.events(p.id) if e["round"] == 2
+                    and e["event"] in ("prevote", "precommit", "decide")]
+            self.assertEqual([e["event"] for e in rows], ["prevote", "precommit", "decide"])
+            self.assertEqual(rows[-1]["via"], "votes")
+
+    async def test_idle_voter_reopens_staggered_decision(self):
+        voters, prior = self.staggered_decision()
+        sender = voters[0]
+        _, _, prevotes, precommits = sender.decision
+        paths = (self.args[0].node / "series.state", self.args[0].guard / "series.guard")
+
+        def signer_files():
+            return [(path.stat().st_ino, path.read_bytes()) for path in paths]
+
+        saved = signer_files()
+        idle = self.measured(0)
+        status = idle.require_status()
+        self.assertEqual((status["step"], status["round"], status["locked_round"]),
+                         ("idle", None, None))
+        initial = self.events()
+        self.assertEqual([e["event"] for e in initial], ["context", "enter"])
+
+        # The envelope and each certificate are genuine. Only the rounds disagree.
+        valid = sender.snapshot()
+        body = valid[:-64].replace(prevotes, prior, 1)
+        self.assertNotEqual(body, valid[:-64])
+        signature = sender.sign(body)
+        idle.verify(sender.id, body, signature)
+        idle.check_qc(1, 1, 0, prior)
+        idle.check_qc(1, 2, 1, precommits)
+        with self.assertRaises(peer.InvalidMessage):
+            idle.receive(body + signature, set())
+        self.assertEqual((idle.round, idle.decision, idle.votes), (0, None, [{}, {}]))
+        self.assertFalse(idle.destination.exists())
+        self.assertEqual(self.events(), initial)
+        self.assertEqual(signer_files(), saved)
+
+        idle.receive(valid, set())
+        self.assertEqual(idle.decision, sender.decision)
+        self.assertEqual(signer_files(), saved)
+        published = idle.destination
+        self.assertEqual((published / "slot").read_bytes(), b"1")
+        self.assertEqual((published / "prevote.qc").read_bytes(), prevotes)
+        self.assertEqual((published / "precommit.qc").read_bytes(), precommits)
+        accepted, decided = self.events()[len(initial):]
+        self.assertEqual((accepted["event"], accepted["local_round"], accepted["round"]),
+                         ("accept", 0, 2))
+        self.assertEqual((decided["event"], decided["via"]), ("decide", "relay"))
+
+        # Startup checks the stored pair independently, before announcing a reopen.
+        log = self.events()
+        (published / "prevote.qc").write_bytes(prior)
+        with self.assertRaises(peer.InvalidMessage):
+            self.open_peer(0)
+        self.assertEqual(self.events(), log)
+        self.assertEqual(signer_files(), saved)
+        self.assertEqual((published / "precommit.qc").read_bytes(), precommits)
+        (published / "prevote.qc").write_bytes(prevotes)
+        reopened = self.open_peer(0)
+        reopened.step()
+        self.assertEqual(reopened.decision, sender.decision)
+        self.assertEqual(reopened.snapshot(), idle.snapshot())
+        self.assertEqual(reopened.require_status(), status)
+        self.assertEqual(signer_files(), saved)
+        self.assertEqual([e["event"] for e in self.events()[len(log):]], ["context", "reopen"])
 
     async def test_provisioned_destination_and_inherited_listener(self):
         rows = [dict(host=f"192.0.2.{i + 1}", port=5000) for i in peer.PEERS]

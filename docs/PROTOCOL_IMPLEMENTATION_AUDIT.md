@@ -10,6 +10,23 @@ protocol claims. Archived code supplies migration evidence only.
 
 ## Follow-up on December 22, 2026
 
+### Idle voter verifies and reopens the decision
+
+In the [height-two regression](../runtime/vertra-consensus/README.md#idle-voter-verifies-and-reopens-the-decision),
+voter 0 rejected a signed relay combining round-1 prevotes with round-2
+precommits for slot 1. Both certificates verified separately. The
+rejected relay produced no acceptance event or decision files. Voter 0
+then accepted the matching round-2 pair from the same voter and stored
+the same decision as the three active voters.
+
+Startup also refused the mixed pair on disk. After the test restored
+the original prevotes, voter 0 reopened slot 1 in round 2. A separate
+check used two Python processes and left the published files untouched
+between them. Both verified the certificates with the Rust checker
+and produced byte-identical signed decision frames. The signer stayed
+idle and its state and guard files were unchanged. These local checks
+used synthetic targets and passed the frames directly to the peer.
+
 ### Round-two agreement after the staggered retry
 
 The [continuation](../runtime/vertra-consensus/README.md#round-two-agreement-after-the-staggered-retry)
