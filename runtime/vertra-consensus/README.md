@@ -627,6 +627,38 @@ directory. Startup must refuse that pair. After the test restores the
 original bytes, voter 0 reopens the same decision without voting.
 Its signer state and guard must remain unchanged throughout.
 
+### Staggered recovery over loopback TCP
+
+Run the [process regression](test_precommit_transport.py) from the
+repository root. It uses synthetic targets, temporary signer homes
+and local TCP connections. The routed test suite also runs it.
+
+```sh
+cargo build --locked --manifest-path runtime/hcp-relay-keys/Cargo.toml --target-dir runtime/hcp-relay-keys/target
+python3 -B runtime/vertra-consensus/test_precommit_transport.py -v
+```
+
+All peers use the same seven-second phase timer. The controller holds
+the last prevotes for voters 2 and 3 for three seconds after voter 1
+precommits. It delivers voter 3's precommit only to voter 1, stops
+voter 3 and removes its replaceable cache. After voter 1 enters round 2,
+voter 3 restarts and recovers the same share and supporting certificate.
+
+The controller forwards two copies of the signed retry to each receiver.
+Combining `--trace-retries` and `--trace-precommits` on measured loopback
+links records stale precommits within the existing 16-sample limit.
+Voter 1 records both discards without accepting the frame. Voter 2
+records one addition to round-1 support. The test checks this addition
+against the start of its precommit operation plus seven seconds, a
+lower bound on its deadline. It compares times only within each process.
+
+Voter 3 needs reports from two distinct voters to enter round 2. The
+controller captures all six directed precommit sends before delivering
+any of them. Voters 1, 2 and 3 decide from votes and voter 0 verifies a
+relay. The test matches each certificate share to its round-2 ballot
+event and verifies both certificates in all four stores with the Rust
+checker. The temporary homes and traces are removed when the test ends.
+
 ## Recovering both payments after controller and voter exits
 
 Use a fresh directory for the [funded exercise](funded_precommit.py).

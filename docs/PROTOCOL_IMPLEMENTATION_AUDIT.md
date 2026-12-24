@@ -1,12 +1,46 @@
 # Protocol implementation audit
 
-Updated December 22, 2026. This audit covers ZK, transport, sheaf onion
+Updated December 23, 2026. This audit covers ZK, transport, sheaf onion
 routing, consensus, Proof of Value and validators. The December 10
 baseline and its original implementation sequence remain below for
 comparison. The dated updates describe subsequent work. The
 [Vertra implementation plan](VERTRA_IMPLEMENTATION_PLAN.md) tracks
 the open work, and [Paper 2](../papers/paper2/README.md) locates the
 protocol claims. Archived code supplies migration evidence only.
+
+## Follow-up on December 23, 2026
+
+### Staggered recovery over loopback TCP
+
+The [process regression](../runtime/vertra-consensus/README.md#staggered-recovery-over-loopback-tcp)
+ran four voters on one machine with synthetic targets and real Rust
+signers. Each used a seven-second timer for every phase. The controller
+staggered the last prevotes and interrupted voter 3 after voter 1 alone
+had applied its precommit. Voter 3 reopened without the replaceable
+cache and sent the same signed share and supporting prevotes.
+
+Voter 1 recorded two discards in round 2 with no precommit support.
+The controller then forwarded the retry twice to voter 2. Its trace
+recorded one change in round-1 support from `{2}` to `{2, 3}`. The
+test bounds the deadline from the start of voter 2's precommit
+operation, before the peer sets the alarm. It uses each receiver's
+own timestamps and waits for the peer to record the outcome.
+
+Three runs with fresh signers passed. The second discard at voter 1
+occurred 151.0, 337.3 and 204.6 ms after round-2 entry. Voter 2 added
+the share at least 2838.0, 2829.8 and 2861.8 ms before its deadline,
+respectively. These are observations from the three runs.
+
+Voter 3 counted the repeated proposal from voter 2 as one report and
+caught up on the distinct report from voter 1. All three active voters
+decided slot 1 from fresh round-2 votes. Voter 0 verified the relay
+without voting. All four stores agreed byte for byte, and the Rust
+checker verified all eight certificate files. The two certificates
+contained exactly the six round-2 ballots recorded by voters 1, 2 and 3.
+
+The controller selected the order of delivery. This exercise covers
+that schedule on loopback. Independent hosts, funded admission under
+this schedule and general progress remain open.
 
 ## Follow-up on December 22, 2026
 

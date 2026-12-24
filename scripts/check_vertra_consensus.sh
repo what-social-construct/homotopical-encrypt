@@ -180,6 +180,7 @@ if [ "$entry" != check.py ]; then
     python3 -B ../runtime/vertra-consensus/test_rotation.py
     python3 -B ../runtime/vertra-consensus/test_handoff.py
     python3 -B ../runtime/vertra-consensus/test_precommit.py
+    python3 -B ../runtime/vertra-consensus/test_precommit_transport.py
     python3 -B ../runtime/vertra-consensus/test_reservation_gate.py
     python3 -B ../runtime/vertra-validator/test_series.py
     python3 -B ../runtime/vertra-consensus/test_piece_run.py

@@ -30,25 +30,28 @@ class Precommit(PrecommitLinks, PeerHarness):
     def guard(self, i):
         return self.root / f"guard-{i}"
 
-    def setup_links(self):
+    def setup_links(self, participants=peer.PEERS):
         self.bind_peers(self.root, PIN.hex(), homes=[self.root / f"v{i}" for i in peer.PEERS])
         self.setup_gates([s.getsockname() for s in self.sockets], self.output / "frames",
                          self.addCleanup, "endpoints.json")
-        for i, home in enumerate(self.home):
-            keys("series-timeout", home / "node", self.guard(i), 2, 0)
+        for i in participants:
+            keys("series-timeout", self.home[i] / "node", self.guard(i), 2, 0)
 
     def launch(self, i):
         self.start(i, [0]*4, slot=1, timeout=120, gather_ms=0, trace_precommits=True)
         self.wait([i], "send", 1)
 
-    def until(self, i, event, **fields):
+    def until(self, i, event, *, count=1, **fields):
         deadline = monotonic() + 20
         while monotonic() < deadline:
             self.check_running()
+            seen = 0
             for e in self.events(i):
                 if (e["event"] == event and e["pid"] == self.current_pid(i) and
                         all(e.get(k) == v for k, v in fields.items())):
-                    return e
+                    seen += 1
+                    if seen == count:
+                        return e
             sleep(0.01)
         self.fail(f"missing {event} at {i}: {fields}\n{self.diagnostic(i)}")
 
@@ -116,7 +119,7 @@ class Precommit(PrecommitLinks, PeerHarness):
         self.assertEqual(self.snapshot(), before)
         return before
 
-    def interrupt(self):
+    def stop_after_one_delivery(self):
         first = self.deliver(3, 1, "precommit-3")
         self.assertEqual((first["before"], first["after"]), ([1], [1, 3]))
         self.assertFalse(any(e["event"] == "precommit_support" for e in self.events(2)))
@@ -127,9 +130,12 @@ class Precommit(PrecommitLinks, PeerHarness):
         archived = self.home[3] / "interrupted.jsonl"
         self.trace(3).rename(archived)
         store(self.output / "interrupted.jsonl", archived.read_bytes(), immutable=True)
-        before = self.check_lock()
+        return original.pid, first, self.check_lock()
+
+    def interrupt(self):
+        original_pid, first, before = self.stop_after_one_delivery()
         self.launch(3)
-        self.assertNotEqual(original.pid, self.current_pid(3))
+        self.assertNotEqual(original_pid, self.current_pid(3))
         self.assertEqual(self.snapshot(), before)
         self.assertFalse((self.home[3] / "node/valid-2.qc").exists())
         repeat = self.deliver(3, 1, "retry")
@@ -139,7 +145,7 @@ class Precommit(PrecommitLinks, PeerHarness):
         self.assertEqual({e["ballot_digest"] for e in (first, repeat, fresh)}, {first["ballot_digest"]})
         self.assertFalse(any(self.decision(i).exists() for i in peer.PEERS))
         self.assertEqual(self.snapshot(), before)
-        record = dict(interrupted_pid=original.pid, resumed_pid=self.current_pid(3), signal=int(signal.SIGKILL),
+        record = dict(interrupted_pid=original_pid, resumed_pid=self.current_pid(3), signal=int(signal.SIGKILL),
                       cursor=self.status(), cache_removed=True, unchanged_reservation=True,
                       conflict_refused=True, missing_lock_refused=True, corrupt_lock_refused=True)
         store(self.output / "restart.json", json.dumps(record).encode(), immutable=True)

@@ -76,7 +76,8 @@ class PeerHarness(unittest.TestCase):
         staged.write_text(json.dumps(ids))
         staged.replace(path)
 
-    def start(self, i, delays=None, *, slot=2, timeout=5, gather_ms=None, trace_precommits=False):
+    def start(self, i, delays=None, *, slot=2, timeout=5, gather_ms=None,
+              trace_precommits=False, trace_retries=False):
         self.assertNotIn(i, self.running)
         home, sock = self.home[i], self.sockets[i]
         cmd = [sys.executable, "-B", HERE / "peer.py", home / "node", self.guard(i),
@@ -84,6 +85,8 @@ class PeerHarness(unittest.TestCase):
                "--events", self.trace(i), "--slot", str(slot)]
         if trace_precommits:
             cmd.append("--trace-precommits")
+        if trace_retries:
+            cmd.append("--trace-retries")
         if delays is None:
             cmd += ["--timeout", "1.25"]
         else:

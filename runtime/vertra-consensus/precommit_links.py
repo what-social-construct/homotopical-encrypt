@@ -1,4 +1,4 @@
-"""Directed TCP gates shared by the two loopback precommit exercises."""
+"""Directed TCP gates shared by the loopback precommit exercises."""
 
 import json
 import socket
@@ -35,7 +35,11 @@ class PrecommitLinks:
         phases = ["propose"] if sender == 1 and phase != "decide" else []
         phases += {"prevote": ["prevote"], "precommit": ["valid", "prevote", "precommit"],
                    "retry": ["valid", "precommit"], "decide": ["decide"]}[phase]
-        sent = self.until(sender, "send", peer=recipient, phases=phases)
+        self.held[key] = self.capture_frame(sender, recipient, phases=phases)
+
+    def capture_frame(self, sender, recipient, **fields):
+        """Read a real packet matching the sender's recorded update on this link."""
+        sent = self.until(sender, "send", peer=recipient, **fields)
         # Earlier snapshots and retries can still be queued at the gate.
         # Forward one exact packet from this directed link, never a rebuilt one.
         for _ in range(128):
@@ -55,9 +59,15 @@ class PrecommitLinks:
                 # admission. Discard it even if some bytes reached the gate.
                 continue
             if peer.digest(data).hex() == sent["frame"]:
-                self.held[key] = data
-                return
+                return data
         self.fail("could not isolate signed snapshot")
+
+    def forward_frame(self, recipient, data):
+        """TCP closure orders the writes. The caller checks the receiver's own trace."""
+        with socket.create_connection(self.address[recipient], timeout=5) as target:
+            target.sendall(len(data).to_bytes(4, "big") + data)
+            target.shutdown(socket.SHUT_WR)
+            self.assertEqual(target.recv(1), b"")
 
     def deliver(self, sender, recipient, name):
         key = sender, recipient, name
@@ -66,10 +76,7 @@ class PrecommitLinks:
         data = self.held.pop(key)
         frame = peer.digest(data).hex()
         store(self.frames / name, data, immutable=True)
-        with socket.create_connection(self.address[recipient], timeout=5) as target:
-            target.sendall(len(data).to_bytes(4, "big") + data)
-            target.shutdown(socket.SHUT_WR)
-            self.assertEqual(target.recv(1), b"")
+        self.forward_frame(recipient, data)
         self.until(recipient, "accept", peer=sender, frame=frame)
         if name == "retry" or name.startswith("precommit-"):
             return self.until(recipient, "precommit_support", peer=sender, frame=frame)
