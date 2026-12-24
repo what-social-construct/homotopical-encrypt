@@ -10,6 +10,20 @@ protocol claims. Archived code supplies migration evidence only.
 
 ## Follow-up on December 23, 2026
 
+### Isolated restart after the staggered decision
+
+The [loopback exercise](../runtime/vertra-consensus/README.md#isolated-restart-after-the-staggered-decision)
+stopped every peer, closed the forwarding gates and blocked each peer
+link. Four new processes ran one at a time. Each reopened the saved
+height-2 decision for round 2, slot 1 and served an empty connection.
+The complete restart logs contained only `context` and `reopen`.
+
+The Rust signer still reported voter 0 as idle. Voters 1, 2 and 3 kept
+their round-2 precommits and locks. The decision files, signer states
+and guards retained their contents, inodes and modification times after
+each restart. The original public report still replayed byte for byte.
+The restart checks rely on the live controller and local files.
+
 ### Offline replay of the staggered recovery
 
 The [offline checker](../runtime/vertra-consensus/README.md#offline-replay-of-the-staggered-recovery)

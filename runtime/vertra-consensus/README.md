@@ -659,6 +659,21 @@ relay. The test matches each certificate share to its round-2 ballot
 event and verifies both certificates in all four stores with the Rust
 checker. The regression removes its temporary homes and traces.
 
+#### Isolated restart after the staggered decision
+
+Both the regression and `--precommit --staggered` stop all four peers,
+close the controller's TCP gates and block every peer link. The
+[controller](staggered.py) restarts one peer at a time from its original
+home. After the peer reports `reopen`, an empty loopback connection
+checks that its listener is running. The probe sends no protocol bytes.
+
+Each new process must record exactly `context` and `reopen` for height 2,
+round 2, slot 1. The Rust signer still reports an idle voter 0 and
+round-2 precommit locks on slot 1 at voters 1, 2 and 3. After each exit
+the controller checks the saved certificates, signer state and guards
+for changed contents, replacement or rewrites. These are live checks.
+The temporary restart logs stay separate from the five public logs below.
+
 #### Offline replay of the staggered recovery
 
 Use a fresh output directory to keep the [controller's](staggered.py)

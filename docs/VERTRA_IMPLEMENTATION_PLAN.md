@@ -189,9 +189,15 @@ reproduced the report after all peers stopped. The checker verified the
 round-1 lock, both decisions and 12 signed frames against a separately
 retained roster digest. It checked each receiver's deadline locally.
 
-**Next local check.** Restart all four peers from their saved decisions
-with the links closed. Require each to reopen round 2, slot 1 with
-identical certificate bytes, no new ballots and unchanged signer guards.
+**Isolated restart.** The [loopback controller](../runtime/vertra-consensus/README.md#isolated-restart-after-the-staggered-decision)
+restarted the four peers one at a time with all peer links closed.
+Each reopened round 2, slot 1 without voting. The certificate files,
+signer states and guards stayed unchanged.
+
+**Next local check.** Give one isolated voter the valid round-1 prevotes
+alongside the round-2 precommits in its temporary decision directory.
+Require startup to refuse the mixed pair before reopening or voting.
+Restore the matching prevotes and check recovery with the same guard.
 
 **Separate-host exercise.** When distinct test machines are available,
 use the same procedure with independently preserved guards. Compare the
@@ -204,7 +210,7 @@ The local test deliberately reports a shared storage device.
 |---|---|---|
 | Funding and authorization | The [owner profile](../lean/Protocol/Transfer/Owned/BoundedProof.lean) binds the chain, catalog, credentials, verifier key and ordered parent history. An anchored proof survives a ballot change at that parent. | Replace the public witnesses, local setup and teaching key with enrollment, approved setup and private provisioning. |
 | Validators | The [registry](../lean/Protocol/Consensus/LocalValidator.lean) checks possession and pins the source for routed admission. The weighted example uses 2, 2, 1, 1. Four unit-weight [stations](../runtime/vertra-consensus/station.py) check the issuer, reading, both spends, height and expiry before voting. | Calibrate a real source and document how its readings are obtained. Compare unavailable and reordered inputs across hosts. |
-| Consensus | The [signer](../runtime/hcp-relay-keys/src/round/series.rs) retains its step and lock. [Peers](../runtime/vertra-consensus/peer.py) retain justifications across a switch. Lean checks [prefix agreement](../lean/Protocol/Consensus/CertifiedPrefix.lean), [one missed turn](../lean/Protocol/Consensus/RoundEntry.lean) and [one](../lean/Protocol/Consensus/RoundHeal.lean) or [two](../lean/Protocol/Consensus/RoundStair.lean) jumps under explicit restart schedules. [H201](../lean/Protocol/Transfer/Owned/Precommit.lean) links a checked retry to the funded successor. | Reopen the staggered decision at all four peers with links closed and check that no one votes again. |
+| Consensus | The [signer](../runtime/hcp-relay-keys/src/round/series.rs) retains its step and lock. [Peers](../runtime/vertra-consensus/peer.py) retain justifications across a switch. Lean checks [prefix agreement](../lean/Protocol/Consensus/CertifiedPrefix.lean), [one missed turn](../lean/Protocol/Consensus/RoundEntry.lean) and [one](../lean/Protocol/Consensus/RoundHeal.lean) or [two](../lean/Protocol/Consensus/RoundStair.lean) jumps under explicit restart schedules. [H201](../lean/Protocol/Transfer/Owned/Precommit.lean) links a checked retry to the funded successor. | Check that an isolated process refuses a mixed-round decision on disk and reopens after the original pair returns. |
 | Delivery and replay | A [signed submission](../runtime/vertra-consensus/dispatch.py) binds the parent, committee, two pinned relay paths, retry limit, recipient, validity interval and four object digests. The [replica](../lean/Protocol/Storage/PublicStack/ValidatorChain.lean) verifies the reading, owner proof, successor and both quorums at each height. A [checked extension](../runtime/vertra-consensus/continuation.py) can reuse local evidence and resolve a lost publication reply. A [piece reader](../runtime/vertra-consensus/pieces.py) resumes a multi-height extension. | Repeat the funded installer and reader checks on separate hosts when available. |
 
 The [fixture chain](../lean/Protocol/Storage/PublicStack/LocalChain.md)
@@ -676,7 +682,7 @@ the spent set. Only a checked commit or verified prefix extension can do so.
 | Workstream | Next implementation and completion test |
 |---|---|
 | Validators | Document the physical origin and calibration of signed measurements. Compare receipts and state roots across hosts with delayed and reordered submissions. |
-| Consensus | Restart all four peers after the staggered TCP decision. Check the same round-2 certificates, unchanged guards and no new ballots while isolated. |
+| Consensus | Check the mixed-round refusal in a fresh isolated process, then restore the original pair and verify recovery without a new ballot or guard change. |
 | Network | Repeat controller recovery, relay delivery and mirror loss on separate hosts with independent guards. |
 | ZK | The [bounded Groth16 owner profile](../runtime/vertra-zk/README.md) binds the 1×1 native V2 witness to the registered credential, operator commitment, ciphertext and exact signing input. The development transfer checks its public zero-opening payload separately. Next, extend to the selected private payload relation, verify setup approval and prove the backend and release-simulation premises for the chosen public view. [Native relation](../lean/Protocol/Transfer/PathSignature/NativeCommitted.lean) · [Release simulation](../lean/Protocol/Transfer/PathSignature/NativeCommittedRelease/Simulation.lean) |
 | Sheaf onion | Each relay authenticates its two adjacent handoffs and checks the edge capability, allowed operation, expiry and epoch. Extend the unchanged-byte path theorem to the transformations of the selected private packet format. Evaluate a reviewed packet construction, authenticated per-hop key establishment and padding against a named observer and collusion model. Keep full routes off the settlement ledger and private Hodge transport tokens at authorized endpoints. Test wrong hop, expiry, retry, route substitution, and the bytes, timing and size visible at each hop. The working signed relay currently receives the route file. [Handoff model](../lean/Protocol/Routing/Handoff.lean) · [Local relay](../lean/Protocol/Routing/LocalRelay.lean) · [Scherer, Weis and Strufe on the adapted Sphinx packet](https://publikationen.bibliothek.kit.edu/en/1000172321) |
