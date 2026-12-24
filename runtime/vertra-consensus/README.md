@@ -667,12 +667,25 @@ close the controller's TCP gates and block every peer link. The
 home. After the peer reports `reopen`, an empty loopback connection
 checks that its listener is running. The probe sends no protocol bytes.
 
-Each new process must record exactly `context` and `reopen` for height 2,
+Each successful restart must record only `context` and `reopen` for height 2,
 round 2, slot 1. The Rust signer still reports an idle voter 0 and
 round-2 precommit locks on slot 1 at voters 1, 2 and 3. After each exit
 the controller checks the saved certificates, signer state and guards
 for changed contents, replacement or rewrites. These are live checks.
 The temporary restart logs stay separate from the five public logs below.
+
+#### Mixed rounds on isolated restart
+
+Before voter 3 reopens, the controller puts a temporary decision directory
+in place. It pairs that voter's retained round-1 prevotes with the round-2
+precommits for the same height and slot. The Rust checker verifies each
+certificate in its own round. A fresh peer must fail in `check_qc` before
+writing any startup event. A timeout or an unrelated startup failure
+fails the test.
+
+The controller checks the signer, guard and temporary files after refusal,
+then restores the original directory and checks the saved files again.
+Voter 3 must now pass the same isolated restart check as the other voters.
 
 #### Offline replay of the staggered recovery
 

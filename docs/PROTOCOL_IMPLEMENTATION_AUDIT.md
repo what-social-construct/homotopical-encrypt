@@ -10,11 +10,24 @@ protocol claims. Archived code supplies migration evidence only.
 
 ## Follow-up on December 23, 2026
 
+### Mixed rounds on isolated restart
+
+In two [loopback runs](../runtime/vertra-consensus/README.md#mixed-rounds-on-isolated-restart)
+with fresh signers, voter 3 retained its round-2 lock while a new process
+read a temporary decision for height 2, slot 1. The Rust checker verified
+the round-1 prevotes and round-2 precommits separately. The peer rejected
+the pair during certificate validation before emitting a startup event.
+
+The refusal left the signer state, guard and temporary decision unchanged.
+After the controller restored the original directory, a fresh process
+reopened round 2, slot 1 without voting. This check uses the live controller.
+The public replay still covers the original five process logs.
+
 ### Isolated restart after the staggered decision
 
 The [loopback exercise](../runtime/vertra-consensus/README.md#isolated-restart-after-the-staggered-decision)
 stopped every peer, closed the forwarding gates and blocked each peer
-link. Four new processes ran one at a time. Each reopened the saved
+link. The four successful restarts ran one at a time. Each reopened the saved
 height-2 decision for round 2, slot 1 and served an empty connection.
 The complete restart logs contained only `context` and `reopen`.
 
