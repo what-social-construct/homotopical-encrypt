@@ -4,6 +4,8 @@ import json
 import os
 from pathlib import Path
 import socket
+import subprocess
+import sys
 from time import monotonic, sleep
 
 from dispatch import store
@@ -13,6 +15,7 @@ from precommit_report import shares
 from resend_trace import parse_log
 from stale import _files, _workspace
 from synthetic import keys
+from test_cluster import HERE
 
 
 TIMEOUT = 7
@@ -135,6 +138,43 @@ class StaggeredPrecommit(Precommit):
                 sleep(0.01)
         self.fail(f"reopened voter {i} never listened")
 
+    def refuse_mixed_decision(self):
+        """Give the locked voter two genuine certificates from different rounds."""
+        home, guard = self.home[3], self.guard(3)
+        node, decision = home / "node", self.decision(3)
+        mixed, intact = self.root / "mixed-decision", self.root / "intact-decision"
+        mixed.mkdir()
+        for name in ("slot", "precommit.qc"):
+            (mixed / name).write_bytes((decision / name).read_bytes())
+        (mixed / "prevote.qc").write_bytes((node / "lock-2-1-1.qc").read_bytes())
+        for turn, phase in ((1, "prevote"), (2, "precommit")):
+            keys("series-check", node / "roster", self.pin, 2, turn, phase,
+                 node / "candidate-1.target", mixed / f"{phase}.qc")
+
+        # Swap whole directories while stopped so the original files and
+        # directory retain their identities and timestamps for the next start.
+        status = self.status(3)
+        log = home / "refused-mixed.jsonl"
+        decision.rename(intact)
+        try:
+            mixed.rename(decision)
+            before = _files(self.root)
+            child = subprocess.run([sys.executable, "-B", HERE / "peer.py", node, guard,
+                                    home / "registry", self.pin, "3", "2", home / "endpoints.json",
+                                    "--timeout", str(TIMEOUT), "--gather-ms", "0", "--measure",
+                                    "--events", log], capture_output=True, timeout=15)
+            self.assertEqual(child.returncode, 1, child.stderr)
+            self.assertIn(b"in check_qc", child.stderr)
+            self.assertIn(b"InvalidMessage: invalid peer message", child.stderr)
+            self.assertFalse(log.exists())
+            self.assertEqual(self.status(3), status)
+            self.assertEqual(_files(self.root), before)
+        finally:
+            if decision.exists():
+                decision.rename(mixed)
+            intact.rename(decision)
+        print("Voter 3 refused the mixed-round decision before recording any startup event.", flush=True)
+
     def reopen_isolated(self):
         self.assertFalse(self.running)
         for gate in self.links.values():
@@ -145,6 +185,9 @@ class StaggeredPrecommit(Precommit):
         before = _files(self.root)
         self.reopening = True
         for i in peer.PEERS:
+            if i == 3:
+                self.refuse_mixed_decision()
+                self.assertEqual(_files(self.root), before)
             # Start only this voter, using the same guarded home and decision.
             self.start(i, [0] * 4, slot=1, timeout=TIMEOUT, gather_ms=0 if i else 6000)
             self.assertNotEqual(self.current_pid(i), original[i]["pid"])
