@@ -329,6 +329,29 @@ class PeerTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((one.offer[0], one.offer[1][64:]), (1, prevotes))
         self.assertEqual(one.votes, [{2: two.votes[0][2]}, {}])
 
+    async def test_stale_precommit_trace_is_local_and_bounded(self):
+        one, _, three, prevotes = self.partial_precommit_delivery()
+        one.advance(2)
+        _, retry = self.recovered_precommit(three, prevotes)
+        self.args[1].trace_retries = True
+        for remote, expected in ((False, 16), (True, 0)):
+            self.args[1].allow_remote = remote
+            receiver = self.open_peer(1)
+            start = len(self.events(1))
+            with self.assertRaises(peer.InvalidMessage):
+                receiver.receive(retry[:-1] + bytes([retry[-1] ^ 1]), set())
+            self.assertEqual(len(self.events(1)), start)
+            for _ in range(17):
+                receiver.receive(retry, set())
+            rows = self.events(1)[start:]
+            self.assertEqual([e["event"] for e in rows], ["stale_precommit"] * expected)
+            for e in rows:
+                self.assertEqual((e["peer"], e["reported_round"], e["round"]), (3, 1, 2))
+                self.assertEqual((e["frame"], e["voters"]), (peer.digest(retry).hex(), []))
+            self.assertEqual(receiver.votes, [{}, {}])
+            self.assertEqual((receiver.early, receiver.progress), ({}, {}))
+            self.assertIsNone(receiver.decision)
+
     def staggered_retry(self):
         one, two, three, prevotes = self.partial_precommit_delivery()
         self.assertLess(one.deadline, two.deadline)

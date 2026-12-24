@@ -726,6 +726,14 @@ class Peer:
             self.finish(r, slot, pair[:QC_SIZE], pair[QC_SIZE:], via="relay")
             return
         if r < self.round:
+            # Only the combined loopback traces sample this discard. A TCP
+            # close alone cannot tell the controller when we handled a retry.
+            if self.samples_left and self.trace_precommits and PRECOMMIT in changes:
+                self.samples_left -= 1
+                slot, share = changes[PRECOMMIT]
+                self.event("stale_precommit", peer=sender, reported_round=r, slot=slot,
+                           frame=digest(data).hex(), ballot_digest=digest(share).hex(),
+                           voters=sorted(i for i, (s, _) in self.votes[1].items() if s == slot))
             return
         if PRECOMMIT in changes:
             require(VALID in changes and changes[VALID][0] == changes[PRECOMMIT][0]
@@ -969,7 +977,8 @@ def cli(*, reservation_fd=None, test_dir=None, after_one=False, staged_precommit
                         help="permit explicitly provisioned non-loopback IPv4 addresses")
     parser.add_argument("--events", type=Path, help="bounded JSONL timings for this peer and height")
     parser.add_argument("--measure", action="store_true", help="record authenticated frame timings in --events")
-    parser.add_argument("--trace-retries", action="store_true", help="sample rejected scopes and repeated reports on measured loopback links")
+    parser.add_argument("--trace-retries", action="store_true",
+                        help="sample loopback retries and, with --trace-precommits, stale precommits")
     parser.add_argument("--delay-ms", type=Path, help="test only: JSON array of four outbound delays in ms, enables measurement")
     parser.add_argument("--trace-precommits", action="store_true",
                         help="record distinct precommit support on measured loopback links")
