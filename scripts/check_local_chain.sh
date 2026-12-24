@@ -264,7 +264,10 @@ print(sha256(duplicate_index).hexdigest())
 PY
 )
 reject_sync "$first" "$scratch/replay.bucket" "$replay_pin" > "$scratch/replay.log" 2>&1
-grep -F "Ordered transfer replay failed." "$scratch/replay.log"
+if ! grep -F "Archived transfer failed ciphertext profile or ordered replay checks." "$scratch/replay.log"; then
+  cat "$scratch/replay.log" >&2
+  exit 1
+fi
 
 delivered="$scratch/delivered.bucket"
 test "$(chain sync-bucket "$replica" "$first" "$delivered" "$second")" = "$second"
