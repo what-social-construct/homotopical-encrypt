@@ -20,13 +20,16 @@ LINK = ("send", "accept")
 
 
 def _load(path, i, committee, start):
-    raw = read(path, MAX_LOG)
+    return parse_log(read(path, MAX_LOG), i, committee, start, max_round=1)
+
+
+def parse_log(raw, i, committee, start, *, max_round):
     check(raw.endswith(b"\n"), "incomplete peer trace")
     rows = []
     for line in raw.splitlines():
         check(len(line) < MAX_EVENT, "oversized event")
         row = decode(line)
-        check(number(row["id"]) == i and number(row["height"]) == 2 and number(row["round"]) <= 1,
+        check(number(row["id"]) == i and number(row["height"]) == 2 and number(row["round"]) <= max_round,
               "wrong validator, height or round")
         pid, now, elapsed = (number(row[k]) for k in ("pid", "monotonic_ns", "elapsed_ns"))
         if not rows:

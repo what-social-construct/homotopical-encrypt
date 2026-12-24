@@ -31,27 +31,37 @@ def sha(data):
     return sha256(data).hexdigest()
 
 
-def certificates(root, work, roster, committee, first, second):
-    """Check both signed pairs against their admitted targets."""
+def decision_evidence(root, work, roster, committee, first, second, second_round):
+    """Check both signed pairs and the interrupted voter's round-one lock."""
     public = work / "roster"
     public.write_bytes(roster)
-    pair = {}
-    for height, turn, chosen, voters in ((1, 6, first, (0, 1, 2)), (2, 1, second, ACTIVE)):
-        candidate = work / "target"
+
+    def verify(name, height, turn, phase, chosen, voters):
+        raw = regular(root / name, peer.QC_SIZE)
+        check(tuple(raw[-195::65]) == voters, "wrong certificate support")
+        candidate, path = work / "target", work / name
         candidate.write_bytes(chosen)
+        path.write_bytes(raw)
+        result = subprocess.run([os.environ.get("VERTRA_KEYS", "hcp-relay-keys"), "series-check",
+                                 public, committee, str(height), str(turn), phase, candidate, path],
+                                capture_output=True, timeout=10)
+        check(result.returncode == 0, f"invalid {name}")
+        return raw
+
+    pair = {}
+    for height, turn, chosen, voters in ((1, 6, first, (0, 1, 2)), (2, second_round, second, ACTIVE)):
         for phase in peer.PHASES:
-            name = f"{height}-{phase}.qc"
-            raw = regular(root / name, peer.QC_SIZE)
-            check(tuple(raw[-195::65]) == voters, "wrong certificate support")
-            path = work / name
-            path.write_bytes(raw)
-            result = subprocess.run([os.environ.get("VERTRA_KEYS", "hcp-relay-keys"), "series-check",
-                                     public, committee, str(height), str(turn), phase, candidate, path],
-                                    capture_output=True, timeout=10)
-            check(result.returncode == 0, f"invalid {name}")
-            pair[height, phase] = raw
-    check(regular(root / "lock.qc", peer.QC_SIZE) == pair[2, "prevote"],
-          "lock differs from the checked prevote certificate")
+            pair[height, phase] = verify(f"{height}-{phase}.qc", height, turn, phase, chosen, voters)
+    if second_round == 1:
+        lock = regular(root / "lock.qc", peer.QC_SIZE)
+        check(lock == pair[2, "prevote"], "lock differs from the checked prevote certificate")
+    else:
+        lock = verify("lock.qc", 2, 1, "prevote", second, ACTIVE)
+    return pair, lock
+
+
+def certificates(root, work, roster, committee, first, second):
+    pair, _ = decision_evidence(root, work, roster, committee, first, second, 1)
     return pair
 
 
@@ -60,41 +70,53 @@ def shares(qc):
     return {i: records[j*65:(j+1)*65] for j, i in enumerate(ACTIVE)}
 
 
-def signed_frames(root, work, roster, scope, pv, pc, chosen):
-    """Rebuild expected bodies from verified quorum shares, then verify outer signatures."""
-    folder = root / "frames"
-    check(folder.is_dir() and not folder.is_symlink(), "expected a real frame directory")
-    frames = {}
-    prevotes, precommits = shares(pv), shares(pc)
-    key = work / "sender.pub"
+class FrameCheck:
+    """Rebuild exact slot-one bodies and check each signature with the pinned sender key."""
 
-    def record(tag, value):
-        return struct.pack(">BBH", tag, 1, len(value)) + value
+    def __init__(self, root, work, roster, scope):
+        self.folder = root / "frames"
+        check(self.folder.is_dir() and not self.folder.is_symlink(), "expected a real frame directory")
+        self.key, self.roster, self.scope = work / "sender.pub", roster, scope
+        self.frames = {}
 
-    def verify(name, sender, parts):
-        raw = regular(folder / name)
-        body = scope + bytes([sender]) + peer.u64(1) + b"".join(record(*part) for part in parts)
+    def verify(self, sender, body, signature):
+        self.key.write_bytes(self.roster[32*sender:32*(sender+1)])
+        crypt("verify", self.key, body, signature)
+
+    def proposal(self, name, turn, chosen, proof=b""):
+        offer = regular(self.folder / name)
+        start = len(self.scope) + 9 + 4
+        signature = offer[start:start+64]
+        sender = turn % 4
+        body = peer.PROPOSAL + peer.u64(turn) + bytes([sender]) + peer.digest(chosen) + peer.digest(proof)
+        self.verify(sender, body, signature)
+        return peer.PROPOSE, signature + proof
+
+    def frame(self, name, sender, turn, parts):
+        raw = regular(self.folder / name)
+        body = self.scope + bytes([sender]) + peer.u64(turn) + b"".join(
+            struct.pack(">BBH", tag, 1, len(value)) + value for tag, value in parts)
         check(raw[:-64] == body, "signed frame disagrees with its certificates")
-        key.write_bytes(roster[32*sender:32*(sender+1)])
-        crypt("verify", key, body, raw[-64:])
-        frames[name] = (sender, sha(raw), [peer.RECORD_NAMES[tag] for tag, _ in parts])
+        self.verify(sender, body, raw[-64:])
+        self.frames[name] = (sender, sha(raw), [peer.RECORD_NAMES[tag] for tag, _ in parts])
 
-    # Only the proposer includes this detached proposal signature.
-    offer = regular(folder / "prevote-1")
-    start = len(scope) + 9 + 4
-    signature = offer[start:start+64]
-    key.write_bytes(roster[32:64])
-    proposal = peer.PROPOSAL + peer.u64(1) + b"\x01" + peer.digest(chosen) + peer.digest(b"")
-    crypt("verify", key, proposal, signature)
+    def finish(self):
+        check({f.name for f in self.folder.iterdir()} == set(self.frames), "unexpected frame set")
+        return self.frames
+
+
+def signed_frames(root, work, roster, scope, pv, pc, chosen):
+    frames = FrameCheck(root, work, roster, scope)
+    prevotes, precommits = shares(pv), shares(pc)
+    proposal = frames.proposal("prevote-1", 1, chosen)
     for i in ACTIVE:
-        lead = [(peer.PROPOSE, signature)] if i == 1 else []
+        lead = [proposal] if i == 1 else []
         vote = (peer.PREVOTE, prevotes[i])
-        verify(f"prevote-{i}", i, lead + [vote])
-        verify(f"precommit-{i}", i, lead + [(peer.VALID, pv), vote, (peer.PRECOMMIT, precommits[i])])
-    verify("retry", 3, [(peer.VALID, pv), (peer.PRECOMMIT, precommits[3])])
-    verify("decide", 1, [(peer.DECIDE, pv + pc)])
-    check({f.name for f in folder.iterdir()} == set(frames), "unexpected frame set")
-    return frames
+        frames.frame(f"prevote-{i}", i, 1, lead + [vote])
+        frames.frame(f"precommit-{i}", i, 1, lead + [(peer.VALID, pv), vote, (peer.PRECOMMIT, precommits[i])])
+    frames.frame("retry", 3, 1, [(peer.VALID, pv), (peer.PRECOMMIT, precommits[3])])
+    frames.frame("decide", 1, 1, [(peer.DECIDE, pv + pc)])
+    return frames.finish()
 
 
 def fields(row, **expected):
@@ -238,12 +260,17 @@ def trace(root, scope, frames, pv, pc, *, station_committee=None):
                 duplicate_at=1, first_receipt_at=2, active=list(ACTIVE), late=0, **timers)
 
 
-def analyze(root, roster_sha256):
+def synthetic_scope(root, roster_sha256):
     check(root.is_dir() and not root.is_symlink(), "expected an observation directory")
     roster = regular(root / "roster", 128)
     check(peer.digest(roster) == digest(roster_sha256), "roster approval mismatch")
     check(len({roster[n:n+32] for n in range(0, 128, 32)}) == 4, "repeated roster key")
     scope = peer.proposal_scope(PIN.hex(), 2, roster, {k: successor(k) for k in (1, 2)})
+    return roster, scope
+
+
+def analyze(root, roster_sha256):
+    roster, scope = synthetic_scope(root, roster_sha256)
     with TemporaryDirectory() as directory:
         work = Path(directory)
         pair = certificates(root, work, roster, PIN.hex(), target(PIN, 2), successor(1))
