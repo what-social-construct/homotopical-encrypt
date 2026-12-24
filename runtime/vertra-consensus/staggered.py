@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+from shutil import copytree
 import socket
 import subprocess
 import sys
@@ -152,6 +153,15 @@ class StaggeredPrecommit(Precommit):
         self.require_refusal(3, mixed, b"invalid peer message")
         print("Voter 3 refused the mixed-round decision before recording any startup event.", flush=True)
 
+    def require_qc_refusal(self, node, phase, slot, proof, reason):
+        # The peer reports one error for every nonzero verifier exit.
+        # Check the precise reason with the same Rust helper and certificate.
+        result = subprocess.run([os.environ["VERTRA_KEYS"], "series-check", node / "roster",
+                                 self.pin, "2", "2", phase, node / f"candidate-{slot}.target", proof],
+                                capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(result.stderr.strip(), b"hcp-relay-keys: " + reason)
+
     def refuse_wrong_phase(self):
         """Keep the height, round, slot and signers fixed. Only the phase is wrong."""
         node, decision = self.home[2] / "node", self.decision(2)
@@ -162,18 +172,25 @@ class StaggeredPrecommit(Precommit):
         for phase in peer.PHASES:
             (staged / f"{phase}.qc").write_bytes(prevotes)
 
-        # Check the exact same file twice. The peer reports a broader error
-        # for every nonzero exit from its certificate verifier.
         proof = staged / "precommit.qc"
-        target = node / "candidate-1.target"
-        check = ["series-check", node / "roster", self.pin, "2", "2"]
-        keys(*check, "prevote", target, proof)
-        result = subprocess.run([os.environ["VERTRA_KEYS"], *check, "precommit", target, proof],
-                                capture_output=True, timeout=10)
-        self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertEqual(result.stderr.strip(), b"hcp-relay-keys: QC round or phase mismatch")
+        keys("series-check", node / "roster", self.pin, 2, 2, "prevote", node / "candidate-1.target", proof)
+        self.require_qc_refusal(node, "precommit", 1, proof, b"QC round or phase mismatch")
         self.require_refusal(2, staged, b"signature or quorum verification failed")
         print("Voter 2 refused round-2 prevotes in place of precommits before any startup event.", flush=True)
+
+    def refuse_wrong_slot(self):
+        """Change only the saved slot. Both certificates still belong to candidate 1."""
+        node, decision = self.home[1] / "node", self.decision(1)
+        staged = copytree(decision, self.root / "wrong-slot")
+        self.assertEqual((staged / "slot").read_bytes(), b"1")
+        (staged / "slot").write_bytes(b"2")
+        for phase in peer.PHASES:
+            proof = staged / f"{phase}.qc"
+            self.assertEqual(proof.read_bytes(), (decision / proof.name).read_bytes())
+            keys("series-check", node / "roster", self.pin, 2, 2, phase, node / "candidate-1.target", proof)
+            self.require_qc_refusal(node, phase, 2, proof, b"invalid QC signature")
+        self.require_refusal(1, staged, b"signature or quorum verification failed")
+        print("Voter 1 refused the intact slot-1 certificates under slot 2 before any startup event.", flush=True)
 
     def require_refusal(self, i, staged, reason):
         # Swap whole directories while stopped so the original files and
@@ -212,7 +229,9 @@ class StaggeredPrecommit(Precommit):
         before = _files(self.root)
         self.reopening = True
         for i in peer.PEERS:
-            if i == 2:
+            if i == 1:
+                self.refuse_wrong_slot()
+            elif i == 2:
                 self.refuse_wrong_phase()
             elif i == 3:
                 self.refuse_mixed_decision()

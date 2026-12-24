@@ -674,6 +674,20 @@ the controller checks the saved certificates, signer state and guards
 for changed contents, replacement or rewrites. These are live checks.
 The temporary restart logs stay separate from the five public logs below.
 
+#### Wrong slot on isolated restart
+
+Before voter 1 reopens, the controller copies `decision-2` and changes
+only the copy's `slot` file from `1` to `2`. It compares both round-2
+certificates byte for byte with the originals. The Rust checker must
+accept each certificate for candidate 1 and reject the same bytes for
+candidate 2 with `invalid QC signature`.
+
+The isolated peer stops at the first failed certificate check, before
+writing a startup event. The controller restores the original directory
+and requires voter 1 to reopen slot 1 without voting or changing its
+guard. The public replay bundle omits the local `slot` file and restart
+logs, so only the live controller checks this refusal.
+
 #### Wrong phase on isolated restart
 
 Before voter 2 reopens, the controller copies the round-2 prevote

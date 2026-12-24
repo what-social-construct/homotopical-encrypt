@@ -10,6 +10,20 @@ protocol claims. Archived code supplies migration evidence only.
 
 ## Follow-up on December 23, 2026
 
+### Wrong slot on isolated restart
+
+In two [loopback runs](../runtime/vertra-consensus/README.md#wrong-slot-on-isolated-restart)
+with fresh signers and synthetic targets, the controller changed only
+the saved slot from 1 to 2 in a copy of voter 1's height-2 decision.
+Both round-2 certificates matched the originals byte for byte. The Rust
+checker verified each for candidate 1 and rejected each for candidate 2.
+
+Voter 1 refused the decision before recording any startup event and
+reopened round 2, slot 1 after the controller restored the original
+directory. All four isolated restarts preserved signer states and guards
+and produced no new ballots. Offline replay reproduced the original
+report byte for byte. Only the live controller observed the refusal.
+
 ### Wrong phase on isolated restart
 
 In two [loopback runs](../runtime/vertra-consensus/README.md#wrong-phase-on-isolated-restart)
