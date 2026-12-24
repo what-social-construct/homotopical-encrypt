@@ -9,7 +9,7 @@ esac
 entry=check.py
 usage() {
   echo "Usage: $0 [--live | --routed | --follow | --rejoin | --resend | --handoff | --history HEIGHTS NEW_REPORT.json] [existing-development-setup]" >&2
-  echo "       $0 --precommit [--funded [existing-development-setup]]" >&2
+  echo "       $0 --precommit [--staggered | --funded [existing-development-setup]]" >&2
   echo "       $0 {--entry | --catchup | --heal | --stair | --shared} [--funded [existing-development-setup]]" >&2
   echo "       $0 {--continuation | --recovery | --pieces} NEW_REPORT.json [existing-development-setup]" >&2
   exit 2
@@ -37,11 +37,16 @@ case ${1-} in
       unset VERTRA_ENTRY_REPORTS
       entry=funded_precommit.py
     else
+      entry=precommit.py
+      if [ "${1-}" = --staggered ]; then
+        shift
+        entry=staggered.py
+      fi
       [ "$#" -eq 0 ] || usage
       keys="$repo/runtime/hcp-relay-keys"
       cargo build --locked --manifest-path "$keys/Cargo.toml" --target-dir "$keys/target"
       export VERTRA_KEYS="$keys/target/debug/hcp-relay-keys"
-      exec python3 -Bu "$repo/runtime/vertra-consensus/precommit.py"
+      exec python3 -Bu "$repo/runtime/vertra-consensus/$entry"
     fi
     ;;
   --entry|--catchup|--heal|--stair|--shared)

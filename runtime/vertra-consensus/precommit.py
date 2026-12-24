@@ -150,15 +150,19 @@ class Precommit(PrecommitLinks, PeerHarness):
                       conflict_refused=True, missing_lock_refused=True, corrupt_lock_refused=True)
         store(self.output / "restart.json", json.dumps(record).encode(), immutable=True)
 
-    def exercise(self, root, output):
+    def enroll(self, root, output, participants=peer.PEERS):
         self.root, self.output = root, output
         first_height(root)
         admit_second_height(root)
-        self.setup_links()
+        self.setup_links(participants)
         roster = (self.home[0] / "node/roster").read_bytes()
         pin = peer.digest(roster).hex()
         print("Enrolled synthetic roster SHA-256", pin, flush=True)
         store(output / "roster", roster, immutable=True)
+        return roster, pin
+
+    def exercise(self, root, output):
+        roster, pin = self.enroll(root, output)
         for i in ACTIVE:
             self.launch(i)
         for i in ACTIVE:
@@ -173,6 +177,11 @@ class Precommit(PrecommitLinks, PeerHarness):
         self.launch(0)
         self.deliver(1, 0, "decide")
         self.wait([0], "decide", 1)
+        self.save_decisions(roster)
+        return pin
+
+    def save_decisions(self, roster):
+        output = self.output
         for i in peer.PEERS:
             for j in peer.PEERS:
                 if i != j:
@@ -187,19 +196,22 @@ class Precommit(PrecommitLinks, PeerHarness):
                 for phase in peer.PHASES:
                     name = f"{phase}.qc"
                     store(output / f"{height}-{name}", (decision / name).read_bytes(), immutable=True)
-        return pin
+
+
+def capture(output, scenario):
+    os.environ.setdefault("VERTRA_KEYS", KEYS)
+    output.mkdir(mode=0o700, exist_ok=False, parents=True)
+    with stale._workspace() as root:
+        case = scenario()
+        try:
+            return case.exercise(root, output)
+        finally:
+            case.doCleanups()
 
 
 def run(output):
     from precommit_report import analyze
-    os.environ.setdefault("VERTRA_KEYS", KEYS)
-    output.mkdir(mode=0o700, exist_ok=False, parents=True)
-    with stale._workspace() as root:
-        case = Precommit()
-        try:
-            pin = case.exercise(root, output)
-        finally:
-            case.doCleanups()
+    pin = capture(output, Precommit)
     record = analyze(output, pin)
     store(output / "precommit.json", (json.dumps(record, indent=2) + "\n").encode(), immutable=True)
     return record
