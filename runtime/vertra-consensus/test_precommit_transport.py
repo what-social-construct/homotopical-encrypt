@@ -84,6 +84,11 @@ class StaggeredTransport(unittest.TestCase):
             self.rejected(name, raw[:-1] + bytes([raw[-1] ^ 1]))
         self.rejected("2-prevote.qc", (self.root / "lock.qc").read_bytes())
 
+    def test_round_two_prevotes_cannot_replace_precommits(self):
+        (self.root / "2-precommit.qc").write_bytes((self.root / "2-prevote.qc").read_bytes())
+        with self.assertRaisesRegex(ValueError, r"invalid 2-precommit\.qc"):
+            analyze(self.root, self.pin)
+
     def test_ordinary_timer_and_strict_deadline(self):
         interrupted = self.rows("interrupted.jsonl")
         interrupted[0]["precommit_timeout_ns"] = 600_000_000_000

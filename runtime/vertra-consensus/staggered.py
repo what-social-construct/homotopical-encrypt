@@ -140,9 +140,8 @@ class StaggeredPrecommit(Precommit):
 
     def refuse_mixed_decision(self):
         """Give the locked voter two genuine certificates from different rounds."""
-        home, guard = self.home[3], self.guard(3)
-        node, decision = home / "node", self.decision(3)
-        mixed, intact = self.root / "mixed-decision", self.root / "intact-decision"
+        node, decision = self.home[3] / "node", self.decision(3)
+        mixed = self.root / "mixed-decision"
         mixed.mkdir()
         for name in ("slot", "precommit.qc"):
             (mixed / name).write_bytes((decision / name).read_bytes())
@@ -150,30 +149,58 @@ class StaggeredPrecommit(Precommit):
         for turn, phase in ((1, "prevote"), (2, "precommit")):
             keys("series-check", node / "roster", self.pin, 2, turn, phase,
                  node / "candidate-1.target", mixed / f"{phase}.qc")
+        self.require_refusal(3, mixed, b"invalid peer message")
+        print("Voter 3 refused the mixed-round decision before recording any startup event.", flush=True)
 
+    def refuse_wrong_phase(self):
+        """Keep the height, round, slot and signers fixed. Only the phase is wrong."""
+        node, decision = self.home[2] / "node", self.decision(2)
+        staged = self.root / "wrong-phase"
+        staged.mkdir()
+        (staged / "slot").write_bytes((decision / "slot").read_bytes())
+        prevotes = (decision / "prevote.qc").read_bytes()
+        for phase in peer.PHASES:
+            (staged / f"{phase}.qc").write_bytes(prevotes)
+
+        # Check the exact same file twice. The peer reports a broader error
+        # for every nonzero exit from its certificate verifier.
+        proof = staged / "precommit.qc"
+        target = node / "candidate-1.target"
+        check = ["series-check", node / "roster", self.pin, "2", "2"]
+        keys(*check, "prevote", target, proof)
+        result = subprocess.run([os.environ["VERTRA_KEYS"], *check, "precommit", target, proof],
+                                capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(result.stderr.strip(), b"hcp-relay-keys: QC round or phase mismatch")
+        self.require_refusal(2, staged, b"signature or quorum verification failed")
+        print("Voter 2 refused round-2 prevotes in place of precommits before any startup event.", flush=True)
+
+    def require_refusal(self, i, staged, reason):
         # Swap whole directories while stopped so the original files and
         # directory retain their identities and timestamps for the next start.
-        status = self.status(3)
-        log = home / "refused-mixed.jsonl"
+        home, guard = self.home[i], self.guard(i)
+        node, decision = home / "node", self.decision(i)
+        intact = self.root / "intact-decision"
+        status = self.status(i)
+        log = home / f"refused-{staged.name}.jsonl"
         decision.rename(intact)
         try:
-            mixed.rename(decision)
+            staged.rename(decision)
             before = _files(self.root)
             child = subprocess.run([sys.executable, "-B", HERE / "peer.py", node, guard,
-                                    home / "registry", self.pin, "3", "2", home / "endpoints.json",
+                                    home / "registry", self.pin, str(i), "2", home / "endpoints.json",
                                     "--timeout", str(TIMEOUT), "--gather-ms", "0", "--measure",
                                     "--events", log], capture_output=True, timeout=15)
             self.assertEqual(child.returncode, 1, child.stderr)
             self.assertIn(b"in check_qc", child.stderr)
-            self.assertIn(b"InvalidMessage: invalid peer message", child.stderr)
+            self.assertIn(b"InvalidMessage: " + reason, child.stderr)
             self.assertFalse(log.exists())
-            self.assertEqual(self.status(3), status)
+            self.assertEqual(self.status(i), status)
             self.assertEqual(_files(self.root), before)
         finally:
             if decision.exists():
-                decision.rename(mixed)
+                decision.rename(staged)
             intact.rename(decision)
-        print("Voter 3 refused the mixed-round decision before recording any startup event.", flush=True)
 
     def reopen_isolated(self):
         self.assertFalse(self.running)
@@ -185,9 +212,11 @@ class StaggeredPrecommit(Precommit):
         before = _files(self.root)
         self.reopening = True
         for i in peer.PEERS:
-            if i == 3:
+            if i == 2:
+                self.refuse_wrong_phase()
+            elif i == 3:
                 self.refuse_mixed_decision()
-                self.assertEqual(_files(self.root), before)
+            self.assertEqual(_files(self.root), before)
             # Start only this voter, using the same guarded home and decision.
             self.start(i, [0] * 4, slot=1, timeout=TIMEOUT, gather_ms=0 if i else 6000)
             self.assertNotEqual(self.current_pid(i), original[i]["pid"])
