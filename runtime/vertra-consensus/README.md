@@ -657,7 +657,47 @@ controller captures all six directed precommit sends before delivering
 any of them. Voters 1, 2 and 3 decide from votes and voter 0 verifies a
 relay. The test matches each certificate share to its round-2 ballot
 event and verifies both certificates in all four stores with the Rust
-checker. The temporary homes and traces are removed when the test ends.
+checker. The regression removes its temporary homes and traces.
+
+#### Offline replay of the staggered recovery
+
+Use a fresh output directory to keep the [controller's](staggered.py)
+public evidence. It prints the enrolled roster digest before the
+second-height peers start. Keep that digest separately from the bundle.
+
+```sh
+export VERTRA_OBSERVATIONS="$PWD/output/vertra/staggered"
+sh scripts/check_vertra_consensus.sh --precommit --staggered
+```
+
+After the peers stop, set `ROSTER_SHA256` to the independently retained
+digest. Run the [offline checker](staggered_report.py) from the repository
+root. It needs Python and the built Rust helper. You can omit
+`staggered.json` from the input directory and compare the result with the
+original report afterward.
+
+```sh
+export VERTRA_KEYS="$PWD/runtime/hcp-relay-keys/target/debug/hcp-relay-keys"
+python3 -B runtime/vertra-consensus/staggered_report.py \
+  "$VERTRA_OBSERVATIONS" "$ROSTER_SHA256" > "$VERTRA_OBSERVATIONS.replayed.json"
+cmp "$VERTRA_OBSERVATIONS/staggered.json" "$VERTRA_OBSERVATIONS.replayed.json"
+```
+
+The 23 inputs are the ordered public roster, two certificate pairs, the
+round-1 lock, 12 distinct signed frames and five process logs. The checker
+verifies the old precommit directly because the exercise never assembled
+a round-1 precommit certificate at height two. It matches the identical
+share in the original and recovered frames. It also checks 21 distinct
+acceptances, the two stale discards, the two senders behind voter 3's
+catch-up and all six fresh round-2 votes.
+
+The report measures both stale discards from voter 1's round-2 entry.
+For voter 2 it subtracts the precommit operation's duration from its
+completion time, adds seven seconds and requires the support change
+strictly before that bound. Each calculation uses one process's
+monotonic clock. Signatures cover protocol bytes. The timing, process
+exits and physical delivery counts rely on local observations. Voter 2
+logs one support change even when the controller sends the retry twice.
 
 ## Recovering both payments after controller and voter exits
 

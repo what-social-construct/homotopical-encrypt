@@ -10,6 +10,26 @@ protocol claims. Archived code supplies migration evidence only.
 
 ## Follow-up on December 23, 2026
 
+### Offline replay of the staggered recovery
+
+The [offline checker](../runtime/vertra-consensus/README.md#offline-replay-of-the-staggered-recovery)
+reproduced the report byte for byte from a separate copy of 23 public
+inputs. The roster digest came from the enrollment log. The copy excluded
+the saved report and all signer homes. The Rust helper verified both
+height decisions, the separate round-1 lock, the recovered precommit
+share and the signatures on all 12 forwarded frames. The five logs
+matched 21 distinct acceptances to directed sends.
+
+In this run voter 1 discarded the copies 247.1 and 249.5 ms after entering
+round 2. Voter 2 added voter 3 once, at least 2766.0 ms before its deadline.
+The checker rejected a changed frame, a round-1 lock substituted for the
+round-2 prevotes and a support event moved exactly to the conservative
+deadline bound. It also rejected a repeated sender in the catch-up record.
+
+These timing checks use local monotonic clocks. The signatures authenticate
+the votes and frames. The observer still supplies the timestamps, the
+interruption and the number of delivery attempts.
+
 ### Staggered recovery over loopback TCP
 
 The [process regression](../runtime/vertra-consensus/README.md#staggered-recovery-over-loopback-tcp)
