@@ -20,6 +20,8 @@ from test_cluster import HERE
 
 
 TIMEOUT = 7
+# Give voter 0 time to receive the relay before proposing.
+GATHER_MS = (6000, 0, 0, 0)
 
 
 class StaggeredPrecommit(Precommit):
@@ -30,8 +32,7 @@ class StaggeredPrecommit(Precommit):
         return self.home[i] / "reopen.jsonl" if self.reopening else super().trace(i)
 
     def launch(self, i):
-        # Give the late reader time to receive the decision before proposing.
-        self.start(i, [0] * 4, slot=1, timeout=TIMEOUT, gather_ms=0 if i else 6000,
+        self.start(i, [0] * 4, slot=1, timeout=TIMEOUT, gather_ms=GATHER_MS[i],
                    trace_precommits=True, trace_retries=True)
         context = self.until(i, "context", timeout_ns=TIMEOUT * 10**9)
         self.assertNotIn("precommit_timeout_ns", context)
@@ -178,10 +179,10 @@ class StaggeredPrecommit(Precommit):
         self.require_refusal(2, staged, b"signature or quorum verification failed")
         print("Voter 2 refused round-2 prevotes in place of precommits before any startup event.", flush=True)
 
-    def refuse_wrong_slot(self):
+    def refuse_wrong_slot(self, i, preference):
         """Change only the saved slot. Both certificates still belong to candidate 1."""
-        node, decision = self.home[1] / "node", self.decision(1)
-        staged = copytree(decision, self.root / "wrong-slot")
+        node, decision = self.home[i] / "node", self.decision(i)
+        staged = copytree(decision, self.root / f"wrong-slot-{i}-pref-{preference}")
         self.assertEqual((staged / "slot").read_bytes(), b"1")
         (staged / "slot").write_bytes(b"2")
         for phase in peer.PHASES:
@@ -189,16 +190,29 @@ class StaggeredPrecommit(Precommit):
             self.assertEqual(proof.read_bytes(), (decision / proof.name).read_bytes())
             keys("series-check", node / "roster", self.pin, 2, 2, phase, node / "candidate-1.target", proof)
             self.require_qc_refusal(node, phase, 2, proof, b"invalid QC signature")
-        self.require_refusal(1, staged, b"signature or quorum verification failed")
-        print("Voter 1 refused the intact slot-1 certificates under slot 2 before any startup event.", flush=True)
+        self.require_refusal(i, staged, b"signature or quorum verification failed", preference=preference)
+        print(f"Voter {i} with --slot {preference} refused the intact slot-1 certificates "
+              "under slot 2 before any startup event.", flush=True)
 
-    def require_refusal(self, i, staged, reason):
+    def check_preference(self, args, preference):
+        # A refused start has no log, and a successful one reports the certified slot.
+        self.assertEqual(args.count("--slot"), 1)
+        self.assertEqual(args[args.index("--slot") + 1], str(preference))
+
+    def check_signer_status(self, i):
+        turn, slot = (2, 1) if i in ACTIVE else (None, None)
+        self.assertEqual(self.status(i), dict(id=i, height=2, round=turn, candidate=slot,
+                                              step="precommit" if i in ACTIVE else "idle",
+                                              locked_round=turn, locked_candidate=slot))
+
+    def require_refusal(self, i, staged, reason, *, preference=1):
         # Swap whole directories while stopped so the original files and
         # directory retain their identities and timestamps for the next start.
+        self.assertFalse(self.running)
         home, guard = self.home[i], self.guard(i)
         node, decision = home / "node", self.decision(i)
         intact = self.root / "intact-decision"
-        status = self.status(i)
+        self.check_signer_status(i)
         log = home / f"refused-{staged.name}.jsonl"
         decision.rename(intact)
         try:
@@ -206,18 +220,37 @@ class StaggeredPrecommit(Precommit):
             before = _files(self.root)
             child = subprocess.run([sys.executable, "-B", HERE / "peer.py", node, guard,
                                     home / "registry", self.pin, str(i), "2", home / "endpoints.json",
-                                    "--timeout", str(TIMEOUT), "--gather-ms", "0", "--measure",
-                                    "--events", log], capture_output=True, timeout=15)
+                                    "--events", log, "--slot", str(preference), "--timeout", str(TIMEOUT),
+                                    "--measure", "--delay-ms", home / "delay.json",
+                                    "--gather-ms", str(GATHER_MS[i])], capture_output=True, timeout=15)
+            self.check_preference(child.args, preference)
             self.assertEqual(child.returncode, 1, child.stderr)
             self.assertIn(b"in check_qc", child.stderr)
             self.assertIn(b"InvalidMessage: " + reason, child.stderr)
             self.assertFalse(log.exists())
-            self.assertEqual(self.status(i), status)
+            self.check_signer_status(i)
             self.assertEqual(_files(self.root), before)
         finally:
             if decision.exists():
                 decision.rename(staged)
             intact.rename(decision)
+
+    def require_reopen(self, i, original, preference):
+        self.assertFalse(self.running)
+        self.start(i, [0] * 4, slot=preference, timeout=TIMEOUT, gather_ms=GATHER_MS[i])
+        self.assertNotEqual(self.current_pid(i), original["pid"])
+        self.check_preference(self.running[i].args, preference)
+        context = self.until(i, "context", round=2, committee=self.pin, scope=original["scope"],
+                             timeout_ns=TIMEOUT * 10**9)
+        reopened = self.until(i, "reopen", round=2, slot=1)
+        self.wait_for_listener(i)
+        self.stop(i)
+        # The polling helper skips an incomplete last line. After exit,
+        # require an entire log containing only the two startup events.
+        raw = peer.bounded(self.trace(i), peer.MAX_LOG)
+        self.assertEqual(parse_log(raw, i, self.pin, 2, max_round=2), [context, reopened])
+        self.check_signer_status(i)
+        return context["pid"]
 
     def reopen_isolated(self):
         self.assertFalse(self.running)
@@ -229,30 +262,24 @@ class StaggeredPrecommit(Precommit):
         before = _files(self.root)
         self.reopening = True
         for i in peer.PEERS:
-            if i == 1:
-                self.refuse_wrong_slot()
+            if i in (0, 1):
+                self.refuse_wrong_slot(i, preference=1)
             elif i == 2:
                 self.refuse_wrong_phase()
             elif i == 3:
                 self.refuse_mixed_decision()
             self.assertEqual(_files(self.root), before)
-            # Start only this voter, using the same guarded home and decision.
-            self.start(i, [0] * 4, slot=1, timeout=TIMEOUT, gather_ms=0 if i else 6000)
-            self.assertNotEqual(self.current_pid(i), original[i]["pid"])
-            context = self.until(i, "context", round=2, committee=self.pin, scope=original[i]["scope"],
-                                 timeout_ns=TIMEOUT * 10**9)
-            reopened = self.until(i, "reopen", round=2, slot=1)
-            self.wait_for_listener(i)
-            self.stop(i)
-            # The polling helper skips an incomplete last line. After exit,
-            # require an entire log containing only the two startup events.
-            raw = peer.bounded(self.trace(i), peer.MAX_LOG)
-            self.assertEqual(parse_log(raw, i, self.pin, 2, max_round=2), [context, reopened])
-            turn, slot = (2, 1) if i in ACTIVE else (None, None)
-            self.assertEqual(self.status(i), dict(id=i, height=2, round=turn, candidate=slot,
-                                                  step="precommit" if i in ACTIVE else "idle",
-                                                  locked_round=turn, locked_candidate=slot))
+            first_pid = self.require_reopen(i, original[i], preference=1)
             self.assertEqual(_files(self.root), before)
+            if i == 0:
+                # Repeat the refusal and recovery with the preference matching the wrong marker.
+                self.trace(i).rename(self.home[i] / "reopen-slot-1.jsonl")
+                self.refuse_wrong_slot(i, preference=2)
+                self.assertEqual(_files(self.root), before)
+                second_pid = self.require_reopen(i, original[i], preference=2)
+                self.assertNotEqual(second_pid, first_pid)
+                self.assertEqual(_files(self.root), before)
+                print("Idle voter 0 reopened certified slot 1 with both proposal preferences.", flush=True)
         print("All four isolated voters reopened round 2, slot 1 with unchanged guards and no new ballots.",
               flush=True)
 

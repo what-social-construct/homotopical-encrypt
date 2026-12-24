@@ -10,6 +10,44 @@ protocol claims. Archived code supplies migration evidence only.
 
 ## Follow-up on December 23, 2026
 
+### Idle voter rejects a marker matching its preference
+
+In two [loopback runs](../runtime/vertra-consensus/README.md#proposal-preference-on-isolated-restart)
+with fresh signers and synthetic targets, voter 0 started with `--slot 2`
+and a temporary decision marked 2. Both round-2 certificates matched
+the originals for slot 1. The isolated peer failed certificate verification
+before logging any startup event.
+
+With `--slot 2` unchanged, a fresh process reopened the restored slot 1
+decision and logged only `context` and `reopen`. Both runs also passed
+the same refusal and recovery checks with `--slot 1`. Voter 0 stayed
+idle and unlocked. Its signer state and guard did not change.
+
+### Idle voter reopens with either proposal preference
+
+In two [loopback runs](../runtime/vertra-consensus/README.md#proposal-preference-on-isolated-restart)
+with fresh signers and synthetic targets, the controller started isolated
+voter 0 twice from the same restored decision. It confirmed `--slot 1`
+on the first command and `--slot 2` on the second. Each process logged
+only `context` and `reopen` and served an empty connection.
+
+Both preferences reopened height 2, round 2, slot 1. The saved marker,
+both certificates, signer state and guard retained their contents,
+inodes and modification times. The signer stayed idle with no lock.
+The controller checked the two local restart logs separately.
+
+### Idle voter rejects the wrong saved slot
+
+In two further [loopback runs](../runtime/vertra-consensus/README.md#wrong-slot-on-isolated-restart),
+voter 0 learned the height-2 decision by relay. With every peer link
+closed, it rejected a copy with both certificates intact and only the
+slot changed from 1 to 2. It recorded no startup event. Restoring the
+original directory produced only `context` and `reopen` for round 2, slot 1.
+
+The signer reported no vote or lock before the attempt, after refusal
+and after recovery. Its state and guard files stayed unchanged. In the
+same runs, voter 1 rejected the same mismatch with its slot-1 lock intact.
+
 ### Wrong slot on isolated restart
 
 In two [loopback runs](../runtime/vertra-consensus/README.md#wrong-slot-on-isolated-restart)

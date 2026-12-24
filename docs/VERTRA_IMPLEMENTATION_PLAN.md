@@ -210,10 +210,25 @@ the saved slot changed from 1 to 2. Both round-2 certificates remained
 intact. Restoring the original directory let voter 1 reopen slot 1
 without voting or changing its guard.
 
-**Next local check.** Repeat the slot change on isolated voter 0, which
-learned the decision by relay and has no lock at this height. Require
-refusal before any startup event, then restore slot 1 and verify that
-the signer stays idle and its guard remains unchanged.
+**Wrong slot at the idle voter.** [Voter 0](PROTOCOL_IMPLEMENTATION_AUDIT.md#idle-voter-rejects-the-wrong-saved-slot)
+learned the decision by relay and rejected the same slot change before
+any startup event. It reopened the original slot 1 decision. Its signer
+stayed idle and unlocked, and its guard stayed unchanged.
+
+**Proposal preference on isolated restart.** [Voter 0](../runtime/vertra-consensus/README.md#proposal-preference-on-isolated-restart)
+reopened round 2, slot 1 with both `--slot 1` and `--slot 2`. The saved
+marker and certificates stayed intact. The signer remained idle and
+unlocked with an unchanged guard.
+
+**Preference matches the wrong marker.** [Voter 0](PROTOCOL_IMPLEMENTATION_AUDIT.md#idle-voter-rejects-a-marker-matching-its-preference)
+rejected the copy marked 2 even with `--slot 2`. It reopened the
+restored slot 1 decision with the same preference. Both certificates,
+the idle signer state and the guard stayed unchanged.
+
+**Next local check.** Repeat the `--slot 2` refusal and recovery on
+voter 1, which already precommitted to slot 1. Require it to retain
+its round-2 lock, precommit and guard through both starts without
+casting another ballot.
 
 **Separate-host exercise.** When distinct test machines are available,
 use the same procedure with independently preserved guards. Compare the
@@ -226,7 +241,7 @@ The local test deliberately reports a shared storage device.
 |---|---|---|
 | Funding and authorization | The [owner profile](../lean/Protocol/Transfer/Owned/BoundedProof.lean) binds the chain, catalog, credentials, verifier key and ordered parent history. An anchored proof survives a ballot change at that parent. | Replace the public witnesses, local setup and teaching key with enrollment, approved setup and private provisioning. |
 | Validators | The [registry](../lean/Protocol/Consensus/LocalValidator.lean) checks possession and pins the source for routed admission. The weighted example uses 2, 2, 1, 1. Four unit-weight [stations](../runtime/vertra-consensus/station.py) check the issuer, reading, both spends, height and expiry before voting. | Calibrate a real source and document how its readings are obtained. Compare unavailable and reordered inputs across hosts. |
-| Consensus | The [signer](../runtime/hcp-relay-keys/src/round/series.rs) retains its step and lock. [Peers](../runtime/vertra-consensus/peer.py) retain justifications across a switch. Lean checks [prefix agreement](../lean/Protocol/Consensus/CertifiedPrefix.lean), [one missed turn](../lean/Protocol/Consensus/RoundEntry.lean) and [one](../lean/Protocol/Consensus/RoundHeal.lean) or [two](../lean/Protocol/Consensus/RoundStair.lean) jumps under explicit restart schedules. [H201](../lean/Protocol/Transfer/Owned/Precommit.lean) links a checked retry to the funded successor. | Check that idle voter 0 rejects the wrong saved slot without a prior vote or lock. |
+| Consensus | The [signer](../runtime/hcp-relay-keys/src/round/series.rs) retains its step and lock. [Peers](../runtime/vertra-consensus/peer.py) retain justifications across a switch. Lean checks [prefix agreement](../lean/Protocol/Consensus/CertifiedPrefix.lean), [one missed turn](../lean/Protocol/Consensus/RoundEntry.lean) and [one](../lean/Protocol/Consensus/RoundHeal.lean) or [two](../lean/Protocol/Consensus/RoundStair.lean) jumps under explicit restart schedules. [H201](../lean/Protocol/Transfer/Owned/Precommit.lean) links a checked retry to the funded successor. | Check that voter 1 retains its slot-1 lock through refusal and recovery with `--slot 2`. |
 | Delivery and replay | A [signed submission](../runtime/vertra-consensus/dispatch.py) binds the parent, committee, two pinned relay paths, retry limit, recipient, validity interval and four object digests. The [replica](../lean/Protocol/Storage/PublicStack/ValidatorChain.lean) verifies the reading, owner proof, successor and both quorums at each height. A [checked extension](../runtime/vertra-consensus/continuation.py) can reuse local evidence and resolve a lost publication reply. A [piece reader](../runtime/vertra-consensus/pieces.py) resumes a multi-height extension. | Repeat the funded installer and reader checks on separate hosts when available. |
 
 The [fixture chain](../lean/Protocol/Storage/PublicStack/LocalChain.md)
@@ -698,7 +713,7 @@ the spent set. Only a checked commit or verified prefix extension can do so.
 | Workstream | Next implementation and completion test |
 |---|---|
 | Validators | Document the physical origin and calibration of signed measurements. Compare receipts and state roots across hosts with delayed and reordered submissions. |
-| Consensus | Change only the saved slot marker in a copy of voter 0's relayed decision. Require refusal, then reopen slot 1 with the signer idle and the guard unchanged. |
+| Consensus | With `--slot 2`, require voter 1 to reject a temporary marker of 2 and reopen the restored slot 1 decision with its round-2 lock, precommit and guard unchanged. |
 | Network | Repeat controller recovery, relay delivery and mirror loss on separate hosts with independent guards. |
 | ZK | The [bounded Groth16 owner profile](../runtime/vertra-zk/README.md) binds the 1×1 native V2 witness to the registered credential, operator commitment, ciphertext and exact signing input. The development transfer checks its public zero-opening payload separately. Next, extend to the selected private payload relation, verify setup approval and prove the backend and release-simulation premises for the chosen public view. [Native relation](../lean/Protocol/Transfer/PathSignature/NativeCommitted.lean) · [Release simulation](../lean/Protocol/Transfer/PathSignature/NativeCommittedRelease/Simulation.lean) |
 | Sheaf onion | Each relay authenticates its two adjacent handoffs and checks the edge capability, allowed operation, expiry and epoch. Extend the unchanged-byte path theorem to the transformations of the selected private packet format. Evaluate a reviewed packet construction, authenticated per-hop key establishment and padding against a named observer and collusion model. Keep full routes off the settlement ledger and private Hodge transport tokens at authorized endpoints. Test wrong hop, expiry, retry, route substitution, and the bytes, timing and size visible at each hop. The working signed relay currently receives the route file. [Handoff model](../lean/Protocol/Routing/Handoff.lean) · [Local relay](../lean/Protocol/Routing/LocalRelay.lean) · [Scherer, Weis and Strufe on the adapted Sphinx packet](https://publikationen.bibliothek.kit.edu/en/1000172321) |

@@ -674,19 +674,41 @@ the controller checks the saved certificates, signer state and guards
 for changed contents, replacement or rewrites. These are live checks.
 The temporary restart logs stay separate from the five public logs below.
 
+#### Proposal preference on isolated restart
+
+The controller runs the same refusal and recovery check on voter 0 with
+each [proposal preference](HOSTS.md#4-queue-forward-and-check-a-decision).
+It checks `--slot` on every command. Both round-2 certificates stay
+byte-identical throughout.
+
+| Proposal preference | Copy with saved marker 2 | Original with saved marker 1 |
+|---|---|---|
+| `--slot 1` | Refuse before any startup event | Reopen round 2, slot 1 |
+| `--slot 2` | Refuse before any startup event | Reopen round 2, slot 1 |
+
+Each attempt uses a fresh process with a separate log path. Matching the
+incorrect marker with `--slot 2` must still fail certificate verification.
+After each refusal the controller restores the original directory and
+restarts voter 0 with the same preference. The signer must stay idle and
+unlocked, with its state and guard unchanged after every exit.
+
 #### Wrong slot on isolated restart
 
-Before voter 1 reopens, the controller copies `decision-2` and changes
-only the copy's `slot` file from `1` to `2`. It compares both round-2
-certificates byte for byte with the originals. The Rust checker must
-accept each certificate for candidate 1 and reject the same bytes for
-candidate 2 with `invalid QC signature`.
+Voter 0 learned the decision by relay and has no lock at height 2.
+Voter 1 precommitted to slot 1. Before each voter reopens, the controller
+copies that voter's `decision-2` and changes only the copy's `slot` file
+from `1` to `2`. It compares both round-2 certificates byte for byte with
+the originals. The Rust checker must accept each certificate for
+candidate 1 and reject the same bytes for candidate 2 with
+`invalid QC signature`.
 
-The isolated peer stops at the first failed certificate check, before
-writing a startup event. The controller restores the original directory
-and requires voter 1 to reopen slot 1 without voting or changing its
-guard. The public replay bundle omits the local `slot` file and restart
-logs, so only the live controller checks this refusal.
+Each isolated peer must refuse the copy before writing a startup event,
+then reopen slot 1 after the controller restores the original directory.
+The controller checks signer status before the attempt, after refusal
+and after recovery. Voter 0 must stay idle and unlocked. Voter 1 must
+retain its round-2 lock. Neither may vote or change its guard. The public
+replay bundle omits the local `slot` file and restart logs, so only the
+live controller checks these refusals.
 
 #### Wrong phase on isolated restart
 
