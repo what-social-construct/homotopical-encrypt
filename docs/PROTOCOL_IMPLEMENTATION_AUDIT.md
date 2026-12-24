@@ -10,6 +10,20 @@ protocol claims. Archived code supplies migration evidence only.
 
 ## Follow-up on December 23, 2026
 
+### Wrong phase on isolated restart
+
+In two [loopback runs](../runtime/vertra-consensus/README.md#wrong-phase-on-isolated-restart)
+with fresh signers, voter 2 received a temporary decision containing the
+same prevote certificate in both positions. The Rust checker accepted
+the copied file as prevotes for height 2, round 2, slot 1 and rejected it
+as precommits with the same roster and target.
+
+The isolated peer failed certificate verification before writing a
+startup event. Once the controller restored the original pair, voter 2
+reopened the decision without voting. The signer state and guard stayed
+unchanged. Offline replay rejected the substituted precommit file and
+reproduced the intact report byte for byte.
+
 ### Mixed rounds on isolated restart
 
 In two [loopback runs](../runtime/vertra-consensus/README.md#mixed-rounds-on-isolated-restart)

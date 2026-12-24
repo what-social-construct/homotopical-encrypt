@@ -674,6 +674,20 @@ the controller checks the saved certificates, signer state and guards
 for changed contents, replacement or rewrites. These are live checks.
 The temporary restart logs stay separate from the five public logs below.
 
+#### Wrong phase on isolated restart
+
+Before voter 2 reopens, the controller copies the round-2 prevote
+certificate into both certificate positions in a temporary decision.
+The height, round, slot and voters stay fixed. The Rust checker accepts
+the copied file as prevotes and rejects the same bytes as precommits.
+
+An isolated process must reject the pair during certificate verification
+before recording any startup event. The controller checks the signer
+and guard, restores the original directory and requires a normal reopen
+without voting. A [separate regression](test_precommit_transport.py)
+checks that offline replay rejects the same substitution in a copy of
+the public evidence.
+
 #### Mixed rounds on isolated restart
 
 Before voter 3 reopens, the controller puts a temporary decision directory
