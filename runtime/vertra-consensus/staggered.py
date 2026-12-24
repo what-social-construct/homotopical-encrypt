@@ -1,5 +1,6 @@
 """Deliver a recovered precommit between ordinary timeouts over loopback TCP."""
 
+import json
 import os
 from pathlib import Path
 from time import sleep
@@ -146,7 +147,15 @@ class StaggeredPrecommit(Precommit):
         return pin
 
 
+def run(output):
+    from staggered_report import analyze
+    pin = capture(output, StaggeredPrecommit)
+    record = analyze(output, pin)
+    store(output / "staggered.json", (json.dumps(record, indent=2) + "\n").encode(), immutable=True)
+    return record
+
+
 if __name__ == "__main__":
     with _workspace() as scratch:
         folder = Path(os.environ.get("VERTRA_OBSERVATIONS") or scratch / "observations")
-        capture(folder, StaggeredPrecommit)
+        print(json.dumps(run(folder), indent=2))
