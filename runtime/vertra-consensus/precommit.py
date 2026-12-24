@@ -62,9 +62,9 @@ class Precommit(PrecommitLinks, PeerHarness):
                  *(node / "decision-1" / f"{phase}.qc" for phase in peer.PHASES)]
         return {p: (p.stat().st_dev, p.stat().st_ino, p.read_bytes()) for p in paths}
 
-    def status(self):
-        node = self.home[3] / "node"
-        result = subprocess.check_output([KEYS, "series-status", node, self.guard(3), self.pin,
+    def status(self, i):
+        node = self.home[i] / "node"
+        result = subprocess.check_output([KEYS, "series-status", node, self.guard(i), self.pin,
                                           node / "roster", node / "candidate-1.target",
                                           node / "candidate-2.target"], timeout=10)
         return json.loads(result)
@@ -78,8 +78,8 @@ class Precommit(PrecommitLinks, PeerHarness):
         keys("series-check", node / "roster", self.pin, 2, 1, "prevote", node / "candidate-1.target", lock)
         store(self.output / "lock.qc", qc, immutable=True)
         before = self.snapshot()
-        self.assertEqual(self.status(), dict(id=3, height=2, round=1, step="precommit",
-                                            candidate=1, locked_round=1, locked_candidate=1))
+        self.assertEqual(self.status(3), dict(id=3, height=2, round=1, step="precommit",
+                                             candidate=1, locked_round=1, locked_candidate=1))
         # Repeat admission against the original parent and both staged alternatives.
         staged = self.root / "staged"
         staged.mkdir()
@@ -146,7 +146,7 @@ class Precommit(PrecommitLinks, PeerHarness):
         self.assertFalse(any(self.decision(i).exists() for i in peer.PEERS))
         self.assertEqual(self.snapshot(), before)
         record = dict(interrupted_pid=original_pid, resumed_pid=self.current_pid(3), signal=int(signal.SIGKILL),
-                      cursor=self.status(), cache_removed=True, unchanged_reservation=True,
+                      cursor=self.status(3), cache_removed=True, unchanged_reservation=True,
                       conflict_refused=True, missing_lock_refused=True, corrupt_lock_refused=True)
         store(self.output / "restart.json", json.dumps(record).encode(), immutable=True)
 

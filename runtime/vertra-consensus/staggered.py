@@ -3,13 +3,15 @@
 import json
 import os
 from pathlib import Path
-from time import sleep
+import socket
+from time import monotonic, sleep
 
 from dispatch import store
 import peer
 from precommit import ACTIVE, Precommit, capture
 from precommit_report import shares
-from stale import _workspace
+from resend_trace import parse_log
+from stale import _files, _workspace
 from synthetic import keys
 
 
@@ -17,6 +19,12 @@ TIMEOUT = 7
 
 
 class StaggeredPrecommit(Precommit):
+    reopening = False
+
+    def trace(self, i):
+        # Keep the five original logs intact for the public replay.
+        return self.home[i] / "reopen.jsonl" if self.reopening else super().trace(i)
+
     def launch(self, i):
         # Give the late reader time to receive the decision before proposing.
         self.start(i, [0] * 4, slot=1, timeout=TIMEOUT, gather_ms=0 if i else 6000,
@@ -112,6 +120,51 @@ class StaggeredPrecommit(Precommit):
         for i in ACTIVE:
             self.until(i, "decide", round=2, slot=1, via="votes")
 
+    def wait_for_listener(self, i):
+        # Reopen is logged before bind. Wait for the event loop to handle EOF
+        # without giving the isolated peer any protocol bytes.
+        deadline = monotonic() + 5
+        while monotonic() < deadline:
+            self.check_running()
+            try:
+                with socket.create_connection(self.address[i], timeout=5) as probe:
+                    probe.shutdown(socket.SHUT_WR)
+                    self.assertEqual(probe.recv(1), b"")
+                    return
+            except ConnectionRefusedError:
+                sleep(0.01)
+        self.fail(f"reopened voter {i} never listened")
+
+    def reopen_isolated(self):
+        self.assertFalse(self.running)
+        for gate in self.links.values():
+            gate.close()
+        for i in peer.PEERS:
+            self.block(i, [j for j in peer.PEERS if j != i])
+        original = [self.events(i)[0] for i in peer.PEERS]
+        before = _files(self.root)
+        self.reopening = True
+        for i in peer.PEERS:
+            # Start only this voter, using the same guarded home and decision.
+            self.start(i, [0] * 4, slot=1, timeout=TIMEOUT, gather_ms=0 if i else 6000)
+            self.assertNotEqual(self.current_pid(i), original[i]["pid"])
+            context = self.until(i, "context", round=2, committee=self.pin, scope=original[i]["scope"],
+                                 timeout_ns=TIMEOUT * 10**9)
+            reopened = self.until(i, "reopen", round=2, slot=1)
+            self.wait_for_listener(i)
+            self.stop(i)
+            # The polling helper skips an incomplete last line. After exit,
+            # require an entire log containing only the two startup events.
+            raw = peer.bounded(self.trace(i), peer.MAX_LOG)
+            self.assertEqual(parse_log(raw, i, self.pin, 2, max_round=2), [context, reopened])
+            turn, slot = (2, 1) if i in ACTIVE else (None, None)
+            self.assertEqual(self.status(i), dict(id=i, height=2, round=turn, candidate=slot,
+                                                  step="precommit" if i in ACTIVE else "idle",
+                                                  locked_round=turn, locked_candidate=slot))
+            self.assertEqual(_files(self.root), before)
+        print("All four isolated voters reopened round 2, slot 1 with unchanged guards and no new ballots.",
+              flush=True)
+
     def exercise(self, root, output):
         roster, pin = self.enroll(root, output, ACTIVE)
         proof = self.split_receivers()
@@ -144,6 +197,7 @@ class StaggeredPrecommit(Precommit):
                 dst = self.decision(i)
                 keys("series-check", node / "roster", self.pin, 2, 2, phase,
                      node / "candidate-1.target", dst / name)
+        self.reopen_isolated()
         return pin
 
 
